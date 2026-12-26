@@ -4,7 +4,7 @@
 
 The rank of LoRA sets the number of low-rank directions of a change of the q/v projections of the attention: A is 4, B is 8. The scale alpha/r = 2, dropout = 0, the base is frozen; the initial function is identical. The SFT teaches the next symbols on two ready tasks; the goal of the DPO is to prefer the indicated sign to the wrong one.
 
-Because of the missing AdamW moments **new 800 SFT updates** are performed, 400 per rank, separately from the previous 800. The weights matched the old ones: 0 differences, the maximum difference 0 ([A](reproduction-A.json), [B](reproduction-B.json)). The full weights/optimizer/RNG are saved and restored. Through the live server admission **four `DpoTrainer.StepVector` per arm** are performed, optimizer 400→404. The reference is the own frozen S400; LR = 1e−5, beta = 0.1, decay = 0.01, there is no clipping ([A](effective-A.json), [B](effective-B.json)).
+Because of the missing AdamW moments **new 800 SFT updates** are performed, 400 per rank, separately from the previous 800. The weights matched the old ones: 0 differences, the maximum difference 0 ([A](reproduction-A.json), [B](reproduction-B.json)). The full weights/optimizer/RNG are saved and restored. Through the live server admission **four `DpoTrainer.StepVector` per arm** are performed, optimizer 400→404. The reference is each arm's own frozen S400; LR = 1e−5, beta = 0.1, decay = 0.01, there is no clipping ([A](effective-A.json), [B](effective-B.json)).
 
 ## The answers before and after the DPO
 
@@ -19,7 +19,7 @@ Because of the missing AdamW moments **new 800 SFT updates** are performed, 400 
 | Right ones | Full panel | 4 | **2/4 → 2/4** | **2/4 → 2/4** |
 | Acquired / lost | Comparison before/after | — | **0 / 0** | **0 / 0** |
 
-Margin = logP(gold)−logP(of the other sign); its growth does not guarantee a growth of the probability of gold. In B/E2 the margin is positive, but the wrong `*` wins.
+Margin = logP(gold)−logP(other sign); its growth does not guarantee a growth of the probability of gold. In B/E2 the margin is positive, but the wrong `*` wins.
 
 | Arm / ID | logP(gold) before → after | Margin before → after | Change of the margin |
 |---|---|---|---|
@@ -48,7 +48,7 @@ Loss/rewards `metrics.Step=401..404` refer to the inputs 400..403; the saved wei
 | DPO CPU, sum ms | 484.375 | 687.5 |
 | DPO allocated bytes | 54599632 | 55344056 |
 
-The SFT includes the saving of S400; the DPO includes the native publication/reading of the counter and excludes the following `SaveState`. Nested intervals are not added up. Allocated bytes are allocations and not RAM. The sources: [SFT A](sft-A.json), [B](sft-B.json), [metrics/DPO](metrics.json).
+The SFT includes the saving of S400; the DPO includes the native publication/reading of the counter and excludes the subsequent `SaveState`. Nested intervals are not added up. Allocated bytes are allocations and not RAM. The sources: [SFT A](sft-A.json), [B](sft-B.json), [metrics/DPO](metrics.json).
 
 **880 Forward / 832 Backward**: SFT 800/800 and 16 generation Forward are a structural count of successful calls; DPO 32 policy+8 reference Forward/32 Backward are native counters; 24 scoring are a counter of calls. The generations are included in the 880. The Stopwatch of the runner from the initialisation to the metrics: **9858.337 ms**, without the build/start of the process; peak RSS **67215360 bytes**. A speed-up is not proved.
 
@@ -58,4 +58,4 @@ The performed [entry](../../Run-Experiment.ps1): `pwsh -NoProfile -File experime
 
 Three remarks of the reviewer are corrected: the guard before the error writer; a sidecar with the binding of the states; an understandable report. [The executed source](executed-source/RecoveryProgram.cs.txt) and [the previous report](report.generated-at-run.md) are kept. After the execution only the guard/comments of C# are changed; [target build](post-review-build.log) is exit 0. There was no repeated start of the DLL.
 
-**The admission of the native DPO is corrected; the correctness is unchanged; the wide hypothesis/transfer is not confirmed.** A superiority of rank 8 on this panel is not shown: B is better on T2, worse on E2. The VRAM/full historical price are unknown. The global immutability of the product tree/identity of the DLL are not confirmed independently. There is no repeated independent review; raw/state/status/exit are kept.
+**The admission of the native DPO is corrected; the correctness is unchanged; the broad hypothesis/transfer is not confirmed.** A superiority of rank 8 on this panel is not shown: B is better on T2, worse on E2. The VRAM/full historical price are unknown. The global immutability of the product tree/identity of the DLL are not confirmed independently. There is no repeated independent review; raw/state/status/exit are kept.

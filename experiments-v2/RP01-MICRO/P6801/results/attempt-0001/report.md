@@ -248,7 +248,7 @@ The gains:
    presentation of an already shown position; B has none of these. This is exactly the reason
    of the difference in the coverage at an equal number of updates.
 
-The deteriorations and the price, side by side:
+The deteriorations and the price, right next to the gains:
 
 1. The loss on the donor sign T1 grew in both arms, in B slightly more: 1.347864
    to 1.363024 in A and to 1.379176 in B. The exact match is retained both

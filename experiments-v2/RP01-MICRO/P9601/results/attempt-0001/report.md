@@ -293,7 +293,7 @@ The executor did not touch git at all.
 
 ## The personal check of the architect
 
-The numbers are accepted by the raw files and not by the packet of the executor.
+The numbers are accepted on the basis of the raw files and not of the executor's packet.
 
 `before.json`: the cold state 0 right of 4 with the code `NO_TRAINED_UNIT` and
 zero accesses to the search of a neighbour; the refusal of a branch does not depend on the input; two receptions

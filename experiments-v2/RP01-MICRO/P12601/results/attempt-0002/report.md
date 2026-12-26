@@ -27,7 +27,7 @@ the assigned real steps of preference training.
   0.368063 → 0.387192, 0.331574 → 0.337304 and 2.165902 → 2.193439.
 - **The four factors are numerically neutral:** the state after the training and the
   checkpoint of the original and of the optimized branch matched bit for bit in all four
-  pairs; the saving of memory is 91,368, 309,568, 405,808 and 528,128 bytes.
+  pairs; the saving of memory is 91 368, 309 568, 405 808 and 528 128 bytes.
 - **The threshold of degeneration:** computed without accesses to the model (proven by the equality
   of the counter of forward passes); on the mirror panel the model is strictly above the threshold
   (66 of 66 and 2 of 2 against 46 of 66 and 1 of 2), on the one-lesson panel of the fourth
@@ -54,7 +54,7 @@ rows.
 
 ## The evidence
 
-68 files, checked by walking the real folder: 8 pieces of evidence of the arms, 14 checkpoints
+68 files, checked by a traversal of this folder: 8 pieces of evidence of the arms, 14 checkpoints
 of the training, 8 build logs, 2 pieces of evidence of the fresh load, 1 piece of evidence of the untrained point,
 the summary of the run and the log of its course. All 26 files in JSON format were parsed successfully,
 parsing errors 0.
@@ -62,7 +62,7 @@ parsing errors 0.
 ## The limit of the build
 
 What is measured is the product of the pinned assembly of 16 October 2026 and not the tip of the branch:
-the twenty-seventh project does not compile at the tip, therefore the boundary is connected
-by ready libraries through the hint paths from the folder
+the twenty-seventh project does not compile at the tip, therefore the boundary is wired
+to prebuilt libraries through the hint paths from the folder
 `tools/Rp01SimulationDpo/bin/Release/net9.0`. The detailed origin is in the report
 of the second measurement and in the build passport of the node.

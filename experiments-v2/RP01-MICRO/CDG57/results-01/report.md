@@ -4,7 +4,7 @@
 `COLLISION-REPAIR-SLOW-GAP-PIT-01` was written **before** the run and did not change.
 
 The instrument worked cleanly: all three built-in checks agreed, zero divergences. **The main
-prediction is refuted, and all four rival predictions as well.** Nobody came true.
+prediction is refuted, and all four rival predictions as well.** None of them came true.
 But a check of the repeatability of the instrument made along the way gave a result more important than the experiment itself.
 
 ## What was checked
@@ -24,7 +24,7 @@ five.
    divergences**.
 
 The composition of the arms according to the labels matched the declared one character for character: 85 / 10 / 15 in the first arm and
-75 / 10 / 25 in the second, with identical marks of the window and the repair and 230 lessons in all in each.
+75 / 10 / 25 in the second, with identical window and repair labels and 230 lessons in all in each.
 
 ## The main result: the collapse at twenty is narrow and not wide
 
@@ -42,18 +42,18 @@ each side: the collapse is narrow.
 
 ## The decisive check: the instrument has no spread between runs
 
-Before calling this noise, I checked the repeatability of the instrument by the data already lying
+Before calling this noise, I checked the repeatability of the instrument on the data already lying
 on the disk. The thread has three groups of arms whose schedule matches completely, but the runs
 were performed on different days in different experiments.
 
 | Group | Arms | Values compared | Divergences | Final `Sign` |
 |---|---|---:|---:|---:|
-| an interval of 30 at the rate of the thread | experiments 125, 126, 127, 128 | 3220 per pair | **0** | +0,078591525554657 in all four |
-| no interval, the practice is the last | experiments 122 and 123 | 3220 | **0** | +0,100326359272003 in both |
-| an interval of 10 at the rate of the thread | experiments 123 and 124 | 3220 | **0** | +0,171740174293518 in both |
+| an interval of 30 at the rate of the thread | experiments 125, 126, 127, 128 | 3220 per pair | **0** | +0.078591525554657 in all four |
+| no interval, the practice is the last | experiments 122 and 123 | 3220 | **0** | +0.100326359272003 in both |
+| an interval of 10 at the rate of the thread | experiments 123 and 124 | 3220 | **0** | +0.171740174293518 in both |
 
 All 230 lessons and all fourteen quantities in each lesson match bit for bit, down to
-the fifteenth digit after the point of the final level.
+the fifteenth decimal place of the final level.
 
 **The conclusion: this instrument has no spread between runs at all.** An identical setting always
 gives an identical number.
@@ -65,7 +65,7 @@ The main reading of this experiment follows from this:
 > a tenth of the rate is **not smooth**: neighbouring settings that differ by five lessons
 > give outcomes that diverge by 0.244.
 
-## The count of the predictions: nobody came true
+## The count of the predictions: none came true
 
 The main prediction, "the pit is real and wide, both new points will lie below the straight line between
 the lengths 10 and 30 by more than 0.03":
@@ -76,7 +76,7 @@ the lengths 10 and 30 by more than 0.03":
    the band.
 3. Both points are below the straight line by more than 0.03: **no**: the arm "fifteen" is 0.037 **above**
    the straight line, the arm "twenty five" is 0.005 above.
-4. Both points are not below the worst measured one, −0.161950: **yes**.
+4. Neither point is below the worst measured one, −0.161950: **yes**.
 5. The gain of the length of the exit vector over the interval: +0.029788 in the band +0.022…+0.040: **yes**;
    +0.039455 in the band +0.030…+0.050: **yes**. The length of the exit vector at the entry into the window:
    7.256701 in the band 7.23…7.29: **yes**; 7.246241 in the band 7.22…7.28: **yes**; the difference
@@ -110,11 +110,11 @@ not a rule.
 | an interval of 20 at a tenth (experiment 130) | 7.252578 | −0.161950 |
 | an interval of 15 at a tenth (new) | 7.256701 | **+0.082361** |
 
-The five states fit into a band of **0.017238** by the size of the trainable additions, and their outcomes
+The five states fit into a band of **0.017238** in the size of the trainable additions, and their outcomes
 diverge by **0.244311**, fourteen times wider. The axis "the size of the additions" is closed already on
 five points, three of which are new.
 
-## An honest correction to the own conclusion of experiment 130
+## An honest correction to experiment 130's own conclusion
 
 Experiment 130 stated: "the two axes do not add up, one and the same slowing down costs three times as much at
 the middle length". The measurement is correct and reproducible, but **the wording was too smooth**.
@@ -124,14 +124,14 @@ of the slowing down cannot be considered a function of the length, at least not 
 
 The conclusion of experiment 130 that the model of a simple addition of the two axes is wrong **remains in force**:
 it rested on a comparison of the price of the slowing down at three lengths, and now it is supported also by the fact that
-the dependence on the length is not smooth at all. The correction concerns the word "middle": the matter is not in
-the middle of the range but in a particular setting.
+the dependence on the length is not smooth at all. The correction concerns the word "middle": the point is not
+the middle of the range but a particular setting.
 
 ## What this means for the method of the thread
 
 **The first.** The threshold of distinguishability of 0.03 that the thread used was never a threshold of noise:
 there is no noise. It was caution. The real problem is another one: the thread **built smooth curves
-from rare points on a surface that is not smooth**.
+from sparse points on a surface that is not smooth**.
 
 **The second.** Any statement of the thread about the form of the dependence between the measured points is not
 checked. In particular, the monotonic fall at full rate (+0.171740 at ten, +0.128518
@@ -141,7 +141,7 @@ this experiment showed that intermediate points can behave quite differently fro
 the straight line promises.
 
 **The third.** This does not make the previous measurements invalid. Each of them is a correct
-value for its own setting. What was invalid are the interpolations between them.
+value for its own setting. What was invalid were the interpolations between them.
 
 ## What remains to be found out
 
@@ -159,12 +159,12 @@ can be studied by a direct comparison of the states and not by statistics.
 ## The limitations of this run
 
 1. **The built-in checks are partial, as was declared.** Lessons 1–80
-   of the first arm and 1–75 of the second out of 230 were obliged to match; they matched. The remaining lessons of each arm are new.
+   of the first arm and 1–75 of the second out of 230 had to match; they matched. The remaining lessons of each arm are new.
 2. **No repeated run of the length 20 was made.** It is not needed either: the repeatability of the instrument is proved
    by three groups of arms that match bit for bit. But strictly speaking, what is proved is the repeatability
    of **other** settings and not of this one; a direct repetition of the length 20 remains a possible
    additional check.
-3. **Five points by the length are five points.** Between 10 and 15, between 15 and 20, between 20 and 25 and
+3. **Five points along the length are just five points.** Between 10 and 15, between 15 and 20, between 20 and 25 and
    between 25 and 30 nothing is measured. This report deliberately does not draw a curve through the five points,
    because exactly such a habit was the mistake.
 4. **The gain is counted from different lessons.** With the length 15 the practice ends at lesson 95, with the length
@@ -182,8 +182,8 @@ can be studied by a direct comparison of the states and not by statistics.
 ## The cost of the run
 
 The acquisition of the initial trained state took 60 updates. Then two arms of 230
-lessons each, one correcting step of preferences per arm, 3734 measuring passes,
+lessons each, one correcting preference step per arm, 3734 measuring passes,
 49 minutes (from 12:10:13 to 12:59:15). The run took noticeably longer than the previous one (31 minutes) because of
 my own parallel work on the same machine: a search over the repository, the upload
-of large files at a publication and the reading of hundreds of files of the audit. This does not affect the readings:
+of large files during a publication and the reading of hundreds of audit files. This does not affect the readings:
 the instrument is deterministic, and the same settings give the same numbers regardless of the load of the machine.

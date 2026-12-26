@@ -118,7 +118,7 @@ In separate lines, for the whole process of the host of the experiment (the cold
 
 **The gain in reliability.** The repeat of arm B after a reload of the state from the snapshot gave the same answers, the same lessons and the same levels: the gain holds on the restored memory and not on a live object.
 
-**The deteriorations and the price, side by side.**
+**The deteriorations and the price, right next to the gain.**
 
 - B makes an extra access to a box of the memory when all the candidates at the current level are unfit: on the distinguishing row +1 access (2 against 1). On a normal row there is no extra work. On the artificial edge "all the levels are unfit" B went around all three levels against one for A, that is, the worst case for B is three accesses instead of one.
 - The risk of weakening the check was not confirmed, but it is not broadly refuted either: 0 inadmissible targets are accepted in both arms in all 14 component readings of this attempt.

@@ -17,10 +17,10 @@ hypothesis_status: **SUPPORTED_FOR_NAMED_METRIC**, for the indicator "the match 
 of the critic with an independent area meter on a panel of 4 scenes".
 
 Sources: the passport is card `P123-design-conversion-critic-evidence.md`, the upper section
-"The current assignment to the executor, November 3, 2026" and the section "P123-PRIMARY-01"; the raw data are
+"The current task for the executor, 3 November 2026" and the section "P123-PRIMARY-01"; the raw data are
 this directory; the command is `pwsh -NoProfile -File .../P12301/Run-Experiment.ps1`.
 The trainings that took place are separated from the error of saving: trainings 2 of 2 assigned in each
-attempt, they took place in attempt 1 too, where the report metacheck refused.
+attempt, they took place in attempt 1 too, where the report metacheck failed.
 There are no unknown quantities; there are no arms left undone.
 
 ## What was changed
@@ -70,8 +70,8 @@ The lessons (4 scenes, the button (0, 0, 100, 40) on layer 1, the overlay on lay
 | t3 | (120, 0, 100, 40) | Pass |
 | t4 | (−120, 0, 100, 40) | Pass |
 
-The exam e1…e4 shifts **both** rectangles by (+200, +300), the labels are the former ones. This is a check of
-the independence of the place on the canvas and not new families of scenes.
+The exam e1…e4 shifts **both** rectangles by (+200, +300), the labels are unchanged. This is a check of
+independence from the position on the canvas and not new families of scenes.
 
 The independent meter (the reference) is a separate pure function: the overlay above the button by the layer
 and a share of the intersection area to the area of the button ≥ 0.5 mean "Block". It is called **only
@@ -162,13 +162,13 @@ grew from 0.50 to 1.00 on the assigned panel with unchanged fields of the qualit
 the constancy of the answer disappeared. This is a success on the axis "match with the area meter" in the topic
 "the structure and the placement of interface elements".
 
-The deteriorations and the price side by side:
+The deteriorations and the price, right next to the gain:
 
 - arm A sits **exactly at the threshold of degeneration**: a constant answerer takes 2 of 4 of the panel,
   that is, 0.50. Its 0.50 is not called an improvement in any form: it is the level of the answer
   "always pass";
 - arm C gives 0.00, that is, a completely inverted answer. This is the expected price of the control and
-  not a breakage: exactly so it is proven that the learned state answers;
+  not a breakage: this is exactly how it is proven that the learned state is answering;
 - the second attempt of the experiment cost 2 more trainings, 8 presentations, 16 questions to the memory and
   2 scaffold calls: this is the price of a defect of the implementation of the report metacheck, not the price of the factor;
 - the accuracy of the scaffold critic as a geometric one did not improve and could not: there is no geometry in its
@@ -197,9 +197,9 @@ mandatory records show a difference of calls of 0):
 
 - a substitution of a saved answer: for the already recorded overlapped scene e1 the learned "Block"
   is replaced by "Pass" with the same structure, number of fields and a correct fingerprint of the input.
-  **The same working comparison function** refused and named the cause: «ответ памяти „Pass“ разошёлся с эталоном „Block“ при доле пересечения 1.000»
-  ("the answer of the memory 'Pass' diverged from the reference 'Block' with this intersection share"). The original reference was not
-  changed at that;
+  **The same working comparison function** rejected the answer and named the cause: «ответ памяти „Pass“ разошёлся с эталоном „Block“ при доле пересечения 1.000»
+  ("the answer of the memory 'Pass' diverged from the reference 'Block' at intersection share 1.000"). The original reference was not
+  changed in the process;
 - a deletion of a mandatory record of the meter: **the same working aggregator** on the full set
   gives ACCEPTED, and on the set without this record REFUSED with an indication of
   `P123-ORACLE-CALIBRATION` as the blocking one. That is, an absent mandatory control
@@ -218,9 +218,9 @@ result**; the full list of 15 blocks is checked later, in the terminal receipt.
 The raw data of attempt 1 are kept as they are.
 
 **The state is derived from an observation and not from a constant.** The terminal result is assembled from
-the composition of the passed stages (19 of 19), the result of the aggregator (ACCEPTED), the result of the metacheck
+the composition of the completed stages (19 of 19), the result of the aggregator (ACCEPTED), the result of the metacheck
 (PASS) and the number of empty mandatory blocks (0); the runner separately reads the return code of the process
-(0) and the parsed receipt. There is no constant terminality in the code.
+(0) and the parsed receipt. There is no hard-coded terminal state in the code.
 
 **The exact candidate for a transfer, for the decision of the owner.** The source method that this experiment
 measured as a limit: `44.DesignConversionDomain/DesignConversionTrainedUnits.cs`,

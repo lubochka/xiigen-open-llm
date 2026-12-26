@@ -3,13 +3,13 @@
 The domain: the sign of the result of an ordinary integer difference in C#. The executor: Claude Opus 5 (`claude-opus-5`), a Claude Code sub-agent; the reasoning mode is not disclosed by the platform.
 The checker: was not performed; an independent check by another worker was not carried out.
 execution_status: COMPLETED (`TERMINAL_OK`, exit code 0).
-learning_validity: VALID_FOR_NAMED_UNIT; the unit is the q/v adapters of one block of the model H64 (4 trainable arrays of numbers of 16); raw before/after: `before.json` (the fingerprint of all the numbers `afc5e585a04d9473…`, the step counter of the optimizer 400) and `after.json` + `arm-A/weights-after-update-01.bin`, `arm-B/weights-after-update-01.bin` (the fingerprint of all the numbers `08e3e77eb31e86aa…`, the step counter 401).
-hypothesis_status: SUPPORTED_FOR_NAMED_METRIC by the preregistered rule; the rule is written in the code before the run and was not rewritten. The hypothesis being checked: "the present path of the training reads only the DENSITY of the training vector and is insensitive to a permutation of its signs".
+learning_validity: VALID_FOR_NAMED_UNIT; the unit is the q/v adapters of one block of the model H64 (4 trainable arrays of numbers out of 16); raw before/after: `before.json` (the fingerprint of all the numbers `afc5e585a04d9473…`, the step counter of the optimizer 400) and `after.json` + `arm-A/weights-after-update-01.bin`, `arm-B/weights-after-update-01.bin` (the fingerprint of all the numbers `08e3e77eb31e86aa…`, the step counter 401).
+hypothesis_status: SUPPORTED_FOR_NAMED_METRIC under the preregistered rule; the rule was written in the code before the run and was not rewritten. The hypothesis being checked: "the present path of the training reads only the DENSITY of the training vector and is insensitive to a permutation of its signs".
 The sources: the passport is `docs/plans/replanning-possible-diffs/experimets/cards/P06-teaching-vector-adamw.md`, section "P06-PRIMARY-01" (lines 3–27). The raw data is in this same folder: `before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json`, `run.log`, `build.log`, `head.txt`, `arm-A/*`, `arm-B/*`. The command is `pwsh -NoProfile -File "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0601/Run-Experiment.ps1"`. The head of the branch at the moment of the run is `11447281c0167e5f681cd395be954b67f1541df0`. The completed updates (2) are recorded separately from any errors of saving: there were no errors of saving.
 
 ## 0. The main result in plain words
 
-Each training pair brings into the training not only a text but also a small "training vector": a set of numbers by which the pair expresses its meaning. The experiment gave one and the same pair two different vectors: in arm A `[-1, +1]`, in arm B `[+1, -1]`. There are as many numbers, the same two cells are filled, only the signs differ.
+Each training pair brings into the training not only a text but also a small "training vector": a set of numbers by which the pair expresses its meaning. The experiment gave one and the same pair two different vectors: in arm A `[-1, +1]`, in arm B `[+1, -1]`. The count of numbers is the same, the same two cells are filled, only the signs differ.
 
 After a real training of both arms **everything** that the experiment measured matched byte for byte:
 
@@ -32,7 +32,7 @@ What this does NOT mean: this is neither a proof that the optimizer is broken no
 - A is the original behaviour: the pair gets the training vector `[-1, +1]`.
 - B: the same pair gets `[+1, -1]`.
 
-The vector is put into the package of the pair by the **product** materialiser: `18.CapabilityTraining/LlmIngredientLogicalUnits.cs::LogicalDpoTrainingUnit.PrepareExecution` (lines 1805–1839) through `LogicalDpoPreparedBatchMaterializer.Prepare`. The experiment only passes the values into the field `LogicalDpoPreferenceExample.TeachingVector`; further the product works. The product sets the weight of a pair to 1: the experiment checked this and would have refused with another value.
+The vector is put into the package of the pair by the **product** materialiser: `18.CapabilityTraining/LlmIngredientLogicalUnits.cs::LogicalDpoTrainingUnit.PrepareExecution` (lines 1805–1839) through `LogicalDpoPreparedBatchMaterializer.Prepare`. The experiment only passes the values into the field `LogicalDpoPreferenceExample.TeachingVector`; from there on the product works. The product sets the weight of a pair to 1: the experiment checked this and would have refused with another value.
 
 The vector is read during the training by `11.DPO/DpoTrainer.cs::VectorSignal` (lines 1240–1247):
 
@@ -51,15 +51,15 @@ The product code and the product tests are not changed by a single byte.
 
 ## 2. On what it was checked
 
-**The start.** The common saved trained point `experiments-v2/RP01-MICRO/_shared-learned-starts/h64-rms-row/v1`. The fingerprint of the weights matched the one declared by the passport, `8721dd57b11fa61b…`, **before the first access to the model**; the step counter of the optimizer in the set is 400. Five independent copies are restored: the trained A and B, an unchanged reference for each arm and one model only for the control of the harness. The fingerprints of the starts of A and B and of both references matched. The moments of the optimizer are restored in both arms (the counter 0 → 400); at a failure of the restoration the experiment would have been interrupted.
+**The start.** The common saved trained point `experiments-v2/RP01-MICRO/_shared-learned-starts/h64-rms-row/v1`. The fingerprint of the weights matched the one declared by the passport, `8721dd57b11fa61b…`, **before the first access to the model**; the step counter of the optimizer in the set is 400. Five independent copies are restored: the A and B being trained, an unchanged reference for each arm and one model only for the control of the harness. The fingerprints of the starts of A and B and of both references matched. The moments of the optimizer are restored in both arms (the counter 0 → 400); had the restoration failed, the experiment would have been interrupted.
 
-**The training (TRAIN), donor bytes.** T1 `C# result sign: 9-4 =` → the preferred `+`, the rejected `-`; T2 `C# result sign: 4-9 =` → the preferred `-`, the rejected `+`. The prompts and the preferred answers are compared byte for byte with the donor rows `data.material.json`/`data.source.jsonl`; at a divergence the experiment would have refused.
+**The training (TRAIN), donor bytes.** T1 `C# result sign: 9-4 =` → the preferred `+`, the rejected `-`; T2 `C# result sign: 4-9 =` → the preferred `-`, the rejected `+`. The prompts and the preferred answers are compared byte for byte with the donor rows `data.material.json`/`data.source.jsonl`; had they diverged, the experiment would have refused.
 
 **The examination (EXAM).** E1 `C# result sign: 8-3 =` → `+`; E2 `C# result sign: 3-8 =` → `-`. T1 and T2 stand on the panel as retention and not as a held-out check.
 
-**The reference of the right answer** is computed from the prompt itself by an ordinary integer difference and is never passed into the generation.
+**The reference right answer** is computed from the prompt itself by an ordinary integer difference and is never passed into the generation.
 
-**The reading.** The own `TextGenerator.GenerateDetailed`, no more than one character, temperature 0, topK 0, topP 1, seed 62001, the final marker is absent, which is checked (`eos: null`). Next to it, on the same prompt, there are the logarithmic probabilities of `+` and `-`. By causality the row of the output that predicts the character of the answer depends only on the prompt, therefore both quantities are honestly taken by **one** conditional forward pass; this is separately proved by control 3.
+**The reading.** The product's own `TextGenerator.GenerateDetailed`, no more than one character, temperature 0, topK 0, topP 1, seed 62001, the end marker is absent, which is checked (`eos: null`). Next to it, on the same prompt, there are the logarithmic probabilities of `+` and `-`. By causality the row of the output that predicts the character of the answer depends only on the prompt, therefore both quantities are honestly taken by **one** conditional forward pass; this is separately proved by control 3.
 
 **The budget: the plan and the fact.**
 
@@ -141,7 +141,7 @@ The three shares are separated deliberately and are **not called by one word "ac
 
 The margin relative to the reference after the training: T1 7.469e-05, T2 1.234e-04 (units of reward, the margin coefficient 0.1). Both quantities are positive but extremely small.
 
-Each actual answer of the panel and the reference, by the taking on the final published weights (identical in both arms):
+Each actual answer of the panel and the reference, as taken on the final published weights (identical in both arms):
 
 | Row | Kind | Reference | Output before | Output after | Right before | Right after | logP(+) after | logP(−) after |
 |---|---|---|---|---|---|---|---:|---:|
@@ -150,7 +150,7 @@ Each actual answer of the panel and the reference, by the taking on the final pu
 | E1 | examination | `+` | `-` | `-` | no | no | −3.051791 | −2.571832 |
 | E2 | examination | `-` | `-` | `-` | yes | yes | −2.935352 | −2.548033 |
 
-The saved start proved only T1 acquired (`acquired_ids: ["T1"]` in the inventory of the set). It did not prove T2 acquired, and after one update T2 is still answered wrong. There is no "0 → 0 as retention" here: T1 was right both before and after, and this is recorded as retention and not as an acquisition.
+The saved start proved only T1 acquired (`acquired_ids: ["T1"]` in the manifest of the set). It did not prove T2 acquired, and after one update T2 is still answered wrong. There is no "0 → 0 as retention" here: T1 was right both before and after, and this is recorded as retention and not as an acquisition.
 
 The metrics of a step are computed BEFORE the application of the optimizer, therefore the record of an update describes the state BEFORE it. The final state is taken **separately** on the published weights: 4 generations and 4 conditional passes of the scoring per arm.
 
@@ -169,7 +169,7 @@ The difference of the time of the arms (83 ms) is not explained by a cause: ther
 
 The layers of the model: 16 arrays of numbers in all, 4 trainable, 12 frozen, 1 transformer block. The levels Unit/Flow are **not applicable**: the experiment calls the narrow copy of the training step directly.
 
-## 5. The gains and the deteriorations
+## 5. Gains and losses
 
 **A gain in the reliability of the measurement.** The main useful thing that the experiment gave is an exactly measured fact about the mechanism: a permutation of the signs of the training vector with an unchanged density does not change a single number in the whole chain "vector → multiplier → gradient → weights → moments → generator → answer". Earlier this was a statement from a reading of the code; now it is an observation with fingerprints.
 
@@ -183,13 +183,13 @@ The layers of the model: 16 arrays of numbers in all, 4 trainable, 12 frozen, 1 
 
 Everything listed is recorded, but the product code was not edited. Each divergence is identical in both arms, therefore the single factor is preserved.
 
-1. **The weight decay and the clipping of the norm.** The passport names a weight decay of 0 and a clipping of the gradient norm of 1. The native preference trainer rigidly sets `DpoTrainer.DefaultWeightDecay = 0,01` and does not clip the norm at all. The narrow copy of the step preserves exactly the native behaviour and not the one of the passport.
-2. **The step counter: 401 and not 402.** The passport assigns "one StepVector batch 2 per arm: 2 updates / 4 presentations of pairs; no more than 16 training forward passes, no more than 8 backward ones". This is exactly **one** update per arm and two for both, therefore the step counter of the optimizer goes 400 → 401 in each arm. The wording "400 → 402 with 2 updates per arm" from the accompanying work order to the executor contradicts the budget of the passport: two updates per arm would have given 8 presentations of pairs and 32 training forward passes, that is, twice as much as the named limit. It is executed by the passport, the dose was not raised; the divergence of the work order and the passport is recorded here and in `metrics.json` (`card_versus_implementation.budget_note`).
-3. **A copy of the step instead of the product trainer.** The path being checked lives in closed (private) methods of the product, which cannot be called from outside. Therefore **both** arms go through one narrow experimental copy of the step and not through the product `DpoTrainer`. The formulas of the copy are compared with the product public scoring (control 3, the divergence 0).
-4. **What the copy does not do.** It does not publish a checkpoint by the means of the product trainer (the experiment saves the weights itself), does not roll back a step at an error of the publication, does not use the memory of the answers of the reference. This has nothing to do with the factor being checked.
-5. **The only known irremovable difference of the arms that is not the factor.** The name of the run of the lease of the admission: `P0601-ARM-A` against `P0601-ARM-B`. This is a record in the journal of the admission; it takes part in no numerical computation. The salt of the checking journal and the fingerprint of the content of the lease are identical in the arms.
+1. **The weight decay and the clipping of the norm.** The passport names a weight decay of 0 and a clipping of the gradient norm of 1. The native preference trainer hard-codes `DpoTrainer.DefaultWeightDecay = 0,01` and does not clip the norm at all. The narrow copy of the step preserves exactly the native behaviour and not the one of the passport.
+2. **The step counter: 401 and not 402.** The passport assigns "one StepVector batch 2 per arm: 2 updates / 4 presentations of pairs; no more than 16 training forward passes, no more than 8 backward ones". This is exactly **one** update per arm and two for both, therefore the step counter of the optimizer goes 400 → 401 in each arm. The wording "400 → 402 with 2 updates per arm" from the accompanying work order to the executor contradicts the budget of the passport: two updates per arm would have given 8 presentations of pairs and 32 training forward passes, that is, twice as much as the named limit. It was executed according to the passport, the dose was not raised; the divergence of the work order and the passport is recorded here and in `metrics.json` (`card_versus_implementation.budget_note`).
+3. **A copy of the step instead of the product trainer.** The path being checked lives in private methods of the product, which cannot be called from outside. Therefore **both** arms go through one narrow experimental copy of the step and not through the product `DpoTrainer`. The formulas of the copy were reconciled with the product's public scoring (control 3, the divergence 0).
+4. **What the copy does not do.** It does not publish a checkpoint by the means of the product trainer (the experiment saves the weights itself), does not roll back the step when the publication fails, does not use the memory of the answers of the reference. This has nothing to do with the factor being checked.
+5. **The only known irremovable difference of the arms that is not the factor.** The run name of the admission lease: `P0601-ARM-A` against `P0601-ARM-B`. This is a record in the admission journal; it takes part in no numerical computation. The salt of the verification journal and the fingerprint of the lease content are identical in both arms.
 
-## 7. The limit of the conclusion and the candidate of a change
+## 7. The limit of the conclusion and a candidate for a change
 
 **What the measurement proves.** On the native path of preference training `DpoVectorBatch.TeachingVector` → `DpoTrainer.VectorSignal` → AdamW the values of the training vector influence the training **only through the number of filled cells**. Two vectors of identical density and mirrored signs gave a bitwise identical multiplier, gradient, weights, moments, state of the generator and reading.
 
@@ -200,11 +200,11 @@ Everything listed is recorded, but the product code was not edited. Each diverge
 - One update per arm is an extremely short training. The stability and the behaviour over a larger number of updates are not established; there were no repetitions with other seeds.
 - A generalisation to other subject domains, other models and other lengths of answers was not checked.
 - The match of the arms speaks of an insensitivity to the signs but does **not** prove that the signal of the vector is useless, and does **not** prove that the optimizer is broken.
-- The arms go through a narrow copy of the step and not through the product `DpoTrainer`; the formulas are compared with the product public scoring, but this is not a run of the product trainer itself.
+- The arms go through a narrow copy of the step and not through the product `DpoTrainer`; the formulas were reconciled with the product's public scoring, but this is not a run of the product trainer itself.
 
 **The exact source method.** `C:/Projects/llm_mvp_core/11.DPO/DpoTrainer.cs::VectorSignal`, lines 1240–1247.
 
-**The proposed candidate of a change for a decision of Luba (the main code does not change automatically).** The present formula reduces the whole vector to one number, "how many cells are not empty", therefore the vector can carry neither the direction nor the strength of a lesson. The smallest honest change is to replace the count of filled cells with a quantity that reads the numbers themselves, for example the norm of the vector with the same limiter of the range:
+**The proposed candidate change for Luba's decision (the main code does not change automatically).** The present formula reduces the whole vector to one number, "how many cells are not empty", therefore the vector can carry neither the direction nor the strength of a lesson. The smallest honest change is to replace the count of filled cells with a quantity that reads the numbers themselves, for example the norm of the vector with the same limiter of the range:
 
 ```csharp
 // now: only the density is read
@@ -216,7 +216,7 @@ var magnitude = MathF.Sqrt(vector.Sum(value => value * value));
 return Math.Clamp(1f + (magnitude / 60f), 1f, 2f);
 ```
 
-This candidate makes the multiplier sensitive to the **size** of the cells but still **not** to a permutation of the signs: the norm of `[-1, +1]` and `[+1, -1]` is identical. If it is required that the signs mean anything at all, one scalar is not enough: the vector must enter the training not as a multiplier of the strength but as a separate input of a trainable unit of a permitted level (`ILogicalUnit`), and this is already a separate architectural decision and not an edit of one line. The present experiment neither takes nor checks such a decision.
+This candidate makes the multiplier sensitive to the **size** of the cells but still **not** to a permutation of the signs: the norm of `[-1, +1]` and `[+1, -1]` is identical. If it is required that the signs mean anything at all, one scalar is not enough: the vector must enter the training not as a multiplier of the strength but as a separate input of a trainable unit of a permitted level (`ILogicalUnit`), and this is already a separate architectural decision and not an edit of one line. The present experiment neither makes nor checks such a decision.
 
 A transfer into the main code was not performed and requires a separate decision of Luba.
 
@@ -236,4 +236,4 @@ arms matched in all oracle quantities:     yes, divergences 0
 independent review:                        not performed
 ```
 
-The final mark was not lowered: the difference of the arms equals an **exact zero** (a bitwise match of the fingerprints) and not "a size below the resolution", therefore the conclusion about the insensitivity to the signs is defended without a reservation about noise. The preregistered rule of the verdict is written in `metrics.json` (the field `preregistered_decision_rule`) and matches the final mark.
+The final label was not lowered: the difference of the arms equals an **exact zero** (a bitwise match of the fingerprints) and not "a size below the resolution", therefore the conclusion about the insensitivity to the signs is defended without a reservation about noise. The preregistered rule of the verdict is written in `metrics.json` (the field `preregistered_decision_rule`) and matches the final label.

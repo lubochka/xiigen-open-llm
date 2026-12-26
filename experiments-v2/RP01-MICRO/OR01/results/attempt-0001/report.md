@@ -19,7 +19,7 @@ The domain: the documentation of code. The executor is the default model of the 
 
 ## The negative control is passed
 
-| Comparison | A | B |
+| Reconciliation | A | B |
 |---|---|---|
 | Starting weights | matched bit for bit | matched bit for bit |
 | Frozen reference after the stages | did not change | did not change |
@@ -64,14 +64,14 @@ The domain: the documentation of code. The executor is the default model of the 
 
 ## The gains and the deteriorations
 
-The main thing is the incommensurability of the stages. A lesson goes at a rate of 0.001 and moves the weights by 0.0208 and 0.0175 by the norm; a preference update at a rate of 0.00001 and by 0.0023: nine times less by the norm and fifty times less per separate weight. Therefore a rearrangement decides nothing: the final states diverge by 0.000011 with a total shift of 0.0316.
+The main thing is the incommensurability of the stages. A lesson goes at a learning rate of 0.001 and moves the weights by 0.0208 and 0.0175 in norm; a preference update at a learning rate of 0.00001 and by 0.0023: nine times less in norm and fifty times less per separate weight. Therefore a rearrangement decides nothing: the final states diverge by 0.000011 with a total shift of 0.0316.
 
 The only trace of the order is visible in the preference stage itself: when it goes after the lessons, its margin is lower: 1.463837 against 1.483827, that is, by 1.3%. The lessons slightly wash out the gap between the good and the bad answer. There is no reverse influence: the errors of the lessons match to the fifth digit.
 
-The deteriorations next to it: the retention sank slightly, identically in both arms (for example 0.000853 → 0.001005), all four rows remained entirely right at that. The examination shifted in the better direction identically in both arms, the number of right directions did not change. The time and the peak memory are observations of one start per arm without an established causality.
+The deteriorations side by side: the retention sank slightly, identically in both arms (for example 0.000853 → 0.001005), all four rows remained entirely right in the process. The examination shifted in the better direction identically in both arms, the number of right directions did not change. The time and the peak memory are observations of one start per arm without an established causality.
 
 ## The limit of the conclusion and the candidate of a change
 
-One A/B, a fresh process per arm, a fixed order, without repetitions. What is proved on this root, these four rows and these training rates: the order of the stages does not give a practically significant difference, and the measurable trace is limited to the margin of the preference stage itself. What is not proved: comparable training rates of the stages, a larger number of preference updates, held-out examples, another composition of the lessons. Free generation is not taken into the conclusions.
+One A/B, a fresh process per arm, a fixed order, without repetitions. What is proved on this root, these four rows and these learning rates: the order of the stages does not give a practically significant difference, and the measurable trace is limited to the margin of the preference stage itself. What is not proved: comparable learning rates of the stages, a larger number of preference updates, held-out examples, another composition of the lessons. Free generation is not taken into the conclusions.
 
 The candidate is in `candidate.md` next to it. This experiment did not give a useful measured gain that requires a record in the summary list of changes. The product code did not change.

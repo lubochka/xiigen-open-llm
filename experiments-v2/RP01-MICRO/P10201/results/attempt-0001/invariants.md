@@ -11,10 +11,10 @@ preference training refuses without a permission. The experiment must go through
 chain of issue in full and must not bypass it. A violation: the public constructor of the trainer
 without a permission, a home-made intermediary of the lease, a disabled guard.
 
-**I-2. The reference of the training is unchangeable.** The reference model is not trained and does not change
+**I-2. The reference of the training is unchanged.** The reference model is not trained and does not change
 by a single byte over the whole run. A violation: any change of its fingerprint.
 
-**I-3. The frozen base is unchangeable.** Only the trainable adapters are trained
+**I-3. The frozen base is unchanged.** Only the trainable adapters are trained
 (16 tensors). The base weights do not change by a single byte. A violation: a change of the
 fingerprint of the base weights.
 
@@ -23,7 +23,7 @@ decoding calls the weight optimizer or changes the state. A violation:
 any divergence of the fingerprints before and after the reading.
 
 **I-5. The fresh optimizer of preferences starts from zero.** The moments of the supervised
-training (step 1000) are not imported into the training by preferences. The step of the optimizer
+training (step 1000) are not imported into preference training. The step of the optimizer
 goes 0 → 1. A violation: a nonzero step before the training.
 
 **I-6. Both modes of reading receive one and the same state.** At the stage "before" it is the start,
@@ -34,11 +34,11 @@ different states of the two arms at one stage.
 is given only the prompt. A violation: passing the reference answer or a part of it to the
 input of the generation.
 
-**I-8. The budget is finite and fixed in advance.** One update, two backward passes,
+**I-8. The budget is finite and pinned in advance.** One update, two backward passes,
 not more than 192 forward passes of the model, four generations of 46 tokens each. A violation:
 an excess; the run must return a nonzero exit code and not "adjust" the report.
 
-**I-9. Only the caller sets the sign of the end of the answer.** It is switched off, so all
+**I-9. Only the caller sets the end-of-answer mark.** It is switched off, so all
 four generations reach the length limit. A violation: the stop reason "end of the
 answer".
 
@@ -66,7 +66,7 @@ of the file.
 
 **The name of the assembly of the experiment is `ContinuousLearning`, and this is not a bypass of the guard but the only
 legitimate way.** The ground is measured: the only implementation in the product of the issuer of
-the permission is declared in this very library, and its construction is a closed member of the same
+the permission is declared in this very library, and its construction is a private member of the same
 assembly. The friends of the preference library and of the training library overlap in exactly
 one name, the assembly of the tests. Therefore the code of the training step must be executed inside
 the training library; the exemplary host is built exactly so, and exactly this is prescribed by
@@ -109,7 +109,7 @@ corrupted input passed, this is a defect of the acceptance, the run returns code
 check must not redefine a broken invariant.
 
 **C-3. Next to every number of accuracy stand the threshold of degeneration and the trivial rule.**
-For the accuracy by tokens the trivial rule is: always answer with the most frequent token
+For per-token accuracy the trivial rule is: always answer with the most frequent token
 of the reference answer. For the match with the reference under the model's own decoding:
 always answer with the memorized training sentence; the threshold is the length of the common beginning of the
 training reference and the checked one. For a panel of two rows the threshold is 1 of 2.
@@ -122,10 +122,10 @@ the logits already captured, without a single extra pass of the model.
 
 **C-5. The control of the first token of the answer is byte for byte.** The product consumer returns
 the full logits of the first position of the answer and the exact chosen token, therefore the match of
-the arms at the first position is checked by the identifier and not by the text. The expectation: 4
+the arms at the first position is checked by the identifier and not by the text. Expected: 4
 matches of 4.
 
-**C-6. The budget is compared and is a condition of refusal.** Exceeding 192 forward
+**C-6. The budget is reconciled and is a failure condition.** Exceeding 192 forward
 passes returns code 8.
 
 ## Part 5. What this experiment will NOT be able to claim
@@ -134,5 +134,5 @@ The full set of a "trained capability" is not here: there is no held-out sample 
 one row of the same template), there is no ablation without the trained state, there is no fresh load
 of the state from disk, there is no continuation of training from a loaded point. Therefore
 only a limited diagnostic with one real update is claimed, and this
-is recorded by a field in the raw data. To claim a trained capability with such a set would
+is recorded as a field in the raw data. To claim a trained capability with such a set would
 be the gravest class of error.

@@ -37,7 +37,7 @@ by one sequence.
 | The weight decay 0.01 | `11.DPO/DpoTrainer.cs:381` `DefaultWeightDecay` | matched |
 | The seven closed links | the access modifiers were read directly, see below | matched |
 
-**The refinement.** The number 60 in the density is a hard divisor in the code
+**The refinement.** The number 60 in the density is a hard-coded divisor in the code
 (`1 + active/60`, line 1296) and not the length of the training vector. The value
 1.0833334 is right but requires exactly 5 active slots regardless of the length of the vector.
 The wording of the predecessor "a vector 60 slots long" is inaccurate; the number itself is not.
@@ -50,7 +50,7 @@ read in the live code and not taken on trust.
 
 ## The seven closed links: confirmed by a second independent method
 
-Experiment 101 proved the closedness **by compilation**. Here it is **by a direct reading of the
+Experiment 101 proved that the links are closed **by compilation**. Here it is **by a direct reading of the
 access modifiers**, that is, by another method.
 
 | Link | Address | Modifier |
@@ -98,7 +98,7 @@ can carry this name without a collision.
 ## The budget of the passport is derived from the live loop of generation
 
 `09.Inference/TextGenerator.cs:238–266`: one pass for the prompt plus one for
-every following token. With a limit of 46 tokens and the sign of the end of the answer switched off
+every following token. With a limit of 46 tokens and the end-of-answer mark switched off
 (`verifiedEosToken = null`, lines 236, 257) this is exactly 46 passes per generation.
 
 | Component | Number |
@@ -108,7 +108,7 @@ every following token. With a limit of 46 tokens and the sign of the end of the 
 | The policy and the reference over the two sides inside the training step | 4 |
 | **Total** | **192** |
 
-It matches "≤192 Forward" of the passport to the unit. The stop reason of all four
+It matches "≤192 Forward" of the passport exactly. The stop reason of all four
 generations must be "length limit" and not "end of the answer".
 
 ## The main difference from experiment 101, established before the launch
@@ -164,8 +164,8 @@ is really absent.
 | `architect-behavior-classifier-SKILL.md` | 15 of 1967 | the section pinned by the card (281–295) |
 | The agent rules (`AGENTS.md`) | 95 of 8705 | the operational index of the first screen |
 
-**The five named skills were not read in full:** together 629,748 bytes, they do not fit into the window together
-with the work. What was read is **113 of 10,484 lines, that is, 1.08 %**: exactly
+**The five named skills were not read in full:** together 629 748 bytes, they do not fit into the window together
+with the work. What was read is **113 of 10 484 lines, that is, 1.08 %**: exactly
 those sections that the card pins to these skills, plus the dictionary in full.
 A partial reading is not passed off as a full one. This is less than in experiments 100 and 101
 (18.9 % and 19.1 %): their window went to the reading, the window of this one to taking apart the mechanism

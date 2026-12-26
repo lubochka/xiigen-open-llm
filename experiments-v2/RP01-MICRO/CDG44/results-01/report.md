@@ -142,7 +142,7 @@ the model was trained". Here it is different for the first time:
 | **A, a hundred lessons to another row** | **−0.026479** | **−0.101572** | **−0.006783** |
 
 Arm A sank over the window by only 0.075, and the former ones by 0.33 and 0.29. A row that has already
-been dropped by a foreign practice almost does not suffer from the breakage: there is nowhere to drop it any more in the same way.
+been dropped by practice on another row almost does not suffer from the breakage: there is nowhere to drop it any more in the same way.
 The wording of experiment 117 must be narrowed to what is measured: the bottom is the same for models that enter
 the window from their ordinary level. A note is added to the report of experiment 117.
 
@@ -151,13 +151,13 @@ the window from their ordinary level. A note is added to the report of experimen
 | Arm | The first 10 lessons of repair | The next 50 |
 |---|---:|---:|
 | B, a hundred lessons of the same row | +0.123819 | +0.035138 |
-| **A, a hundred lessons of a foreign row** | **+0.051667** | **−0.022910** |
+| **A, a hundred lessons to another row** | **+0.051667** | **−0.022910** |
 
 In arm A the repair raised the damaged row to +0.058987 by lesson 260 and then **dragged it
 back down**, to +0.021975 by lesson 300. There has not been such a form in the thread yet: the repair of the neighbour
 itself began to displace it. A plausible cause is visible in the numbers: `Negate`, sped up to
 +0.665309, sank to +0.294803 over the same sixty lessons of repair: the model was redistributing
-the weights between three rows, and there was not enough place for the damaged one in this redistribution.
+the weights between three rows, and there was not enough room for the damaged one in this redistribution.
 
 ## My predictions
 
@@ -165,11 +165,11 @@ the weights between three rows, and there was not enough place for the damaged o
 |---|---|---:|---|
 | the rise of `Sign` over the repair in arm A | +0.13…+0.18 | **+0.028757** | **a miss**, six times lower; the third, least expected branch |
 | the level of `Sign` before the window at lesson 180 | +0.09…+0.17 | **−0.026479** | **a miss**, went below zero |
-| the level of `Sign` at the end of the window | −0.03…−0.06 | −0.006783 | **a miss**; the rightness was confirmed only in arm B (−0.044462) |
-| the worst answer of `Abs` over arm A | 20 of 23 | **9 of 23** | **a miss**, twice as bad, and the source of the harm is another one |
+| the level of `Sign` at the end of the window | −0.03…−0.06 | −0.006783 | **a miss**; the prediction held only in arm B (−0.044462) |
+| the worst answer of `Abs` over arm A | 20 of 23 | **9 of 23** | **a miss**, twice as bad, and the source of the harm is different |
 
-Zero of four. There has not been such a thing in the thread yet, and the cause is common: I considered a hundred lessons of a foreign
-row a mild way to "age" the model, and they turned out the most destructive event over
+Zero of four. There has not been such a thing in the thread yet, and the cause is the same: I considered a hundred lessons of another
+row a mild way to "age" the model, and they turned out to be the most destructive event in
 the whole experiment, more destructive than a breakage made on purpose.
 
 ## What follows from this
@@ -178,32 +178,32 @@ the whole experiment, more destructive than a breakage made on purpose.
    It is impossible to separate "the age of the model" and "the practice of the repairing row" in the intended way: the way
    of aging turned out not neutral. But the negative part is proven firmly: **the age
    counted in lessons does not explain the force of the repair.** A model with 240 lessons, a hundred of them
-   foreign, is repaired four times worse than a model with 140 lessons.
+   on another row, is repaired four times worse than a model with 140 lessons.
 2. **The number of lessons of the repairing row by itself does not explain it either.** The short arm of experiment
    116 and arm A here have an equal number, 95 lessons of `Abs` each, and the rise is 0.114 against 0.029. Between
-   them stand a hundred lessons of a foreign row, and only they.
+   them stand a hundred lessons of another row, and only they.
 3. **What explains it is the state of the model before the repair, or more exactly what it learned last.**
-   The repair of the repaired row itself is the same in all four models (+0.42…+0.52), and it transfers
-   to the neighbour in six times different ways.
+   The repair of the repaired row itself is the same in all four models (+0.42…+0.52), but its transfer
+   to the neighbour differs sixfold.
 4. **The conclusion of experiment 117 must be narrowed.** "A strong repair is given by the volume of training before the breakage" is true
    only for training **of the very row by which the repair is later done**. Training an outside row is
    worse than an absence of extra training altogether.
 5. **The price of training depends on how wrong the model was.** A row where the model
    answered wrongly cost a shift of 0.93, and all the neighbours paid for it. A row where the model
-   was already right cost 0.03 and almost did not touch the neighbours. An expensive training is training what
+   was already right cost 0.03 and almost did not touch the neighbours. Expensive training is training on what
    the model did not know.
 6. **For the product.** If a model has a broken place that one is going to cure, then
    further training it at this time on something outside, especially on what it was wrong in,
    is not neutral: it both deepens the broken place itself and cuts the ability to be cured
-   six times. A transfer to the product is decided by Luba.
-7. **A new open question.** What exactly cuts the transfer: the very fact of a recent foreign training
-   or that the foreign training was **expensive** (the model was wrong and shifted strongly)?
-   They can be separated by an arm where a hundred extra lessons go to a foreign row in which the model
-   **is already right**: then the shift will be small, as for the own row, and the row will stay foreign.
+   sixfold. A transfer to the product is decided by Luba.
+7. **A new open question.** What exactly cuts the transfer: the very fact of recent training on another row
+   or that this training on another row was **expensive** (the model was wrong and shifted strongly)?
+   They can be separated by an arm where a hundred extra lessons go to another row in which the model
+   **is already right**: then the shift will be small, as for its own row, while the row itself will still be another row.
 8. **For my work.** I built the experiment on a silent assumption that lessons of the far,
    "least connected" row are a mild way to add age to a model. The assumption was
    neither measured nor declared as a risk in the predictions, although I partly
-   named it in the limits of the card. The rule that I add to the rules of experiments 107, 116 and 117: **if
+   named it in the limits section of the card. The rule that I add to the rules of experiments 107, 116 and 117: **if
    the only factor of an experiment is introduced through a new action that has not yet been measured in the thread,
    its own size must be predicted by a separate band on a par with the main yardstick**: then
    a miss in the assumption is visible at once and not in hindsight.
@@ -213,7 +213,7 @@ the whole experiment, more destructive than a breakage made on purpose.
 1. **The intended separation did not take place.** The experiment does not separate the age of the model from the practice
    of the repairing row, because the chosen separator, the lessons of the far row, turned out
    destructive. It proves only that the number of lessons does not explain the force of the repair.
-2. **The "foreign row" here is one concrete row**, the far `Negate`, and it is also the only one in
+2. **The "other row" here is one specific row**, the far `Negate`, and it is also the only one in
    which the model was wrong before the beginning. These two properties are not separated in this run; their
    separation is the next question.
 3. **The share of the pit in arm A is inapplicable** because of the negative pit; all conclusions rest on
@@ -227,7 +227,7 @@ the whole experiment, more destructive than a breakage made on purpose.
    read.
 
 **The built-in checks.** The arm "a hundred extra lessons to the same row" matched the arm "a hundred extra
-lessons before the window" of experiment 117 whole: 4200 values, zero divergences: **the fifty-third
+lessons before the window" of experiment 117 in full: 4200 values, zero divergences: **the fifty-third
 exact reproduction in a row**. The first eighty lessons of both arms matched each other: 1120
 values, zero divergences. Additionally the first eighty lessons of arm A matched experiment
 117: 1120 more values, zero divergences.

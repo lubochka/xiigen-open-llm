@@ -1,7 +1,7 @@
 # The check of the saved evidence of experiment 13: the boundaries of the optimizer
 
 What I am doing: I check whether what experiment 13 recorded about itself can be believed. The experiment was finding out
-whether the very first lesson of the training reaches the weights. The training has an acceleration: the first lessons go at
+whether the very first lesson of the training reaches the weights. The training has a ramp-up: the first lessons go at
 a reduced rate, and the product formula of the warm-up gives exactly zero at the very first step, while
 the product training step refuses to work with a nonpositive rate. The question was: does it refuse
 BEFORE the work or AFTER it, that is, is a full pass over the model spent for nothing.
@@ -9,7 +9,7 @@ BEFORE the work or AFTER it, that is, is a full pass over the model spent for no
 Why: to close row 013 of the queue of experiments by the same method by which rows 009–012 were accepted. The experiment
 itself recorded directly "an independent check by another worker was not performed": I am this check.
 
-Done 9 of 9: the inventory and the integrity of 24 files; a rederivation of the main statement from the live
+Done 9 of 9: the inventory and the integrity of 24 files; a rederivation of the main statement against the live
 product code of that time; my own derivation of the arithmetic of the schedule; an independent recheck of
 the rejection of the candidate rates; a recomputation of the accuracy and of the margin of the reference from the answers of the panel themselves; three
 negative controls; the closing of the build blocker; a confirmation or a refutation of every recorded
@@ -22,7 +22,7 @@ one real finding in the published data, already described by the correction of t
 one finding about the state of the product that requires a decision of the parent (section 4).
 
 The files: everything new is in `experiments-v2/RP01-MICRO/P1201/results/codex-review-2026-11-08/`.
-I did not change the card of the experiment, the product sources and the agent files.
+I did not change the card of the experiment, the product sources or the agent files.
 
 Where this is recorded: the row of the queue of experiments "LR, clipping and a partial state of SFT" (number 013 in the file
 of the single index of experiments `docs/plans/replanning-possible-diffs/experimets/cards/00-execution-index.md`)
@@ -34,8 +34,8 @@ and card `P12-optimizer-boundaries.md`.
 
 | Check | Command | Exit code |
 |---|---|---|
-| The integrity of the 24 saved files of the experiment | an own recomputation of the identifiers of the objects of the repository | **0**, divergences 0 |
-| The rederivation of the statements, 37 controls | `pwsh -File .../verify-saved-claims.ps1` | **2**: exactly 2 refusals, both about one known defect of the counter (section 5) |
+| The integrity of the 24 saved files of the experiment | my own recomputation of the identifiers of the objects of the repository | **0**, divergences 0 |
+| The rederivation of the statements, 37 controls | `pwsh -File .../verify-saved-claims.ps1` | **2**: exactly 2 failures, both about one known defect of the counter (section 5) |
 | Three negative controls | `pwsh -File .../run-negative-controls.ps1` | **0**: every mutant is rejected by the expected control |
 | The check of the order against the live code of that time | `pwsh -File .../verify-order-at-run-commit.ps1` | **0** |
 | The build of the host of the experiment and of the product dependencies | `dotnet build experiments-v2/RP01-MICRO/P1201/Experiment.csproj -c Release` | **0**, 0 errors, 0 warnings, 27.5 s |
@@ -43,9 +43,9 @@ and card `P12-optimizer-boundaries.md`.
 The result: **the recorded result is confirmed, not one numeric statement turned out to be false.**
 One divergence in a summary field is found, already honestly described by the experiment itself; one
 inaccuracy of the wording of the row of the queue is found; one blocker is closed; an important change of the state
-of the product is discovered, of which the row of the queue could not know.
+of the product is discovered, which the row of the queue could not have known about.
 
-## 2. The main statement: the work is done and thrown away, confirmed by the live code
+## 2. The main statement: the work is done and thrown away, confirmed against the live code
 
 The experiment asserts: the order inside the product training step is such that the forward pass, the loss,
 the backward pass and the clipping of the gradient norm are performed EARLIER than the learning rate is read, and
@@ -70,7 +70,7 @@ the gradient arrays, so it really took place. The refusal came from the product
 the message "Training learning rate must be finite and positive."). The loss of the first lesson is not
 saved at all: the work is thrown away.
 
-The refusal is clean at that: the fingerprints of the weights, the moments and the random number generator before and after
+At the same time the refusal is clean: the fingerprints of the weights, the moments and the random number generator before and after
 match character for character, the step counter of the optimizer stayed 400, the step counter of the schedule stayed 0,
 changed coordinates 0, changed numbers of the moments 0, and nothing was silently
 restored before the comparison (`silently_restored_before_comparison: false`).
@@ -92,7 +92,7 @@ received `[0; 0,00025; 0,0005; 0,00075]`, arm B `[0,00025; 0,00025; 0,0005; 0,00
 exactly the zero step differs, while steps 1–3 are the same in the arms. The product ban on a nonpositive
 rate was not disabled in either arm (`product_nonpositive_rate_guard_disabled: false`).
 
-## 3. The rejection of the candidate rates: the strongest place of the record, it holds
+## 3. The rejection of the candidate rates: the strongest point of the record, and it holds
 
 The row of the queue calls this decisive: the rate 0 does not explain 704 numbers, 0.0005 also 704,
 0.001 does not explain 832, and only 0.00025 explains all 896. Rederived independently:
@@ -114,7 +114,7 @@ The arithmetic of the coordinates agreed too: 256 + 256 + 256 + 128 = **896** tr
 all 896 changed in exactly the four permitted keys of the q/v adapters; the set of the changed keys
 matched the set of the permitted ones.
 
-**A refinement that is not in the row of the queue.** "Explains all 896" means: mismatches of the weights 0 of
+**A clarification that is not in the row of the queue.** "Explains all 896" means: mismatches of the weights 0 of
 896. But the rate itself is derived not from all 896 coordinates but from **891**: by the keys 253 of 256,
 255 of 256, 255 of 256 and 128 of 128. For five coordinates the rate cannot be derived (the change there is below
 the threshold of distinguishability). The conclusion does not change from this, but "896" and "891" are different denominators.
@@ -136,7 +136,7 @@ for a transfer:
 That is, the defect measured by the experiment is corrected in the product, and corrected by the very method that
 the experiment named as a candidate. I do **not** declare the transfer accepted: I launched neither tests nor a run on
 the new code, and the acceptance of the transfer is not my area. But the row of the queue and the current status say
-"the transfer stays withheld", while the product is already changed: this is a divergence between the record and the state
+"the transfer stays held", while the product is already changed: this is a divergence between the record and the state
 of the tree, and the decision on it is yours.
 
 A side consequence: **a repetition of this experiment today would not reproduce its result.** Arm A
@@ -145,7 +145,7 @@ ground not to repeat the run.
 
 ## 5. A real finding in the data, and it is already honestly described by the experiment itself
 
-My checker gave exactly 2 refusals on the honest data, and both are about one thing:
+My checker gave exactly 2 failures on the honest data, and both are about one thing:
 
 - in the file of the comparison of the sources `compared_count = 17`, `same_count = 16` are recorded, but
   **`differing_count = 5`**, while 16 + 5 = 21 ≠ 17;
@@ -159,7 +159,7 @@ rightly: in PowerShell a filter that left exactly one row returns not an array o
 the dictionary itself, and the number of its elements equals the number of its fields, and there are exactly five of them.
 
 **The conclusion: this is not a new defect and not a lie.** My independent recomputation confirms that the correction
-is truthful, and that the row of the queue ("of seventeen files one diverged") speaks rightly, and what is wrong is
+is truthful, and that the row of the queue ("of seventeen files one diverged") is right, and what is wrong is
 exactly the summary field in the raw file. This stays "a stale carrier of the counter": when the raw
 file is read without the correction file, the conclusion will be wrong.
 
@@ -202,7 +202,7 @@ the experiment together with nine product projects builds on today's source: exi
 of the experiment itself.
 
 The honest limit: this proves that the source **compiles** and removes exactly the recorded blocker
-of the compilation. It is not a run of the experiment and not a check of the behaviour of the logging: I did not relaunch the log.
+of the compilation. It is not a run of the experiment and not a check of the behaviour of the logging: I did not rerun the logging.
 
 ## 8. The limits of the record: I confirm or refute each one
 
@@ -229,7 +229,7 @@ had in mind and spoils exactly the evidence and not the product.
 | 1. Writing text through `Set-Content`/`Out-File` puts Windows line ends by default | **my own layer of the check**, row twelve of the experiments | CRLF line ends in my evidence files, the gate before the commit exited with code 2 |
 | 2. A filter that left one row returns the dictionary itself, and the number of its elements equals the number of fields | the launcher of experiment 13, the expression of the counter of divergences | `differing_count = 5` instead of 1 |
 | 3. The code page of the console when the output of a process is captured | the launcher of experiment 13, the log of the run | a loss of the Russian text in the log |
-| 4. The names of variables in PowerShell are case-insensitive | **my own checker today** | `$aR` overwrote `$ar`: 5 false refusals and 1 false "passed" |
+| 4. The names of variables in PowerShell are case-insensitive | **my own checker today** | `$aR` overwrote `$ar`: 5 false failures and 1 false "passed" |
 | 5. Writing or carrying over BINARY data as text | the weight files of rows nine to eleven of the experiments | a loss of two bytes of a carriage return, 320620 → 320618 |
 
 An important correction to the picture: **the launchers of the experiments are already repaired**. The launcher of experiment 13
@@ -241,7 +241,7 @@ scripts anew and repeats the same default errors. My own mechanisms 1 and 4 are 
 
 **One edit that would close the whole class at once** (it is a proposal, I did not change the product):
 one common auxiliary file, for example `experiments-v2/_shared/evidence-io.ps1`, which every
-launcher and every checker connects by the first line and which gives:
+launcher and every checker includes on its first line and which gives:
 
 1. `Write-EvidenceText`: UTF-8 without a byte order mark, LF line ends, without trailing spaces
    (closes mechanism 1);
@@ -266,19 +266,19 @@ I name both directly, because both could have distorted the conclusion.
    checks were relaunched. Over all my files: byte order marks 0, carriage returns 0,
    trailing spaces 0, JSON parses.
 2. **A collision of the names of variables in today's checker.** `$aR` (the rates of the schedule) overwrote
-   `$ar` (the data of the arms), because PowerShell does not distinguish case. This gave 5 false refusals and,
+   `$ar` (the data of the arms), because PowerShell does not distinguish case. This gave 5 false failures and,
    which is more dangerous, one **false "passed"**: the control of the bracket of the rate "passed" on empty values
    [0; 0]. I noticed it because the values in the text of the observations turned out to be empty; I renamed it to
    `$ratesA`/`$ratesB` and relaunched. After the repair the same control shows the real bracket
    [0.000247058; 0.000252624]. The lesson is recorded in section 9 as mechanism 4.
 
 The means: I **did not use** the JavaScript sandbox in this work. The whole analysis was performed
-by `pwsh` scripts by a file path and by reading commands of the repository, within the permitted list.
+by `pwsh` scripts run from files and by read-only commands of the repository, within the permitted list.
 
 ## 11. The negative controls
 
-On the honest data the checker gives 2 refusals (the known defect of the counter), therefore what was compared is not
-the exit codes but the sets of refusals: a mutant must get exactly the expected control that is not there on
+On the honest data the checker gives 2 failures (the known defect of the counter), therefore what was compared is not
+the exit codes but the sets of failures: for a mutant, exactly the expected control must appear among the failures, one that does not fail on
 the honest data. The copies of the inputs are separate, the original files of the attempt were not changed.
 
 | Corruption | The refusal expected | Fact |
@@ -309,8 +309,8 @@ skill_load_status (read N lines of M, in parts, as the method requires):
   contract 46 (QA, fresh results)             90 of 90   (earlier)
   contract 157 (the context after POSTQ003)   57 of 57   (earlier)
   contract 161 (the context after POSTQ011)   76 of 76   (earlier)
-  card P12-optimizer-boundaries.md            read 0 of 307: DID NOT READ; worked by queue row
-                                              Q013 (read in full) and by the saved data of the experiment
+  card P12-optimizer-boundaries.md            read 0 of 307: DID NOT READ; worked from queue row
+                                              Q013 (read in full) and from the saved data of the experiment
   NOT READ (0 of M): contract 120 (0/95), architect-behavior-classifier (0/1593),
     planning-session-startup (0/1994), plan-review (0/3689), task-slice-golden-rule (0/251),
     conversation-intent-and-self-reflection (0/432), code-execution (0/298), code-examination (0/292),
@@ -324,16 +324,16 @@ skill_load_status (read N lines of M, in parts, as the method requires):
     Reading in parts makes ONE large file per slice feasible but not 21 files: the parts do not
     free the context, they accumulate in it. The proposal: either a separate reading slice per file
     or a shortened core of the stack for analyses of saved evidence, explicitly named by the owner.
-    This limitation is named by numbers and not passed off as a performed reading.
+    This limitation is stated in numbers and not passed off as a performed reading.
 
 saved_artifact_inventory: 24 files of the experiment, all exist, all are equal byte for byte to the head, divergences 0
-byte_repair: NOT REQUIRED: no damaged own bytes were found for the experiment
+byte_repair: NOT REQUIRED: none of the experiment's own bytes were found damaged
 new_model_or_native_calls: 0: not one call of dotnet run, Start-Process, the host of the experiment, native Load
   or training; the proof: 24 of 24 files of the attempt match the head byte for byte after all
   my actions, no new files appeared in attempt-0001, the counters of the dose (5 forward, 5 backward,
   0 and 4 updates) are the same bytes
 checker_command / exit:
-  verify-saved-claims.ps1          -> 2 (37 controls; 2 refusals = the known defect of the counter)
+  verify-saved-claims.ps1          -> 2 (37 controls; 2 failures = the known defect of the counter)
   run-negative-controls.ps1        -> 0 (3 of 3 mutants are rejected by the expected control)
   verify-order-at-run-commit.ps1   -> 0 (6 of 6 line numbers matched verbatim)
   verify-against-product-source.ps1-> 0
@@ -342,7 +342,7 @@ checker_command / exit:
 discovery_proof: not applicable: dotnet test is not assigned in this assignment and was not launched
 files_changed: only what is new in experiments-v2/RP01-MICRO/P1201/results/codex-review-2026-11-08/
   (the report, codex-negative-controls.json, 5 scripts, the directory negative-controls with 3 copies of the inputs);
-  plus two dated appends to the single index of experiments by your direct assignment;
+  plus two dated appends to the single index of experiments at your direct order;
   the build refreshed the ignored bin/ and obj/ inside P1201
 experiment_card_modified: false | product_source_modified: false | agent_or_skill_files_modified: false
 index_append_only: true: the former text is not overwritten, «NEXT Q012 не назначен» (NEXT Q012 is not assigned) is kept (2 occurrences)
@@ -352,11 +352,11 @@ git_commands_run: reading only: status, diff, log, show, cat-file, rev-parse, ls
 git_write_or_ref_commands_run: false | git_directives_emitted: false
 verification_blocked: NONE: the recorded build blocker is closed by a permitted command
 claim_scope:
-  PROVEN: the integrity of 24 of 24 files; the order of actions of the product step is confirmed verbatim by
-    the source of the time of the run (6 of 6 lines); the arithmetic of the schedule is derived by me independently
+  PROVEN: the integrity of 24 of 24 files; the order of actions of the product step is confirmed verbatim against
+    the source as it was at the time of the run (6 of 6 lines); the arithmetic of the schedule is derived by me independently
     (step 0 = 0, step 1 = 0.00025); the rejection of the candidates holds (exactly 1 of 4 fits, the bracket
     excludes all three rejected ones); 896 = 256+256+256+128; the accuracy and the margin of the reference are recomputed;
-    the budget equals the sum of the parts; the guards did not cost passes of the model; the checker is able to refuse
+    the budget equals the sum of the parts; the guards did not cost passes of the model; the checker is able to report failures
     (3 negative controls); today's source builds
   NOT PROVEN: a growth of the quality; that 0.00025 is the best value; the pretraining path; the behaviour
     of the logging (there was no relaunch); the native acceptance; the admission of the transfer; reproducibility

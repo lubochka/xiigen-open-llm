@@ -135,7 +135,7 @@ The limit of the conclusion: what is said refers to this checkpoint, this materi
 two layouts of the input. The assertion "there are no fit models in the family" does not
 follow from this.
 
-## The connection of the instruments of the run and of the waiting
+## The link between the launch tool and the waiting tool
 
 `tool_wait_binding`: a start by one call of the PowerShell shell from the present session;
 the scheme is read from the description of the tool; the entry is

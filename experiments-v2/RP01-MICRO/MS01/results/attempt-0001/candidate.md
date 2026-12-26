@@ -4,17 +4,17 @@ The status: a candidate for a decision of Luba. The product code is not changed 
 
 ## What must not be done
 
-The mask must not be transferred into the product training function by the result of this measurement. The overload is correct and checked, but the measured change is **negative**: in the examination the margin fell on three tasks of four (−0.0133, −0.0139, −0.0007), and the NLL of the answer on the training rows grew slightly (0.000156 → 0.000159 and 0.000160 → 0.000164). There is no resource gain: the allocations differ by 0.1%, because the graph of the forward and backward pass is identical.
+The mask must not be transferred into the product training function on the basis of the result of this measurement. The overload is correct and checked, but the measured change is **negative**: on the exam the margin fell on three tasks of four (−0.0133, −0.0139, −0.0007), and the NLL of the answer on the training rows grew slightly (0.000156 → 0.000159 and 0.000160 → 0.000164). There is no resource gain: the allocations differ by 0.1%, because the graph of the forward and backward pass is identical.
 
 ## Why it came out this way
 
-The common trained start is already saturated **by the answer**: both rows are reproduced exactly, the NLL is about 0.00016, the average rank of the reference is 1. The mask removes the contribution of the question from the function, and after this arm B has almost no gradient left: the value of the function is 0.000042 against 0.006104 in arm A. Two updates on such a gradient carry mainly the imported moment of the optimizer of step 1000, therefore the result shifts in the worse direction and not in the better one. That is, the experiment measured not the uselessness of the mask but **the unfitness of a saturated start for checking it**.
+The common trained start is already saturated **with respect to the answer**: both rows are reproduced exactly, the NLL is about 0.00016, the average rank of the reference is 1. The mask removes the contribution of the question from the function, and after this arm B has almost no gradient left: the value of the function is 0.000042 against 0.006104 in arm A. Two updates on such a gradient carry mainly the imported moment of the optimizer of step 1000, therefore the result shifts in the worse direction and not in the better one. That is, the experiment measured not the uselessness of the mask but **the unfitness of a saturated start for checking it**.
 
 ## The exact next step
 
-1. The same only factor, but on a start **not** saturated by the answer: a common start of the same family with a smaller number of preparation steps, where the NLL of the answer is noticeably larger than zero and the exact answer is not reached yet. Then the masked arm will have a nonzero gradient, and the comparison will become meaningful.
+1. The same only factor, but on a start **not** saturated with respect to the answer: a common start of the same family with a smaller number of preparation steps, where the NLL of the answer is noticeably larger than zero and the exact answer is not reached yet. Then the masked arm will have a nonzero gradient, and the comparison will become meaningful.
 2. Or the same start, but with a larger number of lessons assigned in advance by the author of the card: two updates on a saturated start are indistinguishable by construction.
-3. In both cases keep the same denominator, the same carrier, the same panel and the same order of the lessons; it is forbidden to choose the number of steps by the result.
+3. In both cases keep the same denominator, the same carrier, the same panel and the same order of the lessons; it is forbidden to choose the number of steps based on the result.
 
 ## What is already proved and fit for reuse
 

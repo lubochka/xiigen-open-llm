@@ -7,7 +7,7 @@ was written **before** the run and did not change.
 **All four built-in checks agreed, including the largest in the thread, 4060 values per
 arm. The main prediction came true in all three parts.**
 
-And nevertheless this is the heaviest report of the thread: **the mending of the yardstick did not reach its goal**, and
+And nevertheless this is the hardest report of the thread: **the mending of the yardstick did not reach its goal**, and
 the analysis of the cause showed that **the comparative conclusions of experiments 134–138 are not backed by the measurement**.
 Among the cancelled ones are the main conclusions of my own reports 137 and 138. Below this is taken apart
 completely.
@@ -18,8 +18,8 @@ completely.
    values compared, zero divergences**.
 2. **Lessons 1–290 of the arm "by twenty"**, the same: **4060 values, zero**.
 3. **Lessons 1–175 of both arms** matched each other: **2450 values, zero**.
-4. **The composition of the stretch is exact:** 240 lessons of the recovery stretch each, 120 repair and 120
-   foreign ones each, blocks of exactly five and of twenty, the number of blocks is 48 and 12, the stretch ends with a repair
+4. **The composition of the stretch is exact:** 240 lessons of the recovery stretch each, 120 repair lessons and 120
+   lessons of other rows each, blocks of exactly five and of twenty, the number of blocks is 48 and 12, the stretch ends with a repair
    lesson, 410 lessons in all.
 
 ### A defect of my check, for the second time in a row
@@ -34,14 +34,14 @@ a full equality (`-0.08581924438476562` in both runs). The instrument and the da
 
 1. **The spread of the previous yardstick is large:** 0.249369 with a grain size of five, **0.555212** with a grain size of twenty;
    the threshold was 0.10.
-2. **The averaging reduces the spread more than twice:** 0.067594 against half of 0.249369, and
+2. **The averaging reduces the spread by more than half:** 0.067594 against half of 0.249369, and
    0.254377 against half of 0.555212.
 3. **The order of the arms by the previous yardstick changed:** at lesson 290 the arm "by five" stood higher
    (−0.085819 against −0.107431), at lesson 410 the arm "by twenty" is higher (−0.050965 against
    −0,069308).
 
 The rivals: the first (the trajectory calms down by itself) is refuted; the second (the averaging does not help)
-is refuted by the letter; the third (the order is stable) is refuted; the fourth (the instrument is broken)
+is refuted as literally worded; the third (the order is stable) is refuted; the fourth (the instrument is broken)
 is refuted.
 
 The count of the thread by the main predictions: 131, zero of five; 132, 134, 135, 136, refuted;
@@ -82,25 +82,25 @@ against −0.207197). Both yardsticks are unfit for ranking.
 ## The analysis of the cause: the fluctuations are not common, each yardstick has its own
 
 This is the main thing the run gave beyond the card. The gains of the three held-out rows over one lesson
-**are almost not connected with each other**:
+**show almost no connection with each other**:
 
 | Grain size | neighbouring against repaired | neighbouring against third | repaired against third |
 |---:|---:|---:|---:|
 | 5 | +0,018 | −0,002 | +0,070 |
 | 20 | −0,108 | −0,020 | −0,037 |
 
-All the connections are not more than 0.108 by modulus. If the state of the model as a whole fluctuated, the rows
+No connection exceeds 0.108 by modulus. If the state of the model as a whole fluctuated, the rows
 would move together. They move **separately**.
 
-The size of the step over one lesson is at the same time identical and does not depend on the type of the lesson:
+Meanwhile, the size of the step over one lesson is identical and does not depend on the type of the lesson:
 
-| Grain size | foreign lesson | repair lesson |
+| Grain size | other-row lesson | repair lesson |
 |---:|---:|---:|
 | 5 | 0,013532 | 0,012893 |
 | 20 | 0,017983 | 0,021418 |
 
 Each lesson, any lesson, shifts the reading by approximately 0.015 in a direction that is not
-predicted either by the type of the lesson or by the behaviour of the other rows. Over a hundred lessons and more such
+predicted either by the type of the lesson or by the behaviour of the other rows. Over a hundred-odd lessons such
 a wandering easily accumulates the observed 0.25–0.56.
 
 **The conclusion about the cause: one held-out pair is not a yardstick of an ability but one realisation
@@ -120,13 +120,13 @@ protects the neighbouring row; only a solid block breaks it". On the segment 290
 | 5 | 88 | 33 |
 | 20 | **21** | **100** |
 
-With a grain size of twenty one hundred stopping points of one hundred and twenty one give the verdict "broken".
+With a grain size of twenty, one hundred stopping points out of one hundred and twenty-one give the verdict "broken".
 I measured at the only point that gave "protected". The full picture over all the arms
 of the thread with an interval of 23, all of them readings at one point:
 
 | Arm | Neighbouring row | Verdict |
 |---|---:|---|
-| experiment 136, a repair of 180 in a row, without foreign lessons | +0.265292 | protected |
+| experiment 136, a repair of 180 in a row, without lessons of other rows | +0.265292 | protected |
 | experiment 137, a repair of 60, a solid block | −0.079470 | broken |
 | experiment 137, a repair of 60, an alternation by 1 | +0.258139 | protected |
 | experiment 138, a repair of 60, blocks of 5 | +0.334413 | protected |
@@ -145,7 +145,7 @@ monotonic. But the swing of the training loss itself over the stopping points in
 
 **Cancelled: the main figure of experiment 137** (+0.046557 in favour of the alternation) and **the series of experiments 134
 and 135 by the length of the interval** (deviations of 0.066…0.132). All of them are smaller than the swing of the wandering and
-were obtained by one point.
+were obtained from one point.
 
 **What remains in force** is what is not a comparison of readings:
 
@@ -172,13 +172,13 @@ will have to be cancelled just as today's ones are cancelled. This is the main p
 
 ## The limitations of this run
 
-1. **Two grain sizes are two grain sizes.** The behaviour of the yardstick with a grain size of one and sixty was not
+1. **Two grain sizes are just two grain sizes.** The behaviour of the yardstick with a grain size of one and sixty was not
    measured.
 2. **The segment of the stopping points is 290…410.** The behaviour before lesson 290 as a set of stopping points was not
    analysed, although the data for this exist in the previous runs.
 3. **The conclusion about the cause rests on the connection of the gains**, that is, on the fact that the rows move separately.
    This is a strong indication, but the direct check, a measurement by several pairs, is not made yet.
-4. **The cancellation of the previous conclusions is made by the swing and not by a recalculation of each of them.** I do not
+4. **The cancellation of the previous conclusions is based on the swing and not on a recalculation of each of them.** I do not
    claim that the previous conclusions are wrong; I claim that they are **not backed** by the available
    measurement. Which of them will survive after the yardstick is mended, a recalculation will show.
 5. **One length of the interval, 23.**
@@ -193,7 +193,7 @@ will have to be cancelled just as today's ones are cancelled. This is the main p
 ## The cost of the run
 
 The acquisition is 60 updates, 22 right characters of 23. Two arms of 410 lessons each (820 training
-updates), 2 correcting steps of preferences, 6614 measuring passes.
+updates), 2 correcting preference steps, 6614 measuring passes.
 
 **The time is 48 minutes 41 seconds (from 21:19:17 to 22:07:58) with a declared budget of 40–80 minutes.
 The run fitted into the budget.** The wide band taken after two misses in a row turned out to be

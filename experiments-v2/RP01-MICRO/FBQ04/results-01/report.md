@@ -9,7 +9,7 @@ execution_status: `COMPLETED`.
 learning_validity: `VALID_FOR_NAMED_UNIT`: the training matched **in all ten runs
 byte for byte**: identical starting and final states, identical ten losses, identical
 panels. The trained start is confirmed.
-hypothesis_status: `REFUTED_FOR_NAMED_METRIC`: by the sign declared in advance the value
+hypothesis_status: `REFUTED_FOR_NAMED_METRIC`: by the criterion declared in advance the value
 cannot be named: the ranges of the five repetitions overlap almost completely.
 
 The raw files: [the summary](verdict.json), ten directories `run-NN-X`,
@@ -21,7 +21,7 @@ Experiment 62 showed that three repetitions of one setting diverge by 19 %, and 
 repetitions with an alternation of the order before percentages are named. Here this is done: ten
 runs, five per setting, the order `A B B A B A A B A B`, the sums of the positions are 27 against 28.
 
-The card declared the sign in advance: **the value may be named only if the ranges of the five
+The card declared the criterion in advance: **the value may be named only if the ranges of the five
 repetitions do not cross.**
 
 ## A direct answer: it cannot
@@ -31,7 +31,7 @@ repetitions do not cross.**
 | as it was, element by element | 7 516 · 10 566 · 16 715 · 20 217 · 21 855 | 16 715 | **190.8 %** |
 | the correction, byte ranges | 6 964 · 7 299 · 13 414 · 14 413 · 14 630 | 13 414 | **110.1 %** |
 
-The ranges overlap almost entirely. By the processor time it is the same: a spread of 110.5 % and
+The ranges overlap almost entirely. For the processor time it is the same: a spread of 110.5 % and
 66.5 %, the ranges overlap.
 
 The shift of the medians, minus 19.7 % of the time and minus 22.9 % of the processor time, agrees with all
@@ -82,14 +82,14 @@ completely.
 
 ## A conclusion about the method of the whole series
 
-The training time **must not** be measured by separate processes on this machine: the own drift
-of the environment over the time of one experiment exceeds the measured effect several times. All the percentages of time
+The training time **must not** be measured by separate processes on this machine: the environment's own drift
+over the time of one experiment exceeds the measured effect several times. All the percentages of time
 named in experiments 60, 61 and 62 are hereby confirmed as premature; there they are already
 lowered.
 
-In order to get a value, another experiment design is needed: both implementations alternate **inside one
+In order to get a value, another setup is needed: both implementations alternate **inside one
 process** many times in a row, so that the drift acts on both identically and cancels out. This is
-a separate work, and it is worth doing only if somebody really needs the value:
+a separate piece of work, and it is worth doing only if somebody really needs the value:
 it does not change the decision about transferring the correction, because the direction is already confirmed.
 
 ## The limits

@@ -18,12 +18,12 @@ var text = $"{request.OriginalPrompt} {request.TaskSlice} {request.RequiredDirec
 ```
 
 Nothing else changes: the thresholds of the confidence and of the gap of the scores, the substring comparison,
-the additions for the topic and the direction, the profiles, the data and the consumer remain as before.
+the bonuses for the topic and the direction, the profiles, the data and the consumer remain as before.
 
 ## Why it is accepted
 
 The lesson records the keys in the canonical spelling (`csharp`, `dotnet`), and the reader looked for them
-in a text where the technology is written as in live speech (`C#`, `.NET`). Because of this a part of the already recorded
+in a text where the technology is written as in natural speech (`C#`, `.NET`). Because of this a part of the already recorded
 knowledge was not found.
 
 | Indicator of the panel of four queries | The present reader | With the two replacements |

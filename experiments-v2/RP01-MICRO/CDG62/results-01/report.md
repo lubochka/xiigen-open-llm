@@ -29,8 +29,8 @@ the checks are clean. The instrument has nothing to do with this, not one indica
    of experiment 137 (**2450 values**); lessons 1–190 of the arm "by twenty" matched the same dense
    arm (**2660 values**). All have zero divergences. This proves that the new setting of the
    grain size generalises both arrangements of experiment 137 **without having changed the previous behaviour**.
-4. **The composition of the stretch is exact** in all four grain sizes of the series: 60 repair and 60 foreign
-   lessons each, the stretch begins with a foreign lesson and ends with a repair one, the lengths of the blocks are exactly
+4. **The composition of the stretch is exact** in all four grain sizes of the series: 60 repair lessons and 60 lessons of other rows
+   each, the stretch begins with a lesson of another row and ends with a repair one, the lengths of the blocks are exactly
    1, 5, 20 and 60, the number of blocks is 120, 24, 6 and 2.
 
 ## The main result: the series is not monotonic, and both new points went out of the band
@@ -89,14 +89,14 @@ The arm "by twenty", the change of the repaired row over each block:
 
 | Block | Lessons | Change |
 |---|---|---:|
-| foreign | 171–190 | +0.003198 |
+| other row | 171–190 | +0.003198 |
 | repair | 191–210 | −0.014986 |
-| foreign | 211–230 | **+0.355389** |
+| other row | 211–230 | **+0.355389** |
 | repair | 231–250 | −0.099189 |
-| foreign | 251–270 | **−0.183888** |
+| other row | 251–270 | **−0.183888** |
 | repair | 271–290 | −0.102642 |
 
-Two **foreign** blocks of one and the same kind in one and the same arm gave +0.355389 and −0.183888,
+Two **other-row** blocks of one and the same kind in one and the same arm gave +0.355389 and −0.183888,
 a spread of 0.539. The whole difference between the best and the worst grain size of the series is 0.139.
 
 A direct consequence follows from this: **one value at the end of an arm characterises the grain size poorly.** If the
@@ -117,17 +117,17 @@ it rested on the gaps of 0.338 and 0.434.
 
 ## What this means for my previous observation
 
-In experiment 137 I noticed that the foreign lessons raise the repaired row and the repair ones do not, and **directly
+In experiment 137 I noticed that the lessons of other rows raise the repaired row and the repair ones do not, and **directly
 refused** to draw a conclusion from this. Now it is visible that the refusal was right:
 
-| Grain size | The foreign blocks give | The repair blocks give |
+| Grain size | The other-row blocks give | The repair blocks give |
 |---:|---:|---:|
 | 1 | +0,114453 | −0,017251 |
 | 5 | **−0,252234** | **+0,231726** |
 | 20 | +0,174698 | −0,216817 |
 | 60 | +0,016800 | +0,033844 |
 
-The sign changes from grain size to grain size. With a grain size of five the picture is **the reverse** of the one that there was
+The sign changes from grain size to grain size. With a grain size of five the picture is **the reverse** of the one
 with a grain size of one. The contribution of a lesson is not a property of its type: this is now confirmed on
 four points and not on one.
 
@@ -154,7 +154,7 @@ touch. The finer, the better on the third row.
 
 **There is a methodical rule as well, and it is more important:** in this thread the final result must not be
 measured by one point of the trajectory. What is needed is either a yardstick averaged over the tail of the stretch or a measurement at several
-stopping points. This is a demand on the construction of the next experiments and not on the product.
+stopping points. This is a requirement for the design of the next experiments and not for the product.
 
 **The next step.** A direct check: take one composition of the stretch and record the repaired row at
 several stopping points, in order to see the size of the fluctuations and to choose a stable yardstick. As long as
@@ -163,7 +163,7 @@ and not a conclusion of this one.
 
 ## The limitations of this run
 
-1. **Four points by the grain size are four points.** Between 1 and 5, between 5 and 20 and between 20 and 60
+1. **Four points along the grain size are just four points.** Between 1 and 5, between 5 and 20 and between 20 and 60
    nothing is measured.
 2. **The ranking of the grain sizes by the repaired row is unfit for conclusions**: the internal fluctuations
    (up to 0.539 between blocks of the same type of one arm) are larger than the difference between the arms (0.139).
@@ -173,10 +173,10 @@ and not a conclusion of this one.
 4. **One length of the interval, 23.**
 5. **One filler**, another, distant row.
 6. **The ratio of the number of lessons is one to one** at all four points; the share of the repair did not change.
-7. **The age of the last repair lesson is made equal, the age of the last foreign one is not.**
-8. **One learning rate is checked**, the full one.
+7. **The age of the last repair lesson is made equal, the age of the last lesson of another row is not.**
+8. **Only one training rate is checked**, the full one.
 9. **The state of the optimizer is common to the two trainers**, as in all arms of the thread beginning with experiment 119.
-10. **The row Magnitude is not a clean held-out yardstick**: it is taught directly in the block before
+10. **The row Magnitude is not a clean held-out measure**: it is trained on directly in the block before
     the window, therefore its fall with a solid block is a forgetting of what was learned. The third row has no such
     reservation, and on it the series is monotonic.
 11. All readings were taken with a forced feeding of the right prefix; free generation was not
@@ -187,7 +187,7 @@ and not a conclusion of this one.
 ## The cost of the run
 
 The acquisition is 60 updates, 22 right characters of 23. Two arms of 290 lessons each (580 training
-updates), 2 correcting steps of preferences, 4694 measuring passes.
+updates), 2 correcting preference steps, 4694 measuring passes.
 
 **The time is 34 minutes 10 seconds (from 20:34:03 to 21:08:13) with a declared budget of 35–60 minutes.**
 The run came out 50 seconds faster than the lower boundary. The way of estimating, to take a direct timing of an experiment with

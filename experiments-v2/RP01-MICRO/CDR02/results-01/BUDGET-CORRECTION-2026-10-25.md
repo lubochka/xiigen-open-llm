@@ -1,4 +1,4 @@
-# A correction of the accounting of the expense of 25 October 2026: experiment 70 (COLLISION-RECALIBRATION-01)
+# A correction of the expense accounting, 25 October 2026: experiment 70 (COLLISION-RECALIBRATION-01)
 
 This is **a correction of the accounting and not a new run**. Training was not launched: not a single new
 training step, not a single new call of the model. The original records of this experiment are not changed and not

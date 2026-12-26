@@ -84,7 +84,7 @@ The prefix P=`C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/`. All listed J
 | Path from P | Coverage | SHA256 of the full bytes |
 |---|---|---|
 |N63C-PROBE/results/n63c-probe.json|Full JSON, all records/fields|82ccee30d16891737382d1cd28ec27b8fe1b5ac7401dda1275094033bea60ac4|
-|N63C-PROBE/report.md|Full 102 lines; the overclaims are qualified above|d15f6c2e6eb1592cdf2c42f03357b124b4912757693bdd8f6b0b378c4102b28d|
+|N63C-PROBE/report.md|Full 102 lines; the overclaims are qualified above|224f561ef99ada3ca4688a5db6bc49f2049d80aeecc08ec1f8d2ed0aba2e8d46|
 |N63C-PROBE/Program.cs|Full 34 lines; Run/return/catch|db12d9b44326c1be377096100e5712bb1fc359977d6875baa3b3cf460e155422|
 |N63C-PROBE/Probe.csproj|Full 30 lines; copied project references|b8b6da40ca356b0e7ec464031cb44e200ab30a66c6c5c12ee7adca3394384a2f|
 |N63C-PROBE/Run-Probe.ps1|Full 48 lines; retry-root/build/shared-copy mechanics|e9689ef18f4c2b80ddde368628f9ab1389de5434864581f5934e40f594d9caaf|
@@ -94,7 +94,7 @@ The prefix P=`C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/`. All listed J
 |N63C-PROBE/results/A_stale_rejected_text/checkpoints/dpo_step_000001.json|Full JSON|d327c8bd385a41de0b68bf8900bcd1faeee079e875693dca3addb62b06dc4405|
 |N63C-PROBE/results/B_corrected_text/checkpoints/dpo_step_000001.json|Full JSON|d327c8bd385a41de0b68bf8900bcd1faeee079e875693dca3addb62b06dc4405|
 |N63C-PROBE/results-02/A_stale_rejected_text/checkpoints/dpo_step_000001.json|Full JSON|1e113afb6a5bee1fec904c3261e4a043c82a7c30a905dc43417f8bb5842796e3|
-|N63C/results/report.md|Full 107 lines; the original A and the late probe interpretation|02b2b5b361fd0e6c9df83bb0c202da94690418800631dbc7db83389485701ecb|
+|N63C/results/report.md|Full 107 lines; the original A and the late probe interpretation|a8bf2f74aa7fb21a7dd94398e32a76820d75c268e685193bf39ba23d5dbb5c7e|
 |N63C/results/candidate.md|Full 21 lines; the existing candidate|0acceaeb661c059346ca9d9d8f99cf91b6b0eb6c9a3e41386cb2e9d7a4ccf16f|
 |N63C-PROBE/build.log|Only error48–51/95–96; not a full semantic read|Not declared|
 

@@ -4,7 +4,7 @@
 
 I am repairing the checker of the negative controls of experiment 104, the part of the experiment
 that must distinguish an honest receipt of an observation from a corrupted one. The audit
-of the owner of November 2, 2026 counted the part of the repair done earlier (the constructor
+of the owner of 2 November 2026 credited the part of the repair done earlier (the constructor
 of the corruption is separated from the checker, the checker does not receive the name of the corruption) but found three
 places where the checker still accepted what must not be accepted, plus two
 separate defects: one fingerprint instead of two and an accidental training with
@@ -25,10 +25,10 @@ reachable counterexamples on the real saved data of the first attempt.
 row, the number of rows stays five, the length of the list of steps stays the former one, and every
 copy is legitimate by itself. The former checker compared only the number of rows declared in the
 expectation, therefore it admitted such a receipt. The identities of the other
-four rows were lost without a trace at the same time.
+four rows were lost without a trace in the process.
 
-**What it became.** The number of distinct rows and the number of distinct lessons is counted by
-the MEASURED mapping "row → lesson" directly from the shown receipt and not by the
+**What it became.** The number of distinct rows and the number of distinct lessons is counted from
+the MEASURED mapping "row → lesson" directly from the shown receipt and not from the
 declared number. In addition every row must be shown exactly one
 time, otherwise a duplicate of one row masks the loss of another.
 
@@ -39,9 +39,9 @@ reason: `показано строк 5, различных строк 1, тре�
 
 **The former one admitted, the new one rejects.** On one and the same corrupted data
 the former rule, kept in the code word for word only for this comparison, gave
-"admitted", the new one "rejected". Both verdicts are recorded by the machine.
+"admitted", the new one "rejected". Both verdicts are recorded in machine-readable form.
 
-### The second. Its own row, a foreign identity and a foreign answer
+### The second. Its own row, another row's identity and another row's answer
 
 **What it was.** The third row of the exam keeps its own identifier, but
 the identity of the lesson of the first place, the schema and the steps are taken from the first row. All internal
@@ -73,7 +73,7 @@ Therefore a name that is not in the set at all passed with a right schema.
 
 **What it became.** The winner must be one of the shown candidates; it must
 belong to the eligible subset by the schema, and the schema is taken from THE SET ITSELF
-and not from the claim about the winner; and it must stand at the smallest place among the
+and not from the claim about the winner; and it must stand in the lowest-numbered position among the
 eligible ones: this is its established order. One identity of a lesson cannot
 take two places of the set: then "its place" is not defined.
 
@@ -84,23 +84,23 @@ L3-validate-v1, L4-validate-v2]`.
 
 **The former one admitted, the new one rejects.** Confirmed by the same method.
 
-### The fourth, separately. An unknown key no longer enters the training
+### The fourth, separately. An unknown key no longer reaches the training
 
 **What it was.** The only special command of the host of the experiment was the exact `--replay`.
 Any other first argument became the directory of the results and went into the full
-run with training. Exactly so, with zero trainings assigned, the key `--nologo`,
-which the calling command does not have, passed into the training path, and the experiment trained.
+run with training. This is exactly how, with zero trainings assigned, the key `--nologo`,
+which the calling command does not have, got into the training path, and the experiment trained.
 
 **What it became.** Any first argument that begins with a hyphen and is not equal to the exact
 `--replay` is rejected with code 2 BEFORE the creation of the directory, before the first access to the
 trainable memory and before the first training. An incomplete `--replay` was rejected before too.
 
 **How this was observed.** The launch script of the repair itself runs three refusals:
-`--nologo`, the foreign key `--replayy a b`, the incomplete `--replay`. All three gave code 2,
-and none of them created a directory with the name of the key. The observation is recorded by the machine.
+`--nologo`, the unrecognized key `--replayy a b`, the incomplete `--replay`. All three gave code 2,
+and none of them created a directory with the name of the key. The observation is recorded in machine-readable form.
 
-**A correction to the total expense.** It is recorded as a separate machine receipt. The plan of this
-correction is zero trainings. The fact of the accidental run by the former executor's
+**A correction to the total expense.** It is recorded as a separate machine-readable receipt. The plan of this
+correction is zero trainings. The facts of the accidental run, according to the former executor's
 own report: one training of the memory, 10 native accesses to the memory, 5
 cold observations, 12 calls of nodes. The source of the numbers is named directly, they
 were not recomputed independently.
@@ -116,7 +116,7 @@ cannot be restored from the saved bytes. There is no invented number in their pl
 
 **What it was.** The field was called the fingerprint of the unchangeable checker but was computed from
 the text of the description of the contract. An edit of the body of a method did not change it, that is, it could not
-govern a substitution of the implementation.
+guard against a substitution of the implementation.
 
 **What it became.** Two different values are separated:
 
@@ -128,22 +128,22 @@ govern a substitution of the implementation.
 The fingerprint of the implementation is computed from the bytes of the bodies of the methods of the checker and their exact
 names, therefore it changes together with the body of a method. All five bodies are measured, their
 fingerprints are recorded line by line with the exact names of the methods. The name of the contract is raised to the
-second number, because the contract has really changed.
+second version number, because the contract has really changed.
 
 ## The red checks
 
-A negative control has a meaning only if it is able NOT to fire. All seven
+A negative control makes sense only if it is able NOT to fire. All seven
 passed:
 
 | Check | What it proves | Passed |
 | --- | --- | --- |
-| An empty corruption by retention | the control does not distinguish when the data did not change | yes |
-| The former weak rule of retention | the substitution of all answers by two wrong steps is caught exactly by the new rule | yes |
-| An empty corruption by the control of copies of one row | the control is able to stay silent | yes |
-| An empty corruption by the control of the substitution of the identity of a row | the control is able to stay silent | yes |
-| An empty corruption by the control of a winner outside the set | the control is able to stay silent | yes |
+| An empty corruption for retention | the control does not distinguish when the data did not change | yes |
+| The former weak rule of retention | it is the new rule that catches the substitution of all answers with two wrong steps | yes |
+| An empty corruption for the control of copies of one row | the control is able to stay silent | yes |
+| An empty corruption for the control of the substitution of the identity of a row | the control is able to stay silent | yes |
+| An empty corruption for the control of a winner outside the set | the control is able to stay silent | yes |
 | The two fingerprints differ | the text of the contract and the implementation are different values | yes |
-| The fingerprint of the implementation is sensitive to the body of a method | two different bodies of one form of the call have different fingerprints, while the fingerprint of the text of the contract is one | yes |
+| The fingerprint of the implementation is sensitive to the body of a method | two different bodies with the same call form have different fingerprints, while the fingerprint of the text of the contract is one | yes |
 
 The limit of the last check: it shows the sensitivity of the fingerprint to the body of
 a method inside one build. A comparison of two different builds was not performed here.
@@ -163,7 +163,7 @@ the machine receipts.
 ## What is NOT checked
 
 * **The sixteen former acceptance conditions.** There are 21 conditions in total, 5 were moved to a real
-  corruption of the data. So 16 of the old signature remain and not 17, as was
+  corruption of the data. So 16 with the old signature remain and not 17, as was
   recorded before; the number is corrected. These 16 conditions are NOT checked by this run,
   they are not certified by a subtraction from the total, and they are not declared fake by the mere presence of
   a corruption parameter. Nothing is claimed here about their distinguishing
@@ -173,8 +173,8 @@ the machine receipts.
   executed here: the edit of its calls is checked only by a build.
 * **The full raw expense of the accidental launch.** It cannot be recomputed independently, see
   above.
-* **The ordinary product path of passing the chosen answer to the consumer.** It is a separate
-  work, it is not here.
+* **The ordinary product path of passing the chosen answer to the consumer.** It is separate
+  work and is not done here.
 
 ## The files
 
@@ -182,7 +182,7 @@ Changed:
 
 * the checker of the negative controls and the harness of the pair "honest and corrupted"
   (`experiments-v2/RP01-MICRO/P10401/NegativeControls.cs`);
-* the repeated analysis by the saved materials
+* the repeated analysis from the saved materials
   (`experiments-v2/RP01-MICRO/P10401/NegativeControlReplay.cs`);
 * the host of the experiment, the parsing of the arguments before the training
   (`experiments-v2/RP01-MICRO/P10401/Program.cs`).
@@ -193,7 +193,7 @@ Created:
   (`experiments-v2/RP01-MICRO/P10401/Run-S02-Repair.ps1`);
 * the directory of the evidence of this repair
   (`experiments-v2/RP01-MICRO/P10401/results/s02-repair-0001/`): the receipt
-  of the repeated analysis, the correction to the total expense, the observation of the refusal of an unknown
+  of the repeated analysis, the correction to the total expense, the observation of the refusal for an unknown
   key, the logs of the build and of the run, the receipt of the attempt, this report.
 
 The accepted bytes of the first attempt
@@ -203,7 +203,7 @@ of the experiments and the repair plan of the owner were not changed. The traini
 
 ## Where this is recorded
 
-* The assignment of the repair: the audit of the owner of November 2, 2026, the sections about the loss of
+* The repair task: the audit of the owner of 2 November 2026, the sections about the loss of
   a retention row, about the winner outside the set, about the fingerprint of the contract and about the accidental
   launch (`experiments-v2/_audits/2026-11-02-postmerge-audit/concurrent-s01-review.md`).
 * The admission of the former executor about the accidental run: its own report,
@@ -211,7 +211,7 @@ of the experiments and the repair plan of the owner were not changed. The traini
   (`experiments-v2/_audits/2026-11-02-post107-audit/s01-negative-controls/otchet-s01-po-russki.md`).
 * The saved remains of the accidental run
   (`experiments-v2/_audits/2026-11-02-post107-audit/s01-negative-controls/inline-path-accidental-run/`).
-* The sample of the construction that was read before the edit: the mandatory controls and the pure
+* The example of the design that was read before the edit: the mandatory controls and the pure
   decision function of experiment 107
   (`experiments-v2/RP01-MICRO/P10701/MandatoryControls.cs`,
   `experiments-v2/RP01-MICRO/P10701/OutcomeContract.cs`).

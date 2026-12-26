@@ -18,7 +18,7 @@ zero updates of the optimizer. Not one historical file of the attempt is rewritt
 The writer of the experiment claimed that the historical field of **one receipt of a step** "stores the share
 of steps with a positive reward margin". This is wrong: one receipt stores the share
 of the **PAIRS of its step**. Because of this one and the same name denoted two different quantities with
-different denominators at once, and the reader thought of seeing one while seeing the other.
+different denominators at once, and the reader thought they were seeing one while they were seeing the other.
 
 ## Three quantities that must not be mixed
 
@@ -26,17 +26,17 @@ different denominators at once, and the reader thought of seeing one while seein
 |---|---|---|---|
 | Share of the pairs of a step | a pair inside one step | the weighted share of the pairs of this step with a margin strictly greater than zero | the historical field of each receipt of a step |
 | Share of the steps | a step of preference training | the share of the steps of an arm whose average weighted margin is strictly greater than zero | computed by the builder of the report of the experiment |
-| Average of the shares of the receipts | a step, but the sign is taken from the level of the pairs | the average over the steps of the share of the pairs of each step | computed only when there are receipts |
+| Average of the shares of the receipts | a step, but the flag is taken from the level of the pairs | the average over the steps of the share of the pairs of each step | computed only when there are receipts |
 
-In the vector path of the trainer the weights of the pairs are first limited from below by the value 0.01 and only
+In the vector path of the trainer the weights of the pairs are first bounded from below at 0.01 and only
 then normalised to one. Therefore a pair with a zero weight contributes to the share of the pairs not zero
-but 0.01 divided by the sum of the weights of the set limited from below.
+but 0.01 divided by the sum of the set's weights after the lower bound.
 
 The share of the pairs of each receipt is taken **before** the update of the weights of its step; the quantities of an arm
-are put together after all its steps. The share of the pairs of the final panel and the actual right answers
+are summed up after all its steps. The share of the pairs of the final panel and the actual right answers
 are taken **after** all the updates of the arm.
 
-## A counterexample taken apart
+## A worked counterexample
 
 One step, the margins of the pairs are `[+1, −3]`, equal weights:
 
@@ -64,7 +64,7 @@ The numbers are the same as were recorded; their names and definitions are corre
 
 The historical 0.750 and 1.000 are kept together with their definitions. The first four
 rows of the table are not the correctness of an answer: the model can improve relative
-to the reference and all the same answer wrong.
+to the reference and still answer wrong.
 
 ## The time of the ordinary lessons of arm B
 
@@ -72,9 +72,9 @@ The time of the four ordinary lessons **was not measured**. In the corrected pre
 recorded as an empty value with a human reason and not as the number zero: a zero would mean
 a measured zero time. The experiment was not repeated for the sake of one number.
 
-## The boundary of the new name
+## The scope of the new name
 
-The name `step_positive_mean_reward_margin_rate` is proposed to **the scheme of the report** of this experiment.
+The name `step_positive_mean_reward_margin_rate` is proposed for **the schema of the report** of this experiment.
 The historical field of the receipt of the trainer is not renamed, and the already saved bytes of the readings
 are not rewritten. The separation and renaming of the indicators changes only the label of the quantities:
 the training formula did not change, and this is not an improvement of the training.

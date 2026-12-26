@@ -8,14 +8,14 @@ states [of the first card](../../../KDP01/results/attempt-01/report.md).
 ## What was checked
 
 A prompt comes in an external wrapper. The trained router determines to
-which profile it belongs. By this profile the registry resolves **as one bundle** the
+which profile it belongs. For this profile the registry resolves **as one bundle** the
 reference to the saved trained state and to the array of domain functions.
 The additional constructor gets both. The answer comes from the trained
-memory. An unknown or ambiguous prompt does not build a domain model at all.
+memory. For an unknown or ambiguous prompt no domain model is built at all.
 
 Three arms on one and the same decisions of the router:
 
-- **A-fixed**, the assigned control of a mistake: always one model of C# bound in advance
+- **A-fixed**, the assigned error control: always one model of C# bound in advance
   and an empty array;
 - **B-domain**, the model from the predicted bundle, the array is empty;
 - **C-domain-functions**, the same model from the same bundle plus the assigned array.
@@ -42,15 +42,15 @@ constant profile: after S0 it answers the lessons of all five profiles right.
 
 ## The main result: the choice of the domain and the addition of the functions are separated
 
-The router S1, all 46 prompts of the examination:
+The router S1, all 46 exam prompts:
 
 | Arm | Right of 46 | With a right route | Constructor called |
 |---|---:|---:|---:|
 | A-fixed (always C#, an empty array) | 10/46 | 6/26 | 26 |
-| B-domain (the model by the route) | 24/46 | 20/26 | 26 |
+| B-domain (the model chosen by the route) | 24/46 | 20/26 | 26 |
 | **C-domain-functions (the model + the functions)** | **28/46** | **24/26** | 26 |
 
-The choice of the domain model by a learned route gave **+14 answers** relative to
+The choice of the domain model following a learned route gave **+14 answers** relative to
 one model bound in advance. The array of functions on top of the same route gave
 **another +4**. These are two different effects, and they are measured separately: arms B and C
 get one and the same route, one and the same state and differ only in
@@ -96,8 +96,8 @@ In C#, English and orchestration the payload carries its own signal,
 the code, English words, the fields `parent=`/`contract=`, and the gaps come out
 an order of magnitude larger.
 
-It is important how exactly the router is mistaken: it **refuses** and does not confidently
-choose a foreign profile. On forty profile rows there are 24 right routes,
+It is important how exactly the router makes mistakes: it **refuses** and does not confidently
+choose another profile. On forty profile rows there are 24 right routes,
 16 refusals, confidently wrong ones **zero**. This is a safe way of being mistaken.
 
 ## The controls of the intent and of the unknown
@@ -123,7 +123,7 @@ closeness did not cope.
 
 ## The bundle of the state and the functions
 
-Checked by each actual call of the constructor: **zero violations**. Not
+Checked for each actual call of the constructor: **zero violations**. Not
 once did a model of one profile get a function of another. There are 7 loads of a state,
 11 calls of the constructor: the cache is keyed by the profile, the reference to the state and
 the versions of the functions, therefore it does not return the first object ever created
@@ -135,8 +135,8 @@ four: OR-E02, OR-E05, OR-E06 and R45. The control rows E05–E08 of all domains:
 
 ## A continuation of the training of the chosen model
 
-A separate single lesson of C#: the prompt "what has to be finished at once is the nearest
-loop and not the whole method" with the prefix `void Stop(int[] xs) { foreach (var x in xs) {`,
+A separate single lesson of C#: the prompt "the nearest
+loop has to be finished at once, not the whole method" with the prefix `void Stop(int[] xs) { foreach (var x in xs) {`,
 the answer `break`.
 
 | Step | Result |
@@ -148,13 +148,13 @@ the answer `break`.
 | Lessons in the memory | there were 8, there are now 9 |
 
 The new answer is acquired and survived the reload. The lesson was not sent anywhere
-by hand: the router chose the profile, and the typed envelope permitted a recording
+by hand: the router chose the profile, and the typed envelope permitted writing
 only into it.
 
 The previous four prompts of C# are completely preserved after the update: `return`,
 `throw`, `await`, `yield return`: all four are in place. The four untouched
-profiles answer after the lesson as before and contain eight lessons each: there was no recording into
-a foreign domain.
+profiles answer after the lesson as before and contain eight lessons each: there was no writing into
+another domain.
 
 This is **an acquired reproduction of one lesson** and not a proved generalisation
 of the operators of C#.
@@ -166,7 +166,7 @@ The card assigned four conditions. The check:
 | Condition | Result |
 |---|---|
 | There are no new mistakes on E05–E08 relative to B | fulfilled: 8/20 → 10/20, there are no broken ones |
-| There is no recording into a foreign domain or the router | fulfilled: four profiles of 8 lessons each without changes |
+| There is no writing into another domain or into the router | fulfilled: four profiles of 8 lessons each without changes |
 | Ambiguous and unknown ones do not create a model | fulfilled: R41–R44 a refusal, the constructor is not called |
 | The learned answer of C# survives a reload | fulfilled: `break` after a fresh load |
 
@@ -184,10 +184,10 @@ Firm:
 2. The choice of the domain gives +14 answers of 46 relative to one bound model;
    the functions on top of it give another +4.
 3. The unknown and the ambiguous do not build a domain model.
-4. One lesson is recorded only into the chosen profile, is read after the recording and
+4. One lesson is written only into the chosen profile, is read after the writing and
    survives a reload; the neighbouring profiles do not change.
 
-Not firm and directly not proved:
+Not firm and not directly proved:
 
 1. **The routing of two profiles of five does not work.** The negative class
    written in the language of the instruction outweighs their payload.
@@ -221,5 +221,5 @@ a domain model: these are saved calls and not skipped work.
    profile. This is a task about the composition of the training rows and not about the thresholds.
 2. **The tokenization of Hebrew.** The vocabulary is trained mainly on Russian text; the contribution
    of the Hebrew payload to the score is almost zero.
-3. **C# is still 6 of 8.** The two trap rows are taken neither by the choice of the domain
+3. **C# is still 6 of 8.** The two trap rows are solved neither by the choice of the domain
    nor by the functions: the same conclusion as in the first card.

@@ -22,7 +22,7 @@ made a full portable export of the state of the optimizer, that is, it copied th
 estimates of the first and the second moments. The correction reads the checked metadata, the version of the format,
 the step number, the names, the shapes and the lengths, **without copying the arrays themselves**. The checks are the same.
 
-Experiment 63 proved that the time must not be measured on this machine: over sixteen minutes it
+Experiment 63 proved that the time cannot be measured on this machine: over sixteen minutes it
 becomes twice as slow. Therefore the main metric here is the **allocated bytes**, a deterministic
 counter, with three repetitions per setting.
 
@@ -33,18 +33,18 @@ counter, with three repetitions per setting.
 | as it was | 1 879 189 810 · 1 879 191 334 · 1 879 194 781 | 1 879 191 334 | **0.0003 %** |
 | the correction | 1 878 803 744 · 1 878 804 285 · 1 878 806 926 | 1 878 804 285 | **0.0002 %** |
 
-**The ranges do not cross.** The gap between them is 382 884 bytes, while the spread inside
-a setting is less than five thousand bytes. This is a separation more than seventy times wider than the own
-noise of the measurement.
+**The ranges do not overlap.** The gap between them is 382 884 bytes, while the spread inside
+a setting is less than five thousand bytes. This is a separation more than seventy times wider than the measurement's own
+noise.
 
-**The saving: 387 050 bytes per each update.** In shares of the whole training this is 0.0206 %:
+**The saving: 387 050 bytes per update.** As a share of the whole training this is 0.0206 %:
 not much, but the number is named honestly and confirmed by three repetitions of each setting.
 
-## An internal comparison: the saving matched the size of what is no longer copied
+## An internal reconciliation: the saving matched the size of what is no longer copied
 
 The file of the portable state of the optimizer in this model weighs 426 788 bytes: these are exactly the
 arrays of the accumulated estimates that the correction no longer copies. The measured saving is
-387 050 bytes. The difference of 39 738 bytes falls on the metadata, which are still read:
+387 050 bytes. The difference of 39 738 bytes is accounted for by the metadata, which are still read:
 the names, the shapes and the lengths.
 
 That is, the measured value is not simply "some number" but matches the size of the data
@@ -54,8 +54,8 @@ that are no longer there. This is a strong check that exactly what was intended 
 
 | Setting | Spread of the time | Ranges |
 |---|---:|---|
-| as it was | 6.6 % | cross |
-| the correction | 13.4 % | cross |
+| as it was | 6.6 % | overlap |
+| the correction | 13.4 % | overlap |
 
 Exactly as experiment 63 predicted. There is no conclusion about the time here and there cannot be one; the numbers
 lie in the readings as an observation.
@@ -72,12 +72,12 @@ The original experiment reported minus 467 944 bytes **over two updates**, that 
 update. Here it came out as 387 050 per update, 1.65 times more. I do not undertake to explain this
 difference: the original experiment had only two updates, into which one-off
 expenses could have fallen, and it was measured on an untrained model. I claim only my own number: it is obtained on
-a trained start, by three repetitions, with ranges that do not cross.
+a trained start, with three repetitions, with ranges that do not overlap.
 
 ## The limits
 
-1. **Three repetitions are three points.** For the allocations this was enough, because the own noise
-   of the counter turned out to be seventy times smaller than the effect; for the time even thirty would not be enough.
+1. **Three repetitions are three points.** For the allocations this was enough, because the counter's own noise
+   turned out to be seventy times smaller than the effect; for the time even thirty would not be enough.
 2. **The saving is proportional to the size of the accumulated estimates**, that is, to the number of the trainable
    parameters. On a model with another number of adapters the share will be different.
 3. **What is measured is one callback inside a training step** and not the whole training.

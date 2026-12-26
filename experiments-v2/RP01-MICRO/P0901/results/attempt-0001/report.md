@@ -12,7 +12,7 @@ The sources: the passport `docs/plans/replanning-possible-diffs/experimets/cards
 
 ## What was changed
 
-One factor: by which of the two open product entries **one and the same** trained state is read on **one and the same** numbers of characters:
+One factor: which of the two public product entry points reads **one and the same** trained state on **one and the same** numbers of characters:
 
 - **arm A** is a full forward pass: `03.TransformerModel/LlmModel.cs::Forward(tokenIds, training: false)`, the whole prompt in one call, the store of keys and values does not take part;
 - **arm B** is a prefill of an empty store: `03.TransformerModel/LlmModel.cs::ForwardWithCache(tokenIds, cache)`, where `cache` is a just created `09.Inference/KvCache` of zero length; the same prompt, the same one call.
@@ -23,7 +23,7 @@ Where a lesson writes the skill and who reads it: the lesson is written by the o
 
 ## What it was checked on
 
-**The initial state.** The common saved trained start `_shared-learned-starts/h64-rms-row/v1`. All seven inputs plus the inventory are compared by the fingerprints before the first access to the model; the weights `8721dd57b11fa61b…` matched the fingerprint from the passport, the step counter of the optimizer 400 matched. Restored are the weights, the moments of the optimizer and the state of the generator of random numbers. The configuration: vocabulary 256, window 64, width 64, 1 layer, 4 query heads, 2 heads of keys/values, 176 in the fully connected layer; q/v adapters of rank 4, amplification 8, dropout 0. There are 4 trainable arrays, 12 frozen.
+**The initial state.** The common saved trained start `_shared-learned-starts/h64-rms-row/v1`. All seven inputs plus the manifest were reconciled by fingerprints before the first access to the model; the weights `8721dd57b11fa61b…` matched the fingerprint from the passport, the step counter of the optimizer 400 matched. The weights, the moments of the optimizer and the state of the generator of random numbers are restored. The configuration: vocabulary 256, window 64, width 64, 1 layer, 4 query heads, 2 heads of keys/values, 176 in the fully connected layer; q/v adapters of rank 4, amplification 8, dropout 0. There are 4 trainable arrays, 12 frozen.
 
 **The lessons.** The bytes are taken from the donor `data.source.jsonl` and compared byte for byte with the ready material `data.material.json`: T1 "C# result sign: 9-4 =" → "+", T2 "C# result sign: 4-9 =" → "-". The length of the prompt is 21 characters, the total length of a lesson 22, the only scored position of the answer is the last one, the number of the character of the answer is 43 ("+") and 45 ("-"). There is no invented line feed. The order of the training is T1, T2, T1, T2: exactly four real steps, the learning rate is a constant 0.001, AdamW 0.9/0.95/1e-8, decay 0, the limit of the gradient 1, batch 1, window 64, there is no warm-up, there is no accumulation of the gradient.
 
@@ -31,7 +31,7 @@ Where a lesson writes the skill and who reads it: the lesson is written by the o
 
 **The reference.** It is computed independently from the prompt itself by an ordinary integer difference, written to disk in `gold-oracle.json` **earlier** than its consumer and read by the consumer already from disk; it is not passed into the generation of the answer.
 
-**The settings of the reading.** One new character, temperature 0, the cut-off by the number of candidates is switched off, the cut-off by the total probability is switched off, the checked final marker is absent, the seed of the output is 20261027. Before the training the open point `GenerateWithFirstDecision` is used: this is the same internal path of generation as in `GenerateDetailed`, but it additionally gives out the numbers of the same single prefill pass: in this way the logarithmic probabilities are obtained without a separate forward pass beyond the budget. After the training the ordinary `GenerateDetailed` is performed.
+**The settings of the reading.** One new character, temperature 0, the cut-off by the number of candidates is switched off, the cut-off by the total probability is switched off, the checked end marker is absent, the seed of the output is 20261027. Before the training the public entry point `GenerateWithFirstDecision` is used: this is the same internal path of generation as in `GenerateDetailed`, but it additionally gives out the numbers of the same single prefill pass: in this way the logarithmic probabilities are obtained without a separate forward pass beyond the budget. After the training the ordinary `GenerateDetailed` is performed.
 
 **The planned and the actual budget.**
 
@@ -48,7 +48,7 @@ Where a lesson writes the skill and who reads it: the lesson is written by the o
 | Outputs of the generator (together with those before the training) | 8 | 8 |
 | Repeated runs | 0 | 0 |
 
-There are no superfluous operations. The logarithmic probabilities after the training are taken from the already obtained numbers of arm A: no separate passes are spent on them. The build is 98.238 s with a limit of 600 s; the run 5.78 s with a limit of 1200 s; together about 104 s with a common limit of 1800 s.
+There are no superfluous operations. The logarithmic probabilities after the training are taken from the already obtained numbers of arm A: no separate passes are spent on them. The build is 98.238 s with a limit of 600 s; the run 5.78 s with a limit of 1200 s; together about 104 s with an overall limit of 1800 s.
 
 ## What came out
 
@@ -72,9 +72,9 @@ All four trainable arrays shifted: the largest change of one number is 0.004357 
 | E1 (examination) | `C# result sign: 8-3 =` | `+` | `-` wrong | `-` wrong | `-` | `-` |
 | E2 (examination) | `C# result sign: 3-8 =` | `-` | `-` right | `-` right | `-` | `-` |
 
-The accuracy is 2 of 4 before and 2 of 4 after. The rows **T2 and E1 are 0 → 0**: they were wrong both before and after, and it is recorded here directly that they are declared neither an acquisition nor a retention. The qualification of the training comparison rests only on the row T1, which was right before the intervention and remained right after it: exactly this row is marked in the inventory of the saved start as the only acquired one.
+The accuracy is 2 of 4 before and 2 of 4 after. The rows **T2 and E1 are 0 → 0**: they were wrong both before and after, and it is recorded here directly that they are declared neither an acquisition nor a retention. The qualification of the training comparison rests only on the row T1, which was right before the intervention and remained right after it: exactly this row is marked in the manifest of the saved start as the only acquired one.
 
-The logarithmic probabilities of the same one sign (the lead "right minus wrong"):
+The logarithmic probabilities of the same single character (the lead "right minus wrong"):
 
 | Row | Lead before | Lead after | Change |
 |---|---:|---:|---:|
@@ -95,7 +95,7 @@ The logarithmic probabilities of the same one sign (the lead "right minus wrong"
 
 **The obligatory guard of the cache is performed inside the main panel for each row:** the initial length 0, the final one 21, the final one equals the length of the input, on all four rows. Each row had its own separate cache.
 
-**The repeated numbers of characters are left as a natural edge** and are counted: in each of the four prompts the space (number 32) occurs 4 times and the letter "s" (number 115) 2 times, in all 6 repeated characters of 21. This did not influence the match of the arms.
+**The repeated numbers of characters are left as a natural edge case** and are counted: in each of the four prompts the space (number 32) occurs 4 times and the letter "s" (number 115) 2 times, in all 6 repeated characters of 21. This did not influence the match of the arms.
 
 **The unchangeability of the trained state during the reading is proved by five fingerprints before and after all the readings:** the trainable numbers `37e94d41663ddd6a…` = `37e94d41663ddd6a…`, the frozen base `7a3fef561118070b…` = `7a3fef561118070b…`, the moments of the optimizer `7b35c9cf47f601f7…` = `7b35c9cf47f601f7…`, the state of the generator `46471795e76adde1…` = `46471795e76adde1…`, the q/v adapters themselves `37e94d41663ddd6a…` = `37e94d41663ddd6a…`. Both arms read one and the same state.
 
@@ -105,7 +105,7 @@ The logarithmic probabilities of the same one sign (the lead "right minus wrong"
 |---|---:|---:|---:|
 | Calls | 4 | 4 | 0 |
 | Time of the whole arm, ms | 100.110 | 35.314 | −64.796 |
-| Time by the calls, ms | 6.423 · 65.413 · 6.020 · 7.607 | 6.137 · 7.512 · 14.080 · 7.067 | — |
+| Time per call, ms | 6.423 · 65.413 · 6.020 · 7.607 | 6.137 · 7.512 · 14.080 · 7.067 | — |
 | Median of the time of a call, ms | 7.015 | 7.289 | +0.274 |
 | Processor time, ms | 46.875 | 15.625 | −31.250 |
 | Memory allocated, bytes | 7 010 408 | 7 102 120 | **+91 712** |
@@ -119,9 +119,9 @@ The other separate lines of the expenses: the training stretch is 293.608 ms, th
 
 **A gain in the retention (measured, small).** The lead of the right answer on the only acquired row T1 grew from 1.8612 to 1.8904 after four steps; the answer remained right.
 
-**A deterioration by the memory (measured).** The path of the cache allocated 91 712 bytes more over four calls, that is, 22 928 bytes per call (+1.31 % of the allocations of the arm). This is an expected payment for the storage of keys and values: the data alone take 1 layer × 2 heads × 21 positions × 16 numbers × 4 bytes × 2 arrays = 5 376 bytes per call, the rest falls on the copies at the adding and on the detached snapshots. An exact breakdown by the copies was not measured in this experiment.
+**A deterioration in memory (measured).** The path of the cache allocated 91 712 bytes more over four calls, that is, 22 928 bytes per call (+1.31 % of the allocations of the arm). This is an expected cost of storing keys and values: the data alone take 1 layer × 2 heads × 21 positions × 16 numbers × 4 bytes × 2 arrays = 5 376 bytes per call, the rest goes to copies made when adding and to the detached snapshots. An exact breakdown by the copies was not measured in this experiment.
 
-**There is no deterioration by the accuracy of the answer, but there is no improvement either.** The accuracy remained 2 of 4 before and after; the lead on E1 got worse by 0.0177. A growth of the accuracy was not required by the passport anyway.
+**There is no deterioration in the accuracy of the answer, but there is no improvement either.** The accuracy remained 2 of 4 before and after; the lead on E1 got worse by 0.0177. A growth of the accuracy was not required by the passport anyway.
 
 **The difference in time and in processor time must not be attributed to the factor.** The total time of arm A (100.110 ms) is larger than the time of arm B (35.314 ms) almost entirely because of one outlier: the second call of arm A took 65.413 ms against 6.0–7.6 ms of the other three. The medians of the calls are practically equal: 7.015 ms against 7.289 ms. The processor time is taken by a counter with a step of 15.625 ms, that is, 3 ticks against 1 tick: this is the limit of the resolution of the measurer and not a proved difference. There was no separate control of the warm-up and of the order of starting the arms in this experiment, therefore neither "warm-up", nor "noise", nor "the path of the cache is faster" is declared proved here.
 
@@ -136,9 +136,9 @@ The other separate lines of the expenses: the training stretch is 293.608 ms, th
 - This is not a law about reading in general: 4 rows of one profile are checked, an input length of 21 characters, one layer, one seed of randomness, one run. The spread was not estimated.
 - The match of the numbers and the match of the final character are shown as two separate axes; they matched here, but this is not a general rule.
 - The control with zero adapters **was not performed**, and it is marked exactly as a control and not as a training. The reason is exact: the finite budget of the passport "no more than 20 forward passes of the model" is spent by the assigned program completely (4 + 4 + 4 + 4 + 4), and it is forbidden to raise the dose. Instead of it a free check of the identity of the adapters is performed: both arms read one and the same set of numbers of the q/v adapters, the fingerprint matched before and after all the readings. For a real control with zero adapters a separate assigned attempt with its own budget is needed.
-- The positional split "a full sequence against pieces" (subcase P09.2) is directly excluded by the passport and was not started.
+- The positional split "a full sequence against pieces" (subcase P09.2) is directly excluded by the passport and was not run.
 - The time and the processor time are noisy and do not form a causal conclusion (see above).
 - An independent check by another worker **was not performed**: this is recorded honestly and does not require a search for another model.
 - A generalisation is not proved: the rows T2 and E1 are wrong both before and after; 0 → 0 is not counted.
 
-**The exact source method and the proposed candidate for a decision of Luba.** The main code does not change automatically. The candidate is to pin the measured identity by a permanent check: for `03.TransformerModel/LlmModel.cs::Forward` (lines 219–242) and `03.TransformerModel/LlmModel.cs::ForwardWithCache` (lines 156–217) add a product check that, on one and the same state and the same numbers of characters, compares the numbers of all positions of both paths and demands an exact match of the main candidate, and also checks the length of the cache 0 → the length of the input. Now `ForwardWithCache` already contains an internal guard of the final length (lines 196–197), but there is no comparison with the path without a cache in the product, and the present match rests only on the fact that nobody broke it. The second, narrower candidate is to fix the observed payment of the path of the cache (22 928 bytes per call with an input length of 21) as the expected quantity, so that its growth is noticeable. Both candidates are a proposal and not a performed edit; no new runs were made for the sake of the report.
+**The exact source method and the proposed candidate for Luba's decision.** The main code does not change automatically. The candidate is to pin the measured identity with a permanent check: for `03.TransformerModel/LlmModel.cs::Forward` (lines 219–242) and `03.TransformerModel/LlmModel.cs::ForwardWithCache` (lines 156–217) add a product check that, on one and the same state and the same numbers of characters, compares the numbers of all positions of both paths and demands an exact match of the main candidate, and also checks the length of the cache 0 → the length of the input. Currently `ForwardWithCache` already contains an internal guard of the final length (lines 196–197), but there is no comparison with the path without a cache in the product, and the present match rests only on the fact that nobody broke it. The second, narrower candidate is to pin the observed cost of the cache path (22 928 bytes per call with an input length of 21) as the expected quantity, so that its growth is noticeable. Both candidates are a proposal and not a performed edit; no new runs were made for the sake of the report.

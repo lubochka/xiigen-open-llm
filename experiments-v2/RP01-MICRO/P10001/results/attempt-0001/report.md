@@ -1,8 +1,8 @@
-# The hundredth experiment: "exactly K candidates" is reached at the price of a full unreachability of a part of the vocabulary
+# The hundredth experiment: "exactly K candidates" is reached at the price of making part of the vocabulary completely unreachable
 
 The domain (the subject topic of the training): a programming language, the sign of the result
 of an integer difference in C#.
-The task, the profile of the check: by the prompt `C# result sign: 9-4 =` give one sign,
+The task, the profile of the check: from the prompt `C# result sign: 9-4 =`, give one sign,
 "plus" or "minus".
 The mechanism that was changed: the selection of exactly K candidates before the random choice
 of the next token.
@@ -15,7 +15,7 @@ execution_status: **COMPLETED**.
 learning_validity: **VALID_FOR_NAMED_UNIT**. The trainable unit is four tensors
 of trainable adapters of rank 4 (896 numeric values) at the projections of the query and
 of the value of the only layer. The raw evidence "before/after": `before.json`
-(the reading before the training and the control of read-only), `after.json` (two independent
+(the reading before the training and the read-only control), `after.json` (two independent
 signs).
 hypothesis_status: **SUPPORTED_FOR_NAMED_METRIC**, the scope is narrow: only
 the control vectors and the analytical oracle of the reachability of the numbers. In the raw data
@@ -27,14 +27,14 @@ therefore the influence of the factor on the subject answer is not proved.**
 The sources: the passport of the hundredth experiment in the card `cards/P100-topk-ties.md` (section
 `P100-PRIMARY-01`), the contract of execution `34-P-experiment-execution-contract.md`,
 the hundredth row of the single index `cards/00-execution-index.md`. The raw data:
-`before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json`, the inventories
+`before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json`, the manifests
 of the fingerprints `source-manifest.json` and `source-manifest-after.json`, the prediction
 `prediction.md`, the log of the build `build-1.stdout.log`, the exit code `exit.json`,
-the receipt of the handing over of the report `report-delivery.json`.
+the receipt for handing over the report `report-delivery.json`.
 
 ## What was changed
 
-One factor: the selection of candidates by the number, the file `09.Inference/Sampler.cs`.
+One factor: the selection of candidates by their number, the file `09.Inference/Sampler.cs`.
 
 - **Arm A, as in the product now:** the threshold is taken as the smallest of the K
   largest weights (lines 65–66), the comparison is non-strict (line 72:
@@ -44,15 +44,15 @@ One factor: the selection of candidates by the number, the file `09.Inference/Sa
   ascending number of the token, exactly the first K are taken, then a renormalisation. The copy is
   in `src/StrictTopK.cs`.
 - **The arm "mending"** appeared after the analysis of what was found in B: exactly K
-  candidates, but the free places among the equal ones at the boundary are **drawn by lot by
+  candidates, but the free places among the equal ones at the boundary are **drawn by lot using
   the seed** and not given to the smaller numbers.
 
 The lesson is written into the trainable adapters, the real product
 generator reads them. The training step is `04.TrainingLoop/Trainer.cs`, lines 67–159: the forward
-pass (135), the loss by the next token (136), the backward pass (143), the clipping
+pass (135), the next-token loss (136), the backward pass (143), the clipping
 of the gradient norm (144), the step of the updater of the weights (146). The moments of the updater are transferred
 from step 400 (`04.TrainingLoop/Optimizers/AdamW.cs`, lines 234–289). The product
-code did not change: the inventory of 43 files before the first build and after the run matched
+code did not change: the manifest of 43 files before the first build and after the run matched
 line by line.
 
 ## What it was checked on
@@ -71,8 +71,8 @@ into the generation.
 The training: four real steps in the order "9-4", "4-9", "9-4", "4-9", the learning
 rate is a constant 0.001, the weight of a row 1. **The step of the updater grew from 400 to 404.**
 
-The reading: the own detailed mode of the generation, one new token, temperature 0,
-the sign of the end of the answer "none". The consumer: the own generation with the first
+The reading: the generator's own detailed generation mode, one new token, temperature 0,
+the end-of-answer flag "no". The consumer: the generator's own generation with the first
 decision, temperature 1, two candidates, the cut-off by the sum of the probabilities
 is switched off, the common seed is 20261027.
 
@@ -82,10 +82,10 @@ product greedy ones on the references, 4 for the calibration of the copy, 8 for 
 the drawing of lots of the oracle. Not one makes a forward pass of the model; they are listed
 separately and are not included in the main result.
 
-### The measurer is checked on references BEFORE it was trusted
+### The measurer was checked on references BEFORE it was trusted
 
-Done before the first access to the model; at a mismatch of any reference the experiment
-stopped with a nonzero exit code.
+Done before the first access to the model; on a mismatch of any reference the experiment
+would have stopped with a nonzero exit code.
 
 | Reference | Expected | Obtained |
 |---|---|---|
@@ -97,18 +97,18 @@ stopped with a nonzero exit code.
 | The answer "plus" against the reference "plus" | right | right |
 | The answer "plus-plus" against the reference "plus" | **NOT right** | not right; a check by a search for a piece of text would say "right" |
 | The answer " plus" with a space | **NOT right** | not right; a check by a search for a piece of text would say "right" |
-| Parse of the training rows by the vocabulary | a match with the material in all 22 numbers | matched on both rows; 43 is "plus", 45 is "minus" |
+| Tokenizing the training rows with the vocabulary | a match with the material in all 22 numbers | matched on both rows; 43 is "plus", 45 is "minus" |
 
 The check by a search for a piece of text would have been wrong **on 2 references of 5**: the same
 trap in which the ninety-ninth experiment accepted "already" instead of "ready".
-Therefore the correctness is counted by a comparison of the **whole single token**.
+Therefore correctness is determined by comparing the **whole single token**.
 
 ## What came out
 
 Next to each number of the correctness are the threshold of degeneration and the result of the trivial
 rule; they are also written as fields in `metrics.json`.
 
-| Indicator, unit and area | A before | A after | B before | B after | Threshold of degeneration and the trivial rule | Change and meaning |
+| Indicator, unit and scope | A before | A after | B before | B after | Threshold of degeneration and the trivial rule | Change and meaning |
 |---|---:|---:|---:|---:|---|---|
 | Subject accuracy of the panel, right of 4 (greedy reading) | 2 | 2 | not measured | not measured | 2 of 4; "always plus" gives 2 | Without changes. **The indicator is degenerate** |
 | Retention, right of 2 training rows | 1 | 1 | not measured | not measured | 1 of 2 | Without changes: "9-4" is right both before and after; "4-9" is wrong both before and after |
@@ -129,7 +129,7 @@ allocated bytes. The peak of the working set of the process is 51 888 128 bytes,
 The levels of the architectural hierarchy are **not applicable**: the trainable unit is a neural one,
 the levels were not touched by this experiment.
 
-The cost of the sampling by the arms: A 4.886 ms and 62 264 bytes over four accesses, B
+The cost of the sampling per arm: A 4.886 ms and 62 264 bytes over four accesses, B
 0.3785 ms and 68 056 bytes. **The executor does not declare the difference in time a gain of
 arm B:** arm A was executed first and paid for the first compilation: this is
 the order of starting and not a property of the factor. It is more honest to look at the allocations, and they
@@ -162,7 +162,7 @@ possible ones.
 **The miss is prediction 6, and it is more useful than the hits.** It was written: "with any
 permutation of the numbers of the tokens B always leaves the two smallest numbers of the equal ones,
 that is, the share 'each equal candidate is admitted at least once' is 2 of 4 = 0.5 in B".
-The mechanics is guessed, the number is not, and the reality turned out to be **worse**
+The mechanics was guessed right, the number was not, and the reality turned out to be **worse**
 than predicted.
 
 Actually on 70 sets of four equal candidates among eight numbers:
@@ -173,7 +173,7 @@ The mechanism: the number i is admitted by arm B if and only if among those equa
 to it no more than K−1 = 1 number smaller than i is chosen. For the number 7 this is never
 possible: it is the largest, so all three neighbours are always smaller than it. For the number 6
 two numbers greater than six would be needed, and only seven is greater than six. Hence
-exactly zeros. This is checked **by a second independent way**, an analytical enumeration
+exactly zeros. This is checked **in a second independent way**, an analytical enumeration
 of the combinations, without an access to the code of the experiment: the calculation gave the same `35, 35, 30, 22, 13, 5,
 0, 0`, the match is complete.
 
@@ -182,8 +182,8 @@ warned is in fact not a bias of the probabilities but a **structural
 unreachability**. Two numbers of the vocabulary out of eight **cannot be chosen at all**,
 however many times the random value is drawn. In the byte codec of this start the
 large numbers are the high bytes of UTF-8, that is, everything that is not Latin script:
-Russian, Hebrew, any multi-byte characters. The edit "exactly K" with a resolution of
-an equality by the number of the token **systematically throws exactly
+Russian, Hebrew, any multi-byte characters. The edit "exactly K" with ties broken
+by the number of the token **systematically throws exactly
 them out of the draw**. Had the executor stopped at its "0.5", it would have reported a moderate bias and would
 not have seen a hard exclusion.
 
@@ -191,7 +191,7 @@ not have seen a hard exclusion.
 
 Found: arm B gives exactly K, but at the price of a structural unreachability of a part
 of the vocabulary. The mending: exactly K, and the free places among the equal ones at the boundary
-are drawn by lot by the seed.
+are drawn by lot using the seed.
 
 **The side "catches what is needed":** the mending leaves exactly K candidates in all
 the checked cases: four equal weights (2), an equality at the very boundary (2),
@@ -236,11 +236,11 @@ rows. The edit concerns exactly the cases of equality and nothing more.
 - **It is not proved that arm B works in the real product consumer.**
   The substitution of the sampler is closed: `09.Inference/TextGenerator.cs`, line 11 declares
   only the assembly of the tests a friend, the constructor with a substitution (lines 58–62)
-  is marked `internal`. Arm A went through the real generator, arm B by a **literal
+  is marked `internal`. Arm A went through the real generator, arm B through a **literal
   copy** of the sequence of the calls. The copy is calibrated against the product:
   the logits are equal byte for byte on 4 rows of 4, the copy of arm A reproduced the choice
-  of the product 4 of 4. This is a copy, even if a checked one. The closedness is established
-  by a reading of the code, no attempt of a compilation with a substitution was made.
+  of the product 4 of 4. This is a copy, even if a checked one. The inaccessibility was established
+  by reading the code; no compilation attempt with a substitution was made.
 - A generalisation is not proved: four steps at a rate of 0.001 did not change a single
   answer.
 - It is not proved that the mending gives a uniformity and not only an absence
@@ -256,49 +256,49 @@ reading; the product consumer in arm B was not executed at all. **"Not
 measured"** (there is no number): the behaviour of arms A and B before the training, the uniformity
 of the mending, an independent check by another executor.
 
-## The limit of the conclusion and the candidates of a change
+## The limit of the conclusion and candidates for a change
 
 The decision belongs to the owner of the project; the main code does not change automatically.
 
 1. **`09.Inference/Sampler.cs`, the mask by the number of candidates (lines 59–75).**
    Leave the present behaviour as the default: it does not exclude numbers. If
-   a strict "exactly K" is needed, the resolution of an equality by the number of the token must
-   not be taken: the proposed edit is to pass into the mask the same `Random` that already
+   a strict "exactly K" is needed, ties must
+   not be broken by the number of the token: the proposed edit is to pass into the mask the same `Random` that already
    comes into the sampling (`Sample`, line 20), and to draw lots with it for the places among the equal ones.
    The proof of the need is `35, 35, 30, 22, 13, 5, 0, 0` against `21, 15, 18,
    18, 17, 18, 17, 16`.
 2. **`09.Inference/TextGenerator.cs`, line 11 and the constructor of lines 58–62.**
-   Now no experiment can lead an alternative sampler through the real
+   Currently no experiment can route an alternative sampler through the real
    consumer. The candidate: open the substitution of the sampler by an explicit setting of the consumer
    or add the hosts of the experiments to the friend assemblies. This is a change
    of the measurability and not of the behaviour of the product.
 3. **The common trained start `_shared-learned-starts/h64-rms-row/v1`.** In it lies
    a *description* of the vocabulary (`tokenizer.json` with the fields of the codec) and not a loadable
-   artefact. The loadable one had to be taken by the same byte codec (the fingerprint
+   artefact. The loadable one had to be obtained from the same byte codec (the fingerprint
    `6b7179cc…`) and checked by its behaviour on the material (22 numbers on both training
    rows). The candidate: keep a loadable artefact next to the start as well.
 4. **The examination prompts give a fragment of a byte as the second candidate.** This is a separate
    subject gap, not the factor of this experiment; the candidate is a separate experiment about the admission
    of unfinished multi-byte sequences.
 
-## The inventory of the fingerprints and the reading of the agent files
+## The fingerprint manifest and the reading of the agent files
 
-The inventory of the fingerprints: **43 files** (29 product ones, 8 of the common start, 6 own ones),
+The fingerprint manifest: **43 files** (29 product ones, 8 of the common start, 6 of its own),
 taken before the first build and again after the run, **divergences 0**. Beyond
-the promised twenty-four the following are added to the inventory and named at once: the separator
+the promised twenty-four the following are added to the manifest and named at once: the separator
 of the vocabulary, the cache of keys and values, the schedule of the learning rate, the parameter and the module
 of the tensor base.
 
 Git was not called by a single command. The published head `2d9f58cea93`
-is recorded as the owner's mark. The fingerprint of the generator (`0438819a…`) matched the inventory
+is recorded as the owner's label. The fingerprint of the generator (`0438819a…`) matched the manifest
 of the eighty-ninth experiment: the generator has not changed since then; the fingerprint of the
 word-piece vocabulary (`6cb6cc3e…`) has changed since then, and this is an ongoing transfer, while the bytes
-of the experiment are fixed by the inventory.
+of the experiment are recorded in the manifest.
 
 All 15 files of the result are written with a line feed **without a carriage return**:
 this is checked by a direct count of byte thirteen: it equals zero in each file.
 
-The reading of the agent files, in numbers and by a criterion: the project instructions are read
+The reading of the agent files, in numbers and according to a criterion: the project instructions are read
 entirely (4374 lines of 4374); "the check of generated code" entirely (860 of
 860); "the readability of the output" entirely (1014 of 1014); the vocabulary of human
 communication entirely (47 of 47); "the behaviour of the architect" 15 lines of 1968
@@ -306,7 +306,7 @@ communication entirely (47 of 47); "the behaviour of the architect" 15 lines of 
 "the review of a plan" 29 of 4274; the agent rules 110 lines of 8706 plus all 65
 headings of the operational index. **Five skills are not read entirely:** together
 they are 616 kilobytes and do not fit into the window along with the work; 1987 lines of
-10 536 are read, that is, 18.9%, by the named criterion.
+10 536 are read, that is, 18.9%, according to the named criterion.
 
 **A separate finding about the rules themselves.** The executor searched three large
 skills for rules about the threshold of degeneration and the trivial rule: **zero matches**.
@@ -315,7 +315,7 @@ the skills, and it should be pinned in the skills.
 
 ## The personal check of the architect
 
-The numbers are accepted by the raw files and not by the packet of the executor.
+The numbers are accepted on the basis of the raw files and not of the executor's packet.
 
 `status.json`: the run is completed, the trainable unit is named, real updates
 **4**, forward passes 20, accesses to the sampler 24 plus 14 beyond the budget,
@@ -324,7 +324,7 @@ zero.
 
 `metrics.json`: all **four** indicators of correctness carry the fields
 `degeneracy_threshold`, `trivial_rule`, `trivial_rule_result` and
-`metric_degenerate`, and in all four the sign of degeneracy equals **true**:
+`metric_degenerate`, and in all four the degeneracy flag equals **true**:
 the subject accuracy 0.5 with a threshold of 0.5, the generalisation 0.5 with 0.5, the retention 0.5 with
 0.5, the detection of equalities 0 with a threshold of 1. The trivial rule is named in text in
 each case.
@@ -343,7 +343,7 @@ in time between the arms a gain**, because the first arm paid for the first
 compilation, and proposed to look at the allocations, which are against its own edit. It
 **said directly that arm B did not go through the real consumer**, because
 the substitution of the sampler is closed by `internal`, and called this a copy, even if one
-calibrated byte for byte. And it **analysed the miss down to the mechanism and checked it by
+calibrated byte for byte. And it **analysed the miss down to the mechanism and checked it in
 a second independent way**, an analytical enumeration of the combinations, having got the same
 numbers: exactly this turned a "moderate bias" into a **structural
 unreachability**, in which two numbers of the vocabulary cannot be chosen at all, and

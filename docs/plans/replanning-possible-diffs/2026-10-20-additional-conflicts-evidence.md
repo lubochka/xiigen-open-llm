@@ -167,13 +167,13 @@ Each line below means a full byte read and SHA256 at a file analysis. “Full te
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LFT01/Run.ps1` | full text; reading only | 1749 | `54f20d9334a65b4ce16bd3526b1a6a0a968f906e8ca7c039eab7afd2823e3577` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LFT01/Prepare-ShortPath.ps1` | full text; reading only | 2933 | `3c17c5929d6fa5ba077415db1c84acc5069240fd1313500d1b5f68e5bcbc6814` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LFT01/prepare-short-path.log` | full text; reading only | 312 | `fc9dea714651634ed24a01d77eb1a259a6e156e8d07522567142de4392a01e88` |
-| `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LFT01/local-decisions.md` | full text; reading only | 3848 | `085ca72272dec2a98d82134eb4d97f35b35d20e8e518d580e12b72f9f5aba7c2` |
+| `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LFT01/local-decisions.md` | full text; reading only | 3848 | `0c8c19d560e788c5489ef77beea1559177a44440ee10cf0af12cd1b9caa79bc6` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/Run-BpeNoMatch.ps1` | full text; matches the saved recipe, not run | 1603 | `c78f546ffc9981666004d7938cad43950c02de28ea236b7f3935a82637662392` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/Program.cs` | full text/JSON; limits separately above | 9886 | `416622677e641ce8c3752abe0a62385f016895741e3356ac70a5ad7cc4a4267d` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/Runner.csproj` | full text/JSON; limits separately above | 1149 | `61fa47e8dbbb0a94bb9740a5fb763f67df46a5fd931566c250bf656c2b165588` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/Run-Probe.ps1` | full text/JSON; limits separately above | 705 | `661d1fa882b8b6842d41dc48726083d52f1e64ec233ea211e87efe4cfaacc23c` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/probe-result.json` | full text/JSON; limits separately above | 16741 | `6b53fdd7b10ab91ba7f0fb8b82b59028083d75c7e49a53448dd87c11bc01ad71` |
-| `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/report.md` | full text/JSON; limits separately above | 8467 | `b2092be25c2a0c3e9a5d63bc44134692727db2392a579b2794ccb4237f9d3578` |
+| `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/report.md` | full text/JSON; limits separately above | 8467 | `577e873c8c61f6a60d6023e5a6467ead4dfe66d02a5db53a0cfab88e9ee39144` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/build.log` | full text/JSON; limits separately above | 292 | `e2032bed177cc17d0e94be87972daab06b35519fccbff12d468c0b85613ce415` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/run.log` | full text/JSON; limits separately above | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
 | `C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/results/2026-10-18/embedding-sft8-01/report.md` | full report, not a raw review of this series | 9469 | `89cab2acfd02646b947386ad4f1ab59187b401088c4a2bbd69ab4bba9ceb06f0` |

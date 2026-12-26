@@ -5,11 +5,11 @@ The product code is not changed.
 
 ## What was proposed
 
-In the file `06.VectorSearch/HnswIndex.cs` three methods of going round the graph, the greedy
+In the file `06.VectorSearch/HnswIndex.cs` three methods of graph traversal, the greedy
 descent `GreedySearch`, the search of a layer `SearchLayer` and the choice of neighbours
 `SelectNeighbours`, compute the sum of the squares of the query once per call and
 pass it ready into the calculation of the cosine; five places of comparison inside them
-go over to this calculation. The scalar product, the norm of the stored vector,
+switch to this calculation. The scalar product, the norm of the stored vector,
 the single precision, the threshold of a small denominator and the order of the candidates remain
 as before.
 
@@ -28,10 +28,10 @@ of the model matched in all meaningful fields. But there is no gain on the measu
 
 The removed arithmetic is real and counted exactly: forty two constructions of the norm
 and two thousand six hundred and eighty eight added elements. But on a graph of
-eight nodes this drowns: the training takes about three milliseconds, of which
-the main part is the training of the vocabulary that splits words, and not going round the graph.
+eight nodes this is drowned out: the training takes about three milliseconds, of which
+the main part is the training of the vocabulary that splits words, and not the graph traversal.
 
-The measured difference must not be attributed to the change. The first insertion of each
+The measured difference cannot be attributed to the change. The first insertion in each
 training does not make a single comparison, that is, the change does not concern it
 at all, and it too turned out to be slower by the same approximately twenty
 per cent. The warm panel gave the opposite sign: there the arm with
@@ -44,7 +44,7 @@ more.
 
 ## What this does not close
 
-A graph of eight nodes does not include the reverse pruning of the links and simultaneous
+A graph of eight nodes does not include the reverse pruning of the links and concurrent
 access. On a large index, where there are many more comparisons per one construction of the norm,
 the ratio can be different: for this
 a separate experiment at another size is needed and not a repetition of this one.

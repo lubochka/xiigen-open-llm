@@ -14,15 +14,15 @@ were real:
 
 1. **Arm B was never started.** Of the four assigned updates two were performed, of
    the thirty six readings eighteen. A comparison of A against B did not exist.
-2. **The "before" was empty for certain.** Four updates with a training rate of 1e-5 do not give
-   a mastering: there are zero right characters of the answer in all the states, 0 of 23. By the permanent
+2. **The "before" was empty for certain.** Four updates with a learning rate of 1e-5 do not give
+   a mastering: there are zero right characters of the answer in all the states, 0 of 23. Under the standing
    rule of the owner such a test is invalid.
 
-The mechanical refusal of that attempt is kept separately: the native writer of the state of the randomness
+The mechanical refusal of that attempt is kept separately: the native writer of the random-number state
 accepts only the canonical name of the file, while item 7 of the card demanded that a file with
 another name be written with it. The demands are incompatible: this is a contradiction in the recipe and not a lack of something.
 
-The last attempt of the instrument (`results-03`, 23.10 at 04:35) fell at **BUILD_BLOCKED**: the previous
+The last attempt of the instrument (`results-03`, 23.10 at 04:35) failed with **BUILD_BLOCKED**: the previous
 run had stopped in the middle of arm A and held the output file. By the moment of this run that process had long
 not existed (checked by the list of the processes), the build passed in 28 seconds, and the run took place.
 
@@ -39,7 +39,7 @@ The instrument first makes the "before" real, and only then applies the collisio
    - **A** with an outdated mistaken text equal byte for byte to the rejected side of the preference;
    - **B** with the corrected text.
 
-The only difference of the arms is the source of the text of the lesson. Everything else matches.
+The only difference between the arms is the source of the text of the lesson. Everything else matches.
 
 ## The acquisition of the lawful behaviour
 
@@ -71,9 +71,9 @@ the source of the lesson. Then **the outdated lesson turns the lawful advantage 
 raises it slightly to +0.8769186.
 
 This is the answer to the question of the card that row 12 did not have: a matching outdated
-lesson with a teacher destroys what the correcting preference training has only just fixed.
+lesson with a teacher destroys what the correcting preference training has only just established.
 
-## The deteriorations next to it, without omissions
+## The deteriorations side by side, without omissions
 
 On the examination rows the picture is the reverse, and this has to be named directly:
 
@@ -93,9 +93,9 @@ trivial: the measured quantity here is **how strongly arm A destroys**.
 
 ## The limits
 
-1. **This is the instrument of the card and not its own run.** The own attempt of row 12
+1. **This is the card's instrument and not the card's own run.** Row 12's own attempt
    is spent and kept untouched; the card did not change.
-2. **The instrument itself declares its differences from the card:** the training rate of the acquisition is 0.003
+2. **The instrument itself declares its differences from the card:** the learning rate of the acquisition is 0.003
    instead of 1e-5; up to 60 updates of the acquisition instead of an absent stage; 20 lessons per
    arm instead of one; a state of the acquired behaviour is added between the untrained base
    and the correcting preference. Without these differences the "before" is empty and there is nothing to measure.

@@ -9,8 +9,8 @@ entirely below in the file `report.md`, only a reference to here is added to it.
 The report of experiment 132 **measured** correctly that in both trained rows exactly
 one position is wrong, the very first position of the answer. This measurement remains in force.
 
-What was wrong is the **interpretation**. The report says: "The model knows the whole answer and does not
-know that the answer begins", and calls this an open question about the passage from
+What was wrong was the **interpretation**. The report says: "The model knows the whole answer and does not
+know that the answer begins", and calls this an open question about the transition from
 the prompt to the answer. This interpretation is withdrawn: the divergence is almost certainly
 created by the instrument itself and not by the model.
 
@@ -18,7 +18,7 @@ created by the instrument itself and not by the model.
 
 The working code of both sides was read.
 
-**The side of the training.** The acquiring phase teaches the model on a string joined
+**The side of the training.** The acquiring phase trains the model on a string joined
 with a line feed:
 
 ```
@@ -26,7 +26,7 @@ experiments-v2/RP01-MICRO/DQ01/host/DonorQualificationProbe.cs
     var ids = donor.Tokenizer.Encode(prompt + "\n" + chosen);
 ```
 
-The same kind of joining stands in the whole thread about the collision of corrections:
+The same kind of joining is used in the whole thread about the collision of corrections:
 
 ```
 experiments-v2/RP01-MICRO/CDG57/host/CollisionRepairSlowGapPitProbe.cs:432
@@ -60,13 +60,13 @@ hidden is inserted between them:
 
 ## What follows from this
 
-In training the passage position looks like this: the input is the last character of the prompt,
+In training the transition position looks like this: the input is the last character of the prompt,
 the right answer is **a line feed**. In the measurement the same position looks
 different: the input is the same last character of the prompt, but what is declared right is already the first
 character of the answer, `st`.
 
 That is, in this position the model predicts a line feed **exactly because
-it was taught this**. The measured "miss" is a match with the training and not
+it was trained to do this**. The measured "miss" is a match with the training and not
 a divergence from it.
 
 This is confirmed also by a reading already taken: the first place in this position was taken
@@ -103,7 +103,7 @@ right characters in both formats. Until this is measured, the honest wording is:
 ## What this means for the whole thread about the collision of corrections
 
 The same gap of the formats is present in all experiments of the thread: the acquiring phase
-everywhere teaches on a joining with a line feed, and the panel everywhere reads the prepared
+everywhere trains on a string joined with a line feed, and the panel everywhere reads the prepared
 pair without a separator. Hence also the known count "22 of 23": one position is wrong
 for this mechanical cause.
 
@@ -113,5 +113,5 @@ The quantities on which the conclusions of the thread were built, the advantages
 are not tied to this position.
 
 **What this does cancel is something else:** the absolute statement "the model masters 22 answer
-characters of 23" must not be read as a limit of the model. This is a limit of a measurement in a format foreign to
+characters of 23" must not be read as a limit of the model. This is a limit of a measurement in a format different from that of
 the training.

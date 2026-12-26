@@ -1,6 +1,6 @@
 # P05Q01: 400 steps of ordinary training, 0 of 6 right full answers
 
-**400 steps of ordinary training on right examples (SFT)** are performed. Before the training, in the best intermediate measurement and after the training there are **0 of 6** right full answers. All 20 checks after every 20 steps gave the same result. Even with permitted synonyms there are 0 of 6 right full answers. Not one of the 126 answers was completed by the set line feed LF: each reached the limit of 9 tokens. The process was completed in the regular way: TERMINAL_UNQUALIFIED, exit 0.
+**400 steps of ordinary training on right examples (SFT)** are performed. Before the training, in the best intermediate measurement and after the training there are **0 of 6** right full answers. All 20 checks after every 20 steps gave the same result. Even with permitted synonyms there are 0 of 6 right full answers. Not one of the 126 answers ended with the set line feed LF: each reached the limit of 9 tokens. The process was completed in the regular way: TERMINAL_UNQUALIFIED, exit 0.
 
 The loss on the four new training rows decreased, and on the two rows of the previous skill it grew. The updates really changed the model and its training loss, but a right full free answer with LF did not appear. The common prepared point S1 is not reached, therefore the comparison of the sum and the average A/B **was not started**; its hypothesis is **NOT_TESTED** and not refuted. The training goal is OPEN, the transfer HOLD. The limit of 400 steps, the seed, the data and the rule of reading an answer did not change. S1 restore, EXAM, A/B DPO, 32 factor generations, 128 candidate Forward and formula controls are NOT_RUN.
 
@@ -43,11 +43,11 @@ The "best" panel is update 20, the first of 20 identical results 0/6; there was 
 | R-T1 | `"+\x0A"` | `"+g=\xD9-(\xC4\x0B\xFB"` | `[43,103,61,217,45,40,196,11,251]` | LENGTH_LIMIT |
 | R-T2 | `"-\x0A"` | `"+\x18\xB7:\xD7\xD9<O="` | `[43,24,183,58,215,217,60,79,61]` | LENGTH_LIMIT |
 
-In the initial and in the final answers R-T1 begins with byte43 (`+`) but then continues with outside bytes and does not output LF. This narrow previous one-character sign is not counted as a full right answer; a cut-off by gold was not applied.
+In the initial and in the final answers R-T1 begins with byte43 (`+`) but then continues with outside bytes and does not output LF. This narrow previous one-character criterion is not counted as a full right answer; a cut-off by gold was not applied.
 
 ## What really changed in the training
 
-The native Trainer returned 400 successful calls; to each corresponds an observed AdamW step delta+1, continuously 0→400. An offline reading of the full saved weights found 896 changed numbers in 4 LoRA arrays; max|delta|=0.245890655. The frozen base: 0 changed arrays. This proves a real update of the state but not a mastered full answer.
+The native Trainer returned 400 successful calls; each of them corresponds to an observed AdamW step delta+1, continuously 0→400. An offline reading of the full saved weights found 896 changed numbers in 4 LoRA arrays; max|delta|=0.245890655. The frozen base: 0 changed arrays. This proves a real update of the state but not a mastered full answer.
 
 | Named array | Changed numbers | max abs delta | L2 delta |
 |---|---:|---:|---:|

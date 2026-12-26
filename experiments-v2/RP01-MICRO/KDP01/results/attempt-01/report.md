@@ -7,15 +7,15 @@ were written before the run and did not change after the run.
 
 ## What was checked
 
-The trained model gets an additional constructor: besides the already trained
+The trainable model gets an additional constructor: besides the already trained
 state it accepts an array of domain functions. Each function assesses
-the suitability of a **learned candidate**: by the syntactic predecessors, by
-the semantic tense, by the parent task. The answer is still taken from
+the suitability of a **learned candidate** on the basis of the syntactic predecessors, of
+the semantic tense, of the parent task. The answer is still taken from
 the trained memory; a function does not write an answer and does not add a candidate, it only
 changes the order of the ones already found.
 
 Five profiles: C#, English, Russian, Hebrew, orchestration. For each profile there are four
-original lessons (S0), four new ones (S1) and eight examination prompts.
+original lessons (S0), four new ones (S1) and eight exam prompts.
 Twenty one arms: an empty array, each function alone and all together.
 
 ## The mandatory qualification is passed
@@ -45,7 +45,7 @@ an acquisition of the new dose is therefore not claimed.
 
 The logic of choosing a candidate is copied from project 18 line by line. So that the copy would not
 pass itself off as the real module, the live native Unit answered the same forty
-prompts of the state S0 by its standard path.
+prompts of the state S0 via its standard path.
 
 **40 of 40 matched.** The copy behaves as the real module does, so all
 the measured differences between the arms are created by the array of functions and not by the copying.
@@ -120,16 +120,16 @@ stood at the ceiling of 8/8 and had nothing to gain.
 This is the most substantive negative result of the run, and it is explained
 exactly and not by an assumption.
 
-Both functions of C# are applicable in all 192 assessments. The arm without functions is mistaken on
+Both functions of C# are applicable in all 192 assessments. The arm without functions makes mistakes on
 two rows, E07 and E08: these are the traps assigned by the card: the frequent
 templates "an asynchronous method → await" and "an iterator → yield" must not become
 the answer regardless of the contract.
 
 The card derives a hard boundary from the formula: the addition to one candidate lies within
 ±0.20, so the difference of two additions is not more than 0.40, and an initial gap
-strictly larger than 0.40 cannot be turned over by this setting. I checked the gaps directly
-by the raw files: on E07 the gap is 0.3957, on E08 0.3925. **Both are below the limit, that is,
-the formula could have turned them over.** What did not turn them over is not the mathematics but the functions themselves.
+strictly larger than 0.40 cannot be overturned by this setting. I checked the gaps directly
+in the raw files: on E07 the gap is 0.3957, on E08 0.3925. **Both are below the limit, that is,
+the formula could have overturned them.** What did not overturn them is not the mathematics but the functions themselves.
 
 The cause is visible in the recorded grounds. On E07 the path of the ancestors of the prompt is
 `Block > LocalFunctionStatement > GlobalStatement`, and exactly the same path belongs to
@@ -138,12 +138,12 @@ honestly gives +1.0, and raises the wrong answer from 0.9473 to 1.0973.
 The syntactic environment of the prompt and of the wrong candidate is really
 the same: what distinguishes them is only the semantic contract "the waiting is already over,
 now one has to finish". The card deliberately left this contract to the native
-text search and directly forbade the functions to read the answer.
+text search and explicitly forbade the functions to read the answer.
 
 The classification of the mistake as the card demands: this is not "the needed candidate is not in
 the memory" (candidates with the answer `return` are in the memory) and not "the candidate is excluded
-by the index". This is **the function preferred a wrong candidate**, because
-the sign assigned to it does not distinguish on these two rows.
+by the index". It is the case "**the function preferred a wrong candidate**", because
+the feature assigned to it does not tell them apart on these two rows.
 
 For comparison, in the three profiles that worked the gaps were tiny: in Russian
 0.0023–0.0035, in Hebrew exactly 0.0000, in orchestration 0.0029–0.0083. There the native
@@ -161,7 +161,7 @@ search in fact did not distinguish the candidates at all, and the function decid
 | en/ru/he.time-frame/v1 | 48/192 each (25%) |
 | en.construction/v1 | 48/192 (25%) |
 
-Inapplicability is a zero with the mark `Applicable=false` and not a success of the check.
+Inapplicability is a zero with the note `Applicable=false` and not a success of the check.
 The frequency function is applicable in half of the assessments, but it did not change
 a single answer in any profile: its contribution always turned out to be weaker than what the native
 search had already decided.
@@ -173,7 +173,7 @@ On all five profiles, without new accesses to the model:
 - an empty array is accepted and gives the previous ranking;
 - a rearrangement of the array is accepted and does not change the answer;
 - a repeated identifier is rejected: `DUPLICATE_PRINCIPLE_ID`;
-- a foreign profile is rejected: `FOREIGN_PRINCIPLE_PROFILE`;
+- another profile is rejected: `FOREIGN_PRINCIPLE_PROFILE`;
 - an unknown version is rejected: `UNKNOWN_PRINCIPLE_VERSION`;
 - a negative weight is rejected: `INVALID_PRINCIPLE_WEIGHT`.
 
@@ -190,7 +190,7 @@ Firm:
 3. Not one new semantic mistake, including the strict control rows.
 4. The state together with the functions is completely restored from the disk: 40 of 40.
 
-Not firm and directly not proved:
+Not firm and not directly proved:
 
 1. **This is not an assessment of the command of languages.** There are eight rows per profile, the suffix
    is chosen from four known ones. The rephrasings are close to the training ones.
@@ -217,20 +217,20 @@ Not firm and directly not proved:
 | Peak of the working set of the process | — | 73 809 920 bytes |
 
 The build and the run fitted into 27 seconds from the entry to the recording of the result. This measurement is
-clean: during the run no other heavy work was going on the machine.
+clean: during the run no other heavy work was running on the machine.
 
 ## What is next
 
-As the second experiment the card assigns the choice of the trained model and of the array of functions by
+As the second experiment the card assigns the choice of the trained model and of the array of functions according to
 the domain of the prompt. The data of its router are already given in the set, and the states
 of this run are saved and fit for a repeated reading. The card forbids starting it without
 a separate permission.
 
-The questions that this run put and did not close itself:
+The questions that this run raised and did not close itself:
 
 1. **Why the memory of Hebrew does not hold the past tense.** The function mends the reading, but
-   the recording remains weak; this is a separate task about the features and not about the ranking.
+   the writing remains weak; this is a separate task about the features and not about the ranking.
 2. **Whether C# needs another function.** The assigned one distinguishes the branches but does not distinguish
    "the waiting is already over". The feature that distinguishes this is not set in the card.
-3. **The frequency function did not work anywhere.** Either its weight in the common budget is small,
+3. **The frequency function had no effect anywhere.** Either its weight in the common budget is small,
    or a suffix of up to three words carries no distinguishing signal on this set.

@@ -1,13 +1,13 @@
 # P02-PRIMARY-01: four additional ordinary lessons before an identical preference training
 
 The domain: the sign of the result of an integer difference in C#. The executor: Claude Opus 5 (`claude-opus-5`), the mode of a limited executor of a slice, the effort is not disclosed by the platform.
-The checker: an independent REPETITION of the experiment by another executor was not performed (nobody made a repeated run with the same inputs). An independent check of the TEXT and the CODE of this report by another executor was performed, on 27 October 2026, its results are entered into the sections "A correction by the results of the independent check" and "A clarification: three different quantities".
+The checker: an independent REPETITION of the experiment by another executor was not performed (nobody made a repeated run with the same inputs). An independent check of the TEXT and the CODE of this report by another executor was performed, on 27 October 2026, its results are entered into the sections "A correction based on the results of the independent check" and "A clarification: three different quantities".
 execution_status: COMPLETED.
 learning_validity: VALID_FOR_NAMED_UNIT; the unit is the query and value (q/v) adapters of one block of the model H64, 4 changeable arrays of numbers of 16; raw before/after: `before.json`, `after.json`, `arms.json`, `metrics.json`, the log `run.log`.
 hypothesis_status: SUPPORTED_FOR_NAMED_METRIC: on the axis "the reward margin of the preference training" the arm with the preliminary lessons went further; on the axis "the share of right answers of the panel" there is no difference.
 The sources: the passport `cards/P02-warm-base.md` (the block P02-PRIMARY-01), the saved start `_shared-learned-starts/h64-rms-row/v1`, the command `pwsh -NoProfile -File .../Run-Experiment.ps1 -RunHost`, the exit code 0.
 
-## What the experiment checked, in simple words
+## What the experiment checked, in plain words
 
 There is an already trained small model that once learned to answer the string "C# result sign: 9-4 =" with the sign "+". The question of the experiment: if before the preference training the model is given four more ordinary lessons on the same two rows, will the preference training itself shift more noticeably than without these lessons, and what do these four lessons cost.
 
@@ -17,24 +17,24 @@ The arms differ by exactly one thing: whether there are preliminary ordinary les
 
 One factor: a preliminary ordinary training before an identical preference training.
 
-- **Arm A**: from the saved start 4 steps of preference training go at once.
-- **Arm B**: from the same saved start first 4 ordinary lessons by the schedule T1, T2, T1, T2 (a training rate of 0.001, weight 1, the same changeable keys), then the same 4 steps of preference training.
+- **Arm A**: 4 steps of preference training follow directly from the saved start.
+- **Arm B**: from the same saved start first 4 ordinary lessons by the schedule T1, T2, T1, T2 (a learning rate of 0.001, weight 1, the same changeable keys), then the same 4 steps of preference training.
 
-The original methods of the product that really work here: the ordinary teacher of the next token (`04.TrainingLoop/Trainer.cs::TrainSupervisedNextTokenStep`), the trainer of preference training (`11.DPO/DpoTrainer.cs::StepVector`), the own generator of an answer (`09.Inference/TextGenerator.cs::GenerateDetailed`).
+The original methods of the product that really work here: the ordinary teacher of the next token (`04.TrainingLoop/Trainer.cs::TrainSupervisedNextTokenStep`), the trainer of preference training (`11.DPO/DpoTrainer.cs::StepVector`), the product's own answer generator (`09.Inference/TextGenerator.cs::GenerateDetailed`).
 
-The reference by which the reference probability is computed is in **both** arms a separate unchanged copy of the original saved start. The own state of arm B after the ordinary lessons does not become the reference: this is checked by the fingerprint of the reference before and after each arm (they matched) and by a comparison of this fingerprint with the fingerprint of the start (it matched).
+The reference by which the reference probability is computed is in **both** arms a separate unchanged copy of the original saved start. Arm B's own state after the ordinary lessons does not become the reference: this is checked by the fingerprint of the reference before and after each arm (they matched) and by a comparison of this fingerprint with the fingerprint of the start (it matched).
 
-The product code did not change. Only the files of the host of the experiment are changed: `Program.cs` (the logic of the two arms), `src/Bridge/P0201DpoAdmissionBridge.cs` (one entry point of a whole arm, `RunArmPreferenceUpdates`, is added to the bridge) and `Run-Experiment.ps1` (the log of the run is renamed to `run.log`, so as not to overwrite the previous evidence). The entry point of an arm is needed because the previous one-step one would create a new trainer with a fresh optimizer at each call, that is, four independent first steps instead of one training trajectory of four. Not one check of the product is switched off or weakened in the bridge.
+The product code did not change. Only the files of the host of the experiment are changed: `Program.cs` (the logic of the two arms), `src/Bridge/P0201DpoAdmissionBridge.cs` (one entry point of a whole arm, `RunArmPreferenceUpdates`, is added to the bridge) and `Run-Experiment.ps1` (the log of the run is renamed to `run.log`, so as not to overwrite the previous evidence). The entry point of an arm is needed because the previous one-step entry point would create a new trainer with a fresh optimizer at each call, that is, four independent first steps instead of one training trajectory of four. Not one check of the product is switched off or weakened in the bridge.
 
 ## What it was checked on
 
 The starting point is the saved set `h64-rms-row/v1`. All its five inputs are compared by the fingerprints and matched: the weights `8721dd57…`, the state of the optimizer `539d11e9…`, the state of the generator of random numbers `f1a52f59…`, the declaration of the vocabulary `65fbb593…`, the bytes of the training rows `5fb81eab…`. Restored separately are: the weights, the moments and the step counter of the optimizer (400), the state of the generator (step 400). The fingerprint of the restored numbers `afc5e585a04d9473…` is identical in policy A, in policy B and in both references.
 
-The model: vocabulary 256, window 64, hidden layer 64, 1 block, 4 query heads, 2 key-value heads, a fully connected layer of 176; q/v adapters of rank 4, scale 8, without dropout. There are only 16 arrays of numbers, 4 changeable, 12 frozen.
+The model: vocabulary 256, window 64, hidden layer 64, 1 block, 4 query heads, 2 key-value heads, a fully connected layer of 176; q/v adapters of rank 4, scale 8, without dropout. There are 16 arrays of numbers in total, 4 changeable, 12 frozen.
 
 The training rows (T1: "C# result sign: 9-4 =" → "+", the rejected one is "-"; T2: "C# result sign: 4-9 =" → "-", the rejected one is "+") are taken from the bytes of the set. The held-out examination rows from the passport: E1 "C# result sign: 8-3 =" → "+", E2 "C# result sign: 3-8 =" → "-".
 
-The reading panel of four rows is taken four times: at the start for A, at the start for B, at the end of A, at the end of B. The generation: one new token, temperature 0, selection by the number of candidates 0, selection by the share 1, no final marker is set. Next to each answer the logarithmic probabilities of "+" and "-" on the same prompt are recorded; the right answer was not passed into the generation.
+The reading panel of four rows is taken four times: at the start for A, at the start for B, at the end of A, at the end of B. The generation: one new token, temperature 0, selection by the number of candidates 0, selection by the share 1, no end marker is set. Next to each answer the logarithmic probabilities of "+" and "-" on the same prompt are recorded; the right answer was not passed into the generation.
 
 **The budget, planned and actual.**
 
@@ -55,8 +55,8 @@ No superfluous operations beyond the budget were performed: neither a warm-up, n
 | Indicator, unit and scope | A before | A after | B before | B after | Change and meaning |
 |---|---:|---:|---:|---:|---|
 | Right answers of the panel, rows of 4 | 2 | 2 | 2 | 2 | did not change in either arm |
-| Right training rows (retention), of 2 | 1 | 1 | 1 | 1 | T1 is retained, T2 was wrong and so it remained |
-| Right held-out rows, of 2 | 1 | 1 | 1 | 1 | E2 is right, E1 was wrong and so it remained |
+| Right training rows (retention), of 2 | 1 | 1 | 1 | 1 | T1 is retained; T2 was wrong and stayed wrong |
+| Right held-out rows, of 2 | 1 | 1 | 1 | 1 | E2 is right; E1 was wrong and stayed wrong |
 | Loss of the preference training, first step | not applicable | 0.750909 | not applicable | 0.749408 | in B the first step is already lower by 0.001501 |
 | Loss of the preference training, last step | not applicable | 0.750230 | not applicable | 0.748719 | in B it is lower by 0.001511 |
 | Reward margin, first step | not applicable | 0.000000 | not applicable | 0.002773 | in A it is exactly zero: the policy and the reference match bit for bit |
@@ -85,9 +85,9 @@ The actual answers of the panel and the right answers:
 The time, the processor, the memory:
 
 - the total time of the run is 7303.41 ms; the processor time 3828.13 ms; the peak of the working set of the process 66 322 432 bytes;
-- the preference steps of arm A took 2765.59 ms, the preference steps of arm B 1386.59 ms. These two numbers are **not directly comparable**: arm A went first and absorbed the first warming up of the code. There was no separate control of the order of starting, therefore the cause of the difference is not established, and the "warming up" here is an assumption and not a proved conclusion;
-- the time of the four ordinary lessons of arm B is **not measured**: a separate stopwatch of this stage was not switched on in the run, the field was written as a zero and corrected to "not measured". By the marks of the log the stage fitted into one second. The experiment did not repeat the already paid 12 updates for the sake of one number;
-- the layers of the model: only 1 block, 16 arrays of numbers, 4 changeable, 12 frozen;
+- the preference steps of arm A took 2765.59 ms, the preference steps of arm B 1386.59 ms. These two numbers are **not directly comparable**: arm A went first and absorbed the first warm-up of the code. There was no separate control of the order of starting, therefore the cause of the difference is not established, and the "warm-up" here is an assumption and not a proved conclusion;
+- the time of the four ordinary lessons of arm B is **not measured**: a separate stopwatch of this stage was not switched on in the run, the field was written as a zero and corrected to "not measured". According to the marks in the log, the stage fitted into one second. The experiment did not repeat the already paid 12 updates for the sake of one number;
+- the layers of the model: 1 block in all, 16 arrays of numbers, 4 changeable, 12 frozen;
 - the levels Unit/Flow are not applicable: the experiment calls the trainers directly, the levels of logical units and flows are not involved.
 
 **There really was a training, here is what confirms it.**
@@ -96,7 +96,7 @@ The time, the processor, the memory:
 - The fingerprint of the numbers of arm B changed from `afc5e585a04d9473…` (the start) to `60f543d08c8a42af…` after the ordinary lessons; the program separately checks that the training did not leave the numbers as they were, and this check passed.
 - The step counter of the preference trainer grew from 0 to 4 in each arm; the program separately checks that the increase equals exactly the assigned number of steps.
 - A permission for a change is issued, a real trainer is created, there are 4 named parameters permitted for a change, in both arms, through the lawful chain of admission of the product.
-- The checkpoints of each step are written by the product: `results/attempt-0001/dpo-arm-A/` and `dpo-arm-B/`, four sets of files (the weights, the state of the optimizer, the state of the generator, the indicators) per arm.
+- The checkpoints of each step are written by the product: `results/attempt-0001/dpo-arm-A/` and `dpo-arm-B/`, four sets of files (the weights, the state of the optimizer, the state of the generator, the metrics) per arm.
 - The reference was not touched: its fingerprint before and after each arm matched and equals the fingerprint of the original start.
 
 ## The gains and the deteriorations
@@ -105,7 +105,7 @@ The time, the processor, the memory:
 
 **The second gain, a smaller one.** On the training row T2 and the held-out row E2 arm B raised the logarithmic probability of the right sign (−2.428025 → −2.408154 and −2.547559 → −2.536684), and arm A lowered both (−2.428025 → −2.433178 and −2.547559 → −2.557906). The direction of the shift of the arms is different.
 
-**The deteriorations and what did not happen.** The share of right answers did not grow in either arm: it was 2 of 4, and so it remained: T2 and E1 remained wrong in both. The four lessons cost arm B four superfluous updates of the optimizer and four superfluous training sequences, that is, they doubled the number of updates. The shifts of the logarithmic probabilities lie in the third or fourth digit and did not once turn over the choice of the sign.
+**The deteriorations and what did not happen.** The share of right answers did not grow in either arm: it was 2 of 4 and stayed the same: T2 and E1 remained wrong in both. The four lessons cost arm B four extra updates of the optimizer and four extra training sequences, that is, they doubled the number of updates. The shifts of the logarithmic probabilities lie in the third or fourth decimal place and never flipped the choice of the sign.
 
 ## The limit of the conclusion and the candidate of a change
 
@@ -114,28 +114,28 @@ The time, the processor, the memory:
 **What the measurement did not prove.**
 
 - It does not prove a growth of the correctness of the answers: 2 of 4 before and 2 of 4 after in both arms. This is not a confirmation of a training on the axis of the accuracy, and 2 → 2 must not be passed off as a success of this axis.
-- It does not prove a general law of the sign of a difference: the model knew T1 already from the saved start, T2 and E1 are not taken by either arm.
+- It does not prove a general law of the sign of a difference: the model knew T1 already from the saved start, neither arm got T2 and E1 right.
 - It does not prove that the gain will remain with a larger number of lessons or steps: the experiment did not raise the dose and has no right to raise it.
 - It does not prove an equality of the costs: the full computational price of the arms is different by construction.
-- It does not establish the cause of the difference of the time of the arms: there was no control of the order of starting, therefore neither "warming up" nor "noise" is proved here.
+- It does not establish the cause of the difference of the time of the arms: there was no control of the order of starting, therefore neither "warm-up" nor "noise" is proved here.
 - It does not measure the state of arm B between the ordinary lessons and the preference steps: the budget of the passport does not provide for an intermediate taking of the panel, therefore "the contribution of the lessons" and "the contribution of the preference steps" cannot be separated by the answers.
 - An independent REPETITION of the experiment by another executor was not performed: nobody ran the same two arms anew with the same inputs, therefore the reproducibility of the numbers by an independent run is not proved here. An independent check of the TEXT and the CODE of this report by another executor was performed (27 October 2026): this is another kind of check, and it does not confirm the numbers of the experiment.
 
-**The exact candidate of the change for a decision of Luba.** The original method is `11.DPO/DpoTrainer.cs::StepVector`. The proposed change is not in the product algorithm but in the recipe of the preparation: before the preference training give a small ordinary warming up on the same pairs, so that by the beginning of the preference steps the policy already differs from the reference and the first step does not start from a zero margin. This is transferred into the product code by a separate decision of Luba; the experiment by itself does not permit such a transfer and does not change the main code.
+**The exact candidate change for Luba's decision.** The original method is `11.DPO/DpoTrainer.cs::StepVector`. The proposed change is not in the product algorithm but in the recipe of the preparation: before the preference training give a small ordinary warm-up on the same pairs, so that by the beginning of the preference steps the policy already differs from the reference and the first step does not start from a zero margin. This is transferred into the product code by a separate decision of Luba; the experiment by itself does not permit such a transfer and does not change the main code.
 
-The report is made more precise in the part about the time of the ordinary lessons of arm B, the data and the experiment did not change.
+The report is clarified in the part about the time of the ordinary lessons of arm B; the data and the experiment did not change.
 
 ## A clarification: three different quantities that were earlier called by one word "accuracy"
 
 Added on 27 October 2026. The original readings and the saved files are not rewritten:
 this is an analysis of already recorded numbers, without a single access to the model and without a single
-update of the weights. A change of the label of an indicator is not an improvement of the training.
+update of the weights. A change of the label of a metric is not an improvement of the training.
 
 The previous report showed one number and called it the share of the right order of the sides.
 In fact three different quantities were mixed in the readings.
 
-1. **The share of improvement relative to the reference.** It answers the question: did the trained
-   model become closer to the preferred answer than the unchanged reference. Exactly this quantity
+1. **The share of improvement relative to the reference.** It answers the question: did the model
+   being trained become closer to the preferred answer than the unchanged reference. Exactly this quantity
    was stored by the field with the historical name `Accuracy`. This is not the correctness of an answer.
    It can be computed on two different bases, and the numbers come out different, therefore
    on 27 October 2026 each basis got its own name. The canonical name
@@ -148,7 +148,7 @@ In fact three different quantities were mixed in the readings.
    of this experiment both counts match, because inside each step both pairs behaved
    identically by the sign of the margin; in the general case the match is not guaranteed:
    if one pair of two had turned out positive in a step, the receipt would give 0.5,
-   and the sign "the step is positive" would give 1. The count by the training pairs
+   and the flag "the step is positive" would give 1. The count by the training pairs
    of the final panel got a separate name,
    "the panel neighbour" (`panel_pair_reference_relative_improvement_rate`).
 2. **The share of choosing the right side of a pair.** It answers the question: does the model
@@ -158,7 +158,7 @@ In fact three different quantities were mixed in the readings.
 
 | Quantity | Arm A | Arm B | What this means |
 |---|---:|---:|---|
-| Share of improvement relative to the reference, by the receipts of the steps of the trainer: the canonical one, the name in the machine report is `reference_relative_improvement_rate` | 0.750 (3 of 4) | 1.000 (4 of 4) | in A the first step gave an exactly zero margin: the policy and the reference still matched bit for bit there. 0.750 is the average over the four receipts of arm A (`0; 1; 1; 1`) and not the value of one receipt: the first receipt carries 0. A receipt inside one step counts the share of the pairs with a positive margin, here it matched the sign "the step is positive", because both pairs of a step behaved identically |
+| Share of improvement relative to the reference, by the receipts of the steps of the trainer: the canonical one, the name in the machine report is `reference_relative_improvement_rate` | 0.750 (3 of 4) | 1.000 (4 of 4) | in A the first step gave an exactly zero margin: the policy and the reference still matched bit for bit there. 0.750 is the average over the four receipts of arm A (`0; 1; 1; 1`) and not the value of one receipt: the first receipt carries 0. A receipt inside one step counts the share of the pairs with a positive margin, here it matched the flag "the step is positive", because both pairs of a step behaved identically |
 | Its panel neighbour: the same share in meaning, but by the training pairs of the final panel, the name in the machine report is `panel_pair_reference_relative_improvement_rate` | 1.000 (2 of 2) | 1.000 (2 of 2) | relative to the reference both pairs shifted in the needed direction in both arms; in arm A this is 1.000 against the canonical 0.750: that is exactly why their names are different |
 | Share of choosing the right side of a pair | 0.500 (1 of 2) | 0.500 (1 of 2) | only T1 is right; on T2 the wrong sign remains more probable than the right one |
 | Right answers, training rows | 1 of 2 (T1 is right) | 1 of 2 (T1 is right) | did not change in either arm |
@@ -201,11 +201,11 @@ already recorded observations (`before.json`, `after.json`, `arms.json`, the rec
 `dpo-arm-A/dpo_step_00000*.json`) and not from nonexistent blocks.
 
 The same file is compiled into the checks `Tests/PreferenceSeparationReportTests.cs`,
-therefore the checks call the acting calculation and do not repeat the formula. The field `Accuracy` in
+therefore the checks call the current calculation and do not repeat the formula. The field `Accuracy` in
 the receipt of the trainer is kept for the sake of compatibility with already recorded readings and got an exact
 description plus an explicitly named output `ReferenceRelativeImprovementRate` with the same value.
 
-**A correction by the results of the independent check of the text and the code, 27 October 2026.** This was
+**A correction based on the results of the independent check of the text and the code, 27 October 2026.** This was
 a check of what is written, the text of the report and the code of the separation; the checker did not make
 a repeated run of the experiment itself. The checker found two
 defects in the first version of this edit, and both are corrected before the publication.
@@ -221,8 +221,8 @@ of the pairs with a positive margin; here both counts gave one number only becau
 each step both pairs behaved identically by the sign of the margin. The count by the training
 pairs of the final panel got its own name,
 `panel_pair_reference_relative_improvement_rate`, 1.000 in arm A. Together with the share
-its row-by-row sign is renamed too: `reference_relative_improvement` became
-`panel_pair_reference_relative_improvement`, otherwise the average of the sign (1.000) would still not
+its row-by-row flag is renamed too: `reference_relative_improvement` became
+`panel_pair_reference_relative_improvement`, otherwise the average of the flag (1.000) would still not
 match the share under a similar name (0.750). The rejected way is "to correct the plan
 to fit the code": the plan and the product receipt do not contradict each other on the numbers of this experiment,
 only the report of the experiment diverged, and to change two sides that do not contradict each other for the sake of one would be
@@ -231,12 +231,12 @@ the definitions of the plan and of the receipt are different: the share of the s
 
 The second: the third quantity, the actual correctness of an answer, was not protected by any
 check. On all sixteen recorded observations (two arms × four rows
-of the panel × the takings "before" and "after") the sign of choosing the side accidentally matches the correctness
+of the panel × the "before" and "after" readings) the sign of choosing the side accidentally matches the correctness
 of the answer, therefore an implementation that, instead of comparing the output string with the right one, computed
 the sign of the difference of the sides would pass the previous checks unnoticed. A check is added
-on a deliberately built panel where the signs diverge in both directions: the row `D1`
+on a deliberately built panel where the two flags diverge in both directions: the row `D1`
 is answered right with a lost side, the row `D2` is answered wrong with a won one.
-The same acting builder computes it; there are no accesses to the model and no updates of the weights in
+The same current builder computes it; there are no accesses to the model and no updates of the weights in
 it.
 
 This correction changes only the labels of the quantities and the composition of the checks. The recorded readings

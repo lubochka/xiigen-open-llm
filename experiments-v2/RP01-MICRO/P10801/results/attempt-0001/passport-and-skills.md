@@ -8,15 +8,15 @@ there was no former attempt with a result, there was nothing to overwrite.
 
 ## Four lines before the first lesson
 
-**expected_positive_example.** The input `implement change before reviewing code` (an exam one,
-it does not enter the training), the identifiers of the predicates `implement,review` in a write-protected wrapper.
+**expected_positive_example.** The input `implement change before reviewing code` (an exam input,
+not part of the training), the identifiers of the predicates `implement,review` in a write-protected wrapper.
 The expected answer is the route "build first" (`build-first`) and the steps `implement,review`, and
 the identifiers must reach the second half of the query vector. A positive training signal is
 the transition "there is no answer" → "the right route and the right order of the steps" exactly from the trained memory.
 
 **false_PASS_that_I_must_exclude.** The first: to accept "the route is right, the steps are reversed" as a
 success. The order of the steps is the very subject of the lesson. The second: a constant label; if the reader always
-answered "review first", it would get not more than 2 of 4 on the exam and 4 of 8 on the control ones; these
+answered "review first", it would get not more than 2 of 4 on the exam and 4 of 8 on the control rows; these
 thresholds are written next to every number of accuracy. The third, the main one for this card: to declare
 "the carrier is supported" because the check by type (`is`) returned true for a cast to an interface.
 A cast of `string[]` to `IReadOnlyList<string>` does NOT create a new runtime type, therefore what
@@ -27,14 +27,14 @@ to count a general runtime exception as a named refusal.
 of the experiment) → `KnnLogicalUnit<string, OrchestrationAnswer>.ExecuteAsync` → `LogicalUnitResult.Output`
 (the route and the steps) and `LogicalUnitResult.PredicateIds` (the identifiers in the answer). The honest limit: in
 the product code `KnnLogicalUnit<,>` has NO callers, therefore the "product path" here is the
-product method of reading of the unit itself (`ExecuteAsync`, line 366 of the source file) and not a
+product reading method of the unit itself (`ExecuteAsync`, line 366 of the source file) and not a
 product flow that calls it. The registry and the panel are the harness of the experiment.
 
 **recovery_after_issued_training.** There is one training per attempt. Right after it the state
 is saved into `results/attempt-0001/state`: the neighbour index (`S0.index.json`), the word-piece
 vocabulary (`S0.tokenizer.json` plus the signature `ComputeStateSha256`), the map of the records (`S0.examples.json`) and the
 settings (`S0.config.json`). If the report or a late stage fails, the recovery reads exactly this
-saved state, and the additional trainings equal zero. The unit has no native loading point,
+saved state, and the number of additional trainings is zero. The unit has no native loading point,
 therefore the identity of the state in the arms is `SAME_LIVE_OBJECT_READ`: both arms read one live object.
 
 ## Two physical attempts of the run
@@ -44,7 +44,7 @@ of the arms. The cause is a defect of the host of the experiment itself and not 
 of the product path built the vector from an empty field of the value of the carrier instead of the actual value
 of this input. All readings of the first attempt are kept whole in `raw/aborted-run-1` together with the cause
 in `why.json`; its expense (one training, eight presentations of lessons, four cold observations,
-eight training control ones, twelve observations of arm A) enters the accounting. The dose per attempt was not
+eight training control readings, twelve observations of arm A) is included in the accounting. The dose per attempt was not
 changed. Over both attempts: trainings 2, presentations of lessons 16.
 
 ## Five questions before the execution
@@ -52,7 +52,7 @@ changed. Over both attempts: trainings 2, presentations of lessons 16.
 | Question | Concrete evidence of this experiment |
 |---|---|
 | What is trained and who reads it? | The topic is the orchestration of work with code, the task is to choose the route and the order of the steps. The recipient of the lesson is `KnnLogicalUnit<string, OrchestrationAnswer>`; the mechanism is the word-piece vocabulary plus the neighbour index; the owner of the state is the trained unit itself; the ordinary consumer is its own `ExecuteAsync` through the registry |
-| What exactly differs? | Exactly one factor: the intake of the predicate identifiers. The common S0 is one, there is one training, the panels are frozen, both branches are really reached |
+| What exactly differs? | Exactly one factor: the intake of the predicate identifiers. There is one common S0, there is one training, the panels are frozen, both branches are really reached |
 | What will the checker notice? | The fields of the real result: the route, the steps, the identifiers in the answer, the confidence, the answering record, the sum and the occupied places of the second half of the vector, the signature of the vector. A reachable corruption: reverse the steps of the answer and the order of the delivered identifiers. A refusal with a concrete cause: `PREDICATE_IDS_NULL_ELEMENT` |
 | What is paid for? | A panel of 36 requests, two unfit inputs with four accesses to the readers, in total 40 actual accesses with 38 assigned; two physical attempts of the run, two trainings, 16 presentations of lessons; the nested axes (the searches inside the product reading, the searches of the seam, the constructions of the vector without a search) are counted separately |
 | What will happen after an error? | The stage and the saved state are named: after the training the state lies in `state/`, a repair of the report is permitted without a new training. The first attempt failed before the comparison of the arms: its bytes are kept and not rewritten |

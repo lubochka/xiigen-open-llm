@@ -63,7 +63,7 @@ The copies of the logic: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\WK0
 
 Information about the start: one start of the block of commands assigned by the card, without waitings and without background tasks; there were no repetitions. The service file with the commands lies outside the project, in the temporary directory of the session: a direct build command in the shell is forbidden by the policy. Inside the project the working directories of the build `bin` and `obj` of the experiment remained; they are untracked; if you say to remove them, I will.
 
-I did not touch the card, other experiments and the product code. I did not start tests and checksums: by your rule they are not needed for these experiments.
+I did not touch the card, other experiments and the product code. I did not run tests and checksums: under your rule they are not needed for these experiments.
 
 ## What the experiment did not prove
 

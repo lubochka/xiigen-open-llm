@@ -1,7 +1,7 @@
 # P103-PRIMARY-01: the language detector chooses the recipient of a lesson BEFORE the normalization kills the features
 
 Domain: the choice of the style of processing code (C#, TypeScript, Python).
-Executor: Opus 5 (`claude-opus-5`), the reasoning effort is the maximum by the work order.
+Executor: Opus 5 (`claude-opus-5`), the reasoning effort is the maximum under the work order.
 Independent checker: not launched. The personal check by the architect from the raw
 data was performed and is recorded in a separate section at the end of this report.
 execution_status: COMPLETED.
@@ -20,7 +20,7 @@ there are no unknown counters, there are no arms left undone.
 
 ## What was changed
 
-The single factor: the place of the input of the language detector. Arm A gives the detector a text
+The single factor: the entry point of the language detector. Arm A gives the detector a text
 already lowercased: `Detect(raw.ToLowerInvariant())`. Arm B gives
 the original text: `Detect(raw)`. After that in both arms the trainable block receives
 ONE AND THE SAME text in lower case.
@@ -34,9 +34,9 @@ Where the lesson writes the skill: `21.AgentInfrastructure/Logical/KnnLogicalUni
 Who reads it: `ExecuteAsync` lines 351–420, it returns `bestExample.Output`.
 
 A is the original implementation of the product taken BY REFERENCE to the product project, the bytes were not
-copied. B is the same, only the place of the input of the detector is changed.
+copied. B is the same, only the entry point of the detector is changed.
 The correction is an explicitly named narrow copy of the changed method inside the host of the experiment:
-68 lines, 2 differences from the product, of them exactly 1 by behaviour
+68 lines, 2 differences from the product, of which exactly 1 affects behaviour
 (`StringComparison.Ordinal` → `StringComparison.OrdinalIgnoreCase`), the second one is
 a renaming of the constructor that the language makes mandatory.
 
@@ -51,7 +51,7 @@ for which the reference is to abstain and not to guess.
 The initial state: a trained instance does not exist; `Train` on an empty
 set refused with the code `TRAINING_EXAMPLES_REQUIRED`.
 
-The budget by the card is fulfilled exactly: presentations 12 of 12, lessons offered
+The card's budget was met exactly: presentations 12 of 12, lessons offered
 6 of 6, admitted 3, training calls 3. Beyond the budget of the card: the correction,
 the checks of the checkpoint and of the continuation of training, nine arms of a deliberate corruption;
 this is not included in the main result A against B.
@@ -72,7 +72,7 @@ this is not included in the main result A against B.
 | Confidence on the reread inputs | — | — | — | 1.0000 (all three) | the query vector matched the stored one byte for byte |
 
 Arm A after the correction: the accuracy on the named ones 1.0000, on all four 1.0000,
-recipients 3, `hello` still abstains. The gain over A = +1.0000.
+recipients 3, `hello` still abstains. The gain for A = +1.0000.
 
 The actual answers and the references:
 
@@ -88,15 +88,15 @@ B gives `csharp`, `typescript`, `python`; A after the correction gives the same 
 
 The single factor is proven by a fingerprint: the digest of the text that went into the trainable block
 matches in all three arms: `0ab6d7c0d18b…`. Under the corruption, if B is given
-the original text instead of the lower case, the digest becomes `f906affd2540…`.
+the original text instead of the lowercased one, the digest becomes `f906affd2540…`.
 
 The cost of the training transition: A = the training was not executed (there are no recipients);
-B = 80.979 ms and 378,880 bytes on three recipients; A after the correction = 1.219 ms
-and 193,032 bytes. Inside B the first recipient cost 80.011 ms, the two following ones
+B = 80.979 ms and 378 880 bytes on three recipients; A after the correction = 1.219 ms
+and 193 032 bytes. Inside B the first recipient cost 80.011 ms, the two following ones
 0.667 ms and 0.301 ms. No separate control for the warm-up of the runtime was
 carried out, therefore the cause of this difference is NOT established.
-The run in total 1273.33 ms, allocated by the process 4,133,104 bytes,
-the peak of the working set 43,167,744 bytes.
+The run in total 1273.33 ms, allocated by the process 4 133 104 bytes,
+the peak of the working set 43 167 744 bytes.
 There are no layers of a neural model: the student is discrete, what is trained is the word-piece vocabulary
 and the neighbour index. The level of the hierarchy is `ILogicalUnit`, the executed depth is 1.
 
@@ -112,7 +112,7 @@ false acceptances 0, answers outside the named ones 0.
 An expectation does not count as a result: the cold arm and arm A are real zeros
 (the trainable block was not called) and not an absence of a measurement.
 
-## The limit of the conclusion and the candidates of a change
+## The limit of the conclusion and candidates for a change
 
 What the measurement proves. The byte-by-byte comparison of the markers in `StackDetector`
 makes the detection of the language dependent on the order: after the lowercasing
@@ -128,7 +128,7 @@ checked. Without a separate control we do not declare the difference in time bet
 and the following recipients a cause.
 
 The class of the result: AN HONEST LIMITED DIAGNOSTIC, not a trained capability.
-What is missing for the second one, by numbers:
+What is missing for the second one, in numbers:
 a checkpoint of the student: public members of an export or a load of the state 0;
 numbers on a held-out sample: not measured, there is no set;
 a continuation of training from a loaded point: absent; after "training further" by one
@@ -140,9 +140,9 @@ survived the disk with a match of the fingerprint (`97efb021886008ac…`), the n
 survived the disk with a match of the answer and of the score.
 
 A separate measured detail about the word-piece vocabulary: 320 were requested,
-281 obtained, 25 merges, the request is not reached, the shortfall is 39, the reason of the exit is that
+281 obtained, 25 merges, the request is not reached, the shortfall is 39, the exit reason is that
 the neighbouring pairs are exhausted. This does not influence the conclusion of the experiment, but the number 320 in the card
-is not fulfilled, and this is recorded here and not passed over in silence.
+is not met, and this is recorded here and not passed over in silence.
 
 The first candidate for a change, exact and narrow:
 `29.SemanticCompiler/Routing/StackDetector.cs`, line 86. Now
@@ -166,7 +166,7 @@ The main code is not changed automatically.
 
 ## The personal check by the architect from the raw data
 
-I checked it myself, by the files of the readings and not by the report of the executor. What agreed:
+I checked it myself, against the reading files and not against the executor's report. What agreed:
 
 - the accuracies and the thresholds: cold 0.0000 / 0.2500, A 0.0000 / 0.2500,
   B 1.0000 / 1.0000, A after the correction 1.0000 / 1.0000; the threshold of degeneration
@@ -184,7 +184,7 @@ I checked it myself, by the files of the readings and not by the report of the e
 - the trap for the writer that cuts off: the snapshots of the canonical sources before and after
   the run matched byte for byte, the list of the diverged fingerprints is empty. The product
   files were not touched by the run;
-- the narrow copy of the correction: 68 lines, 2 differences, by behaviour exactly 1
+- the narrow copy of the correction: 68 lines, 2 differences, exactly 1 of them affects behaviour
   (line 86), under the corruption "a copy without changes" the condition breaks.
 
 What I corrected in the report. The executor wrote "all 10 acceptance conditions broke
@@ -197,8 +197,8 @@ the architect runs personally. Therefore the verified number is nine of the ten 
 with an acceptance record and not ten.
 
 What this check does not prove: there was no independent checker, the native
-acceptance of the platform was not executed, and the checks of the experiment for a refutation themselves I
-did not recheck independently; the work order for an independent checker with the conditions
+acceptance of the platform was not executed, and I did not independently recheck the experiment's own
+refutation checks; the work order for an independent checker with the conditions
 of a refutation is written down by the executor in its packet.
 
 ## The correction by the architect of November 2, 2026: the claim of a negative continuation of training is withdrawn as an overstatement
@@ -207,12 +207,12 @@ The original text above is kept as the initial record and is not rewritten. This
 correction limits one of its causal conclusions.
 
 **What was claimed.** The sections above say: "a continuation of training from a
-loaded point: absent; after 'training further' by one lesson there was
-1 in the memory instead of 4, there is no accumulation", and the same in the summary: "the continuation of training: lessons
-after three: 3, after training further by one: 1, there is no accumulation". This is presented as
+loaded point: absent; after 'continued training' on one lesson the memory held
+1 instead of 4, there is no accumulation", and the same in the summary: "the continuation of training: lessons
+after three: 3, after continued training on one: 1, there is no accumulation". This is presented as
 a measured negative result, that is, as a measurement of forgetting.
 
-**Why this is not proven.** Checked by the code of the host of the experiment,
+**Why this is not proven.** Checked against the code of the host of the experiment,
 `experiments-v2/RP01-MICRO/P10301/Program.cs`: on line 836 one
 object is created by training on three lessons, on line 852 another object by training on
 one lesson, and on line 913 the sizes of their memories are compared. `Train` is
@@ -223,8 +223,8 @@ object before and after. Forgetting, a loss of memory on a continuation and a re
 of the state are not established by this observation.
 
 **What of this stays proven, and it is stronger than what is withdrawn.** The trainable block
-has no input for a continuation of training at all: the public members of an export and a load
-of the state are zero, and the only input of the training is a static factory to which an
+has no entry point for a continuation of training at all: the public members for exporting and loading
+the state number zero, and the only training entry point is a static factory to which an
 already trained instance cannot be passed. Therefore a continuation of training
 is impossible by construction and not "measured as unsuccessful". The first statement
 rests on the form of the public surface and is checkable; the second one would require a

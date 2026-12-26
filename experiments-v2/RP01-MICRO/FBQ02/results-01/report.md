@@ -40,11 +40,11 @@ The same holds for the processor time, which does not depend on waiting for the 
 Experiment 60 said "minus 23.9 % of the time". With the reverse order the gain is **minus 15.6 %**.
 
 The difference can be explained: in experiment 60 the correction went second and got a warmed-up cache in addition to
-its own gain. This is visible by the numbers themselves too: the arm with the correction spent 7 750 ms
+its own gain. This is also visible from the numbers themselves: the arm with the correction spent 7 750 ms
 per update when it went second and 8 900 ms when it went first, that is, 14.8 % more.
-The arm without the correction almost did not change at that: 10 188 and 10 548 ms.
+The arm without the correction meanwhile hardly changed: 10 188 and 10 548 ms.
 
-**The honest wording of the gain: from 16 % to 24 %, and in future one has to rest on the lower
+**The honest wording of the gain: from 16 % to 24 %, and in future one has to rely on the lower
 boundary, 16 %.** It is measured under conditions unfavourable for the correction.
 
 ## The third result: the gain in memory is withdrawn
@@ -73,8 +73,8 @@ both panels. Without this the difference in the price would mean nothing.
 
 ## The limits
 
-1. **Two orders are two points and not statistics.** The experiment answers the question "is the
-   gain not created by the order", and answers "no". It does not establish the exact value, that is why
+1. **Two orders are two points and not statistics.** The experiment answers the question "was the
+   gain created by the order", and answers "no". It does not establish the exact value, that is why
    a range is named.
 2. **The machine is not isolated**: an outside load influences the time and is not controlled.
 3. **What is measured is the price of one check inside a training step** and not of the whole training.
@@ -85,16 +85,16 @@ both panels. Without this the difference in the price would mean nothing.
 Expense: 8 diagnostic forward passes per arm, 10 preference updates per arm,
 generations and calls of an external teacher: zero.
 
-> A note of 23.10.2026 (the executor), after the publication: when sending to the store nothing was
-> uploaded anew, not one snapshot of the model. The cause is checked by a direct comparison of the fingerprints:
+> Note of 23.10.2026 (executor), after the publication: when pushing to the repository, no
+> snapshot of the model was uploaded anew, not a single one. The cause is checked by a direct comparison of the fingerprints:
 > the snapshots of this experiment **match byte for byte** the first ten snapshots of experiment 60; steps
 > 1, 5 and 10 of arm A are checked, all three matched. This is not an accident but a consequence of the same
 > trained start, the same lessons and the same order of the training, and at the same time a free
 > additional proof: the training is reproduced between independent runs
-> byte for byte. The store addresses the content by its fingerprint, therefore the repeated bytes did not take up
+> byte for byte. The repository addresses the content by its fingerprint, therefore the repeated bytes did not take up
 > any space.
 
-> A note of 23.10.2026 (the executor), after experiment 62: **the value "minus 15.6 % of the time" and
+> Note of 23.10.2026 (executor), after experiment 62: **the value "minus 15.6 % of the time" and
 > the range "16–24 %" are lowered to "the direction is confirmed, the value is not established".**
 > Experiment 62 showed that three repetitions of the setting "comparison by byte ranges" give 7 750,
 > 8 900 and 9 222 ms per update, a spread of 19 % with identical work. The range named here

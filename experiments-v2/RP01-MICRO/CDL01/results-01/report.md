@@ -9,7 +9,7 @@ execution_status: `COMPLETED`.
 learning_validity: `VALID_FOR_NAMED_UNIT`: the "before" is trained: from zero right characters of the answer to
 22 of 23 over 60 lessons of acquisition.
 hypothesis_status: `REFUTED_FOR_NAMED_METRIC`: what was looked for is a cycle at which the repair does not bring
-the advantage into the plus. **There is no such cycle among the five.** Instead another behaviour was discovered.
+the advantage above zero. **There is no such cycle among the five.** Instead another behaviour was discovered.
 
 The raw files: [the summary](n63c-probe.json), [the curve of continuous corruption](A_all_stale_100/dose-curve.json),
 [the curve of five cycles](B_five_cycles/dose-curve.json), [the log of the work](progress.log),
@@ -22,7 +22,7 @@ matched experiment 68 exactly. The fourth confirmation in a row of the byte-for-
 
 ## A direct answer to the question of the card
 
-**The limit is not reached.** The repair brought the advantage into the plus in all five cycles:
+**The limit is not reached.** The repair brought the advantage above zero in all five cycles:
 
 | Cycle | Peak after the repair |
 |---|---:|
@@ -32,7 +32,7 @@ matched experiment 68 exactly. The fourth confirmation in a row of the byte-for-
 | 4 | +0,118581 |
 | 5 | **+0,063970** |
 
-Not once did the repair end in the minus. But the peak falls, and falls regularly.
+Not once did the repair end below zero. But the peak falls, and falls in a regular way.
 
 ## What really happens: the fluctuation fades
 
@@ -50,7 +50,7 @@ to the previous swing are 0.571, then 0.498, then 0.671.
 Both sides shrink at once. The spoiling no longer drops it so deep: the bottom rose from −0.572 to
 −0.139. And the repair no longer raises it so high: the peak went down from +0.463 to +0.064.
 
-**The model does not break finally: it goes deaf.** By the fifth cycle it almost stops
+**The model does not break for good: it goes deaf.** By the fifth cycle it almost stops
 reacting both to the outdated text and to the corrected one: the whole swing of the preference shrank from
 ±0.8 to ±0.13. This is not the failure of the repair that I was looking for, but a loss of sensitivity to both
 kinds of lesson.
@@ -63,12 +63,12 @@ kinds of lesson.
 | five cycles | **+0.063970** | **22 of 23** | **0.5636** |
 | (acquired) | +0.835611 | 22 of 23 | 0.5734 |
 
-The arm with the cycles finishes in the plus, with a completely restored answer and with a surprise
-at the level of the acquired state. The arm of continuous spoiling is deep in the minus.
+The arm with the cycles finishes above zero, with a completely restored answer and with a surprise
+at the level of the acquired state. The arm of continuous spoiling is deep below zero.
 
 ## What this means
 
-1. **There is no need to fear a failure of the repair**: in five cycles it did not let down even once.
+1. **There is no need to fear a failure of the repair**: in five cycles it never failed.
 2. **What has to be feared is something else: the fading.** The advantage shrinks by half per cycle, and by the fifth cycle
    the margin of safety is almost exhausted: +0.064 against the initial +0.836. Formally a plus, practically
    on the edge.
@@ -82,8 +82,8 @@ the right one.
 
 ## What the experiment does not say
 
-Five cycles are five points. Whether the fading will come to a shelf or the advantage will go to zero and further into
-the minus **is not measured**. I will not extrapolate the ratio of 0.55 to the tenth cycle: this would
+Five cycles are just five points. Whether the fading will reach a plateau or the advantage will fall to zero and further
+below it **is not measured**. I will not extrapolate the ratio of 0.55 to the tenth cycle: this would
 be an invention and not a measurement.
 
 ## The examination rows
@@ -94,13 +94,13 @@ be an invention and not a measurement.
 | continuous spoiling | 0 of 29 | 2 of 21 |
 | five cycles | 1 of 29 | 1 of 21 |
 
-One is acquired, one is lost; there is no transfer, I draw no conclusions by the examination.
+One is acquired, one is lost; there is no transfer, I draw no conclusions about the exam.
 
 ## The limits
 
 1. **One run per arm.** The fading is confirmed by five points and by the monotonicity of the swing from
    the third cycle.
-2. **Five cycles are five points.** Beyond the fifth the experiment is silent.
+2. **Five cycles are just five points.** Beyond the fifth the experiment is silent.
 3. **The blocks of ten lessons** are inherited for the sake of comparability with experiments 59, 67 and 68.
 4. **The retention of one pinned row is measured** and not the overall quality of the model.
 5. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only

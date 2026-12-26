@@ -1,4 +1,4 @@
-# P05Q01: a prepared repetition of P05 with a trained full answer
+# P05Q01: a prepared repetition of P05 with a trainable full answer
 
 This host performs R28-P05-B from plan 80. The training must not be started before a separate review and a run order. The exact recipe pinned in advance is in `pre-run-manifest.json`; the results will appear only in a new `results/attempt-0001`.
 
@@ -12,7 +12,7 @@ The copies from P0501: the admission bridge, the response reduction and the pref
 
 `src/P05Q01TextGenerator.cs` is copied from `09.Inference/TextGenerator.cs` at `e3b5ae9d72f9b320fa70d512cc1f342e248ec29f`. A narrow diff: namespace/class name; a raw token array after `generated.Add`; an observer before/after ForwardWithCache and the sampler. The algorithm, the order cache/prefill/decode, the RNG and the sampler are kept. The tokens are not restored from the decoded string. The observer counts the real calls, including the prefill.
 
-`src/Sampler.cs` is a copy of `09.Inference/Sampler.cs` at the same commit with the only change of the namespace. The seeded overload is internal; the copy keeps the original call with Random and the algorithm without a move to the public overload with Random.Shared. A compile repair remains inside the common build budget of 600s; the receipts are not overwritten.
+`src/Sampler.cs` is a copy of `09.Inference/Sampler.cs` at the same commit with the namespace as the only change. The seeded overload is internal; the copy keeps the original call with Random and the algorithm without a move to the public overload with Random.Shared. A compile repair remains inside the common build budget of 600s; the receipts are not overwritten.
 
 Each new successful build gets its own `source-snapshot`, `source-snapshot.json` and `build-binding.json`. There is no changeable pointer of success: the launcher chooses the last successful checkable receipt, compares the current sources with its exact copies and checks the identities of the two changed assemblies. The runtime process receipt names the particular build; the scripts that were executed are copied into the launch evidence. Build002 contains the LF preflight; its snapshot is made after the build, with no later edits of the compiled inputs and with a check of the time of their change. The later edit of the actual optimizer readback requires a new build after the review.
 

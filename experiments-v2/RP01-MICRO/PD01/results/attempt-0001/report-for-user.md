@@ -89,7 +89,7 @@ I did not commit. The branch is `codex/dpo-implementation`, the same as it was. 
 
 The state of the files: the host of the experiment, the results and the published common start lie on the disk as untracked; the summary list of changes is supplemented with one record and is not committed either.
 
-The cause: you did not order a commit and a publication for this card, and you forbade merges directly. If you say so, I will commit.
+The cause: you did not order a commit and a publication for this card, and you explicitly forbade merges. If you say so, I will commit.
 
 ## What is next
 

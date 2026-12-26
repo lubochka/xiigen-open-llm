@@ -1,8 +1,8 @@
 # ATTN-CAUSAL-SCORES-01: skipping the future cells of the attention does not change the training and shortens the time of a pass
 
 The topic is a programming language: the sign of the result of a short C# expression. The trained mechanism is
-a real native Transformer with low-rank adapters on `q_proj`/`v_proj`, training with a teacher
-by the next token and the optimizer AdamW. This is not DPO, not a search of nearest neighbours and not a classifier
+a real native Transformer with low-rank adapters on `q_proj`/`v_proj`, supervised training
+on the next token and the optimizer AdamW. This is not DPO, not a search of nearest neighbours and not a classifier
 by a string rule.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
@@ -10,7 +10,7 @@ The checker: an independent check was not performed.
 execution_status: `COMPLETED`.
 learning_validity: `VALID_FOR_NAMED_UNIT`: the unit is a native Transformer with adapters
 (the trainer `Trainer.TrainSupervisedNextTokenStep` → the changed state: four trainable arrays
-of the adapters → the consumer: reading the next token by a prompt). The qualification is proved by the passage
+of the adapters → the consumer: reading the next token from a prompt). The qualification is proved by the passage
 of the row T1 from "wrong" to "right" over 400 real updates.
 hypothesis_status: `SUPPORTED_FOR_NAMED_METRIC`: the indicator is the time of four real native
 updates. The limitation of the attribution is named below and is not hidden.
@@ -23,7 +23,7 @@ the full logits of all positions are `A/logits.bin` and `B/logits.bin`, the logs
 
 ## The conclusion
 
-The training really took place, and this is visible by the raw files. Before the lessons the model answered both training rows
+The training really took place, and this is visible from the raw files. Before the lessons the model answered both training rows
 with the sign `=`: it simply repeated the last character of the prompt; the right answer stood in
 the 229th and the 184th place. After 400 real updates the row `C# result sign: 9-4 =` began to give
 `+` as the first choice. This is the acquisition of one row and not a mastering of the rule of the sign: the model answers the second training
@@ -61,8 +61,8 @@ The states: A0 and B0 are before the four updates of the arm, A1 and B1 are afte
 |---|---|---|---|---|---|
 | T1 (training) | `+` | `+` right | `+` right | `+` right | `+` right |
 | T2 (training) | `-` | `+` wrong | `+` wrong | `+` wrong | `+` wrong |
-| E1 (examination) | `+` | `-` wrong | `-` wrong | `-` wrong | `-` wrong |
-| E2 (examination) | `-` | `-` right | `-` right | `-` right | `-` right |
+| E1 (exam) | `+` | `-` wrong | `-` wrong | `-` wrong | `-` wrong |
+| E2 (exam) | `-` | `-` right | `-` right | `-` right | `-` right |
 | **Right of 4** | | **2** | **2** | **2** | **2** |
 
 The NLL by rows (identical in both arms):
@@ -117,7 +117,7 @@ The expense of the producer is recorded separately and is never attributed to th
 
 `numerical_parity = OK`. The restoration of the common start is checked completely: 16 named keys,
 16 matching shapes, 16 matching sets of bits; the transfer of the state of the optimizer is accepted, the reverse
-output gave the same keys, shapes and moments at step 400.
+export gave the same keys, shapes and moments at step 400.
 
 ## The counters of the scalar products
 
@@ -129,7 +129,7 @@ output gave the same keys, shapes and moments at step 400.
 | Cells computed | A 7056 / B 3696 | 7056 | **3696** |
 | Cells skipped | 3360 | 0 | **3360** |
 
-Everything matched to the unit: 47.6 % of the cells of the scores are skipped. In itself this is a mechanical property
+Everything matched exactly: 47.6 % of the cells of the scores are skipped. In itself this is a mechanical property
 of a triangle and not a measured gain; only the measured time is considered a gain here.
 
 ## The actual budget of calls
@@ -167,11 +167,11 @@ the comparison 0.17 s; all the steps came out with the code 0.
 1. **The accuracy did not grow and could not have grown.** 2 of 4 in both arms and in both states.
    This is the same score that a constant answer gives on this panel, therefore by accuracy the result is
    indistinguishable from an answer without a model.
-2. **The examination is not learned.** The model answers both examination rows with `-`; one hit of
+2. **The exam is not learned.** The model answers both exam rows with `-`; one hit of
    two is a consequence of the fact that one of the rows really is negative, and not of a generalisation.
 3. **The acquisition is partial: 1 of 2.** The row T2 never became right: the model answers both
    training rows with `+`. For a check of the price this is enough, but it is not a rule of the sign.
-4. **One pair of runs.** The arms went as different processes (identifiers 21240 and 17292), therefore
+4. **One pair of runs.** The arms ran as different processes (identifiers 21240 and 17292), therefore
    the just-in-time compilation is paid for by each separately and B did not use the warm-up of A. But there are no repetitions,
    the spread between runs is not measured, and a statement about a reproducible average speed-up **is not
    made**. The card forbids repeating the run without permission.
@@ -195,7 +195,7 @@ the comparison 0.17 s; all the steps came out with the code 0.
 | Fingerprint of the training set | `5fb81eabe5099672470a6bde4403809282481f4a1ec213846c3e63177e2fd514` |
 | Common start | family `h64-causal-scores/v1`, status `COMPLETE`, step of the optimizer 400 |
 
-Two fingerprints are private identifiers of this card; they do not claim the authority of the product
+The two fingerprints are local identifiers of this card; they do not claim the authority of the product
 topology. The environment: the development kit `dotnet` 10.0.302, the working environment `net9.0`, execution on
 .NET 9.0.18. The build passed without warnings, the only permitted entry ended with the code 0.
 The preflight build of the node was made into a temporary directory outside the repository, there was no training in it,
@@ -205,4 +205,4 @@ the directory is deleted, its absence is checked by a reading.
 
 The experiment is valid and showed one useful measured improvement, therefore a candidate is created:
 [`fix-candidate.md`](fix-candidate.md). The product code was not changed by this experiment; the transfer is
-a separate decision of Luba. The card forbids changing the common list of possible edits, and it was not changed.
+a separate decision for Luba. The card forbids changing the common list of possible edits, and it was not changed.

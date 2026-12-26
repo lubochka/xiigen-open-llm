@@ -16,9 +16,9 @@ The sources: the passport is `docs/plans/replanning-possible-diffs/experimets/ca
 
 ## What was changed
 
-When a model chooses the next character not greedily but randomly, the list of candidates is cut by two rules before the choice. The first is "leave the K most probable ones". The second is "leave the most probable ones until their total probability reaches p". Today in the product these two rules stand through an "otherwise": if the first is set, the second is not applied at all.
+When a model chooses the next character not greedily but randomly, the list of candidates is cut by two rules before the choice. The first is "leave the K most probable ones". The second is "leave the most probable ones until their total probability reaches p". Today in the product these two rules are joined by an "otherwise": if the first is set, the second is not applied at all.
 
-The exact place: `C:/Projects/llm_mvp_core/09.Inference/Sampler.cs`, lines 30–36 inside `Sampler.Sample`. Now it is there:
+The exact place: `C:/Projects/llm_mvp_core/09.Inference/Sampler.cs`, lines 30–36 inside `Sampler.Sample`. It currently reads:
 
 ```csharp
         Tensor probs;
@@ -30,7 +30,7 @@ The exact place: `C:/Projects/llm_mvp_core/09.Inference/Sampler.cs`, lines 30–
             probs = TensorOps.Softmax(scaled, dim: -1);
 ```
 
-**Arm A** is this very product code called as it is. It did not change: the experiment accesses the real function through a bridge assembly `src/P0801SamplerBridge.cs`, because the overload with an explicit generator of random numbers is declared closed and is visible only to an assembly with the name `LlmFromScratch.Tests` (this is written in `09.Inference/TextGenerator.cs`, line 11).
+**Arm A** is this very product code called as it is. It did not change: the experiment accesses the real function through a bridge assembly `src/P0801SamplerBridge.cs`, because the overload with an explicit generator of random numbers is declared internal and is visible only to an assembly named `LlmFromScratch.Tests` (this is written in `09.Inference/TextGenerator.cs`, line 11).
 
 **Arm B** is a narrow experimental copy of exactly this function with a single edit: first the cut-off by K, then a renormalisation of the remaining probabilities, then the cut-off by p already on the remainder. The copy lies in `src/B/P0801SequentialTopKTopPSampler.cs`; the exact text of the difference is saved in `one-factor.diff` and assembled during the run from the real bytes of both files and not written by hand. The difference is three lines of the product against eleven lines of the copy, everything else in the block matches word for word.
 
@@ -40,7 +40,7 @@ An important honest reservation about the seam. The passport demands that the ge
 
 ## What it was checked on
 
-The start is the common saved trained set `experiments-v2/RP01-MICRO/_shared-learned-starts/h64-rms-row/v1`. Before the first access to the model all seven files of the set are compared with its own inventory, and the weights with the fingerprint from the passport: it matched. The topology: vocabulary 256, context 64, hidden layer 64, one layer, 4 attention heads, 2 heads of keys and values, a fully connected layer of 176; q/v adapters of rank 4, amplification 8, dropout 0. Restored are the weights, the moments of the optimizer with the step counter 400 and the state of the generator of random numbers.
+The start is the common saved trained set `experiments-v2/RP01-MICRO/_shared-learned-starts/h64-rms-row/v1`. Before the first access to the model all seven files of the set were reconciled with the set's own manifest, and the weights with the fingerprint from the passport: they matched. The topology: vocabulary 256, context 64, hidden layer 64, one layer, 4 attention heads, 2 heads of keys and values, a fully connected layer of 176; q/v adapters of rank 4, amplification 8, dropout 0. The weights, the moments of the optimizer with the step counter 400 and the state of the generator of random numbers are restored.
 
 The training rows (the bytes of the prompt and the answer together, without a line feed), compared with the donor bytes of the set: the first is `C# result sign: 9-4 =` → `+`; the second is `C# result sign: 4-9 =` → `-`. The examination rows: `C# result sign: 8-3 =` → `+` and `C# result sign: 3-8 =` → `-`. The training rows after the training are retention and not generalisation.
 
@@ -48,7 +48,7 @@ The independent reference is the literal sign of an ordinary integer difference 
 
 The training is done exactly once, before the division into arms: four real steps of ordinary training with a teacher in the order T1, T2, T1, T2 through the product entry `04.TrainingLoop/Trainer.cs::TrainSupervisedNextTokenStep`. The learning rate is a constant 0.001, the weight of a row 1, the limit of the length of the gradient 1, the weight decay 0, the AdamW optimizer 0.9/0.95/1e-8, only the q/v adapters are trained. Preference training (DPO) was not performed in this experiment. There was no selection of the seed, of the rate or of additional steps.
 
-The taking of the readings is the product generator `GenerateWithFirstDecision`: one new character, temperature 0, without both cut-offs, the final marker is switched off. One and the same pass gives the greedy answer and the logits; from these logits the logarithmic probabilities of "+" and "−" are computed and both samplings of the arms are made. The settings of the sampling of the arms: temperature 1, K = 2, p = 0.6, the seed of randomness 20261027. With this seed the random number that came out is one and the same for all the samplings: 0.12251277506468482.
+The readings are taken by the product generator `GenerateWithFirstDecision`: one new character, temperature 0, without either cut-off, the end marker switched off. One and the same pass gives the greedy answer and the logits; from these logits the logarithmic probabilities of "+" and "−" are computed and both samplings of the arms are made. The settings of the sampling of the arms: temperature 1, K = 2, p = 0.6, the seed of randomness 20261027. With this seed the random number that came out is one and the same for all the samplings: 0.12251277506468482.
 
 The planned and the actual budget matched completely, there are no superfluous operations:
 
@@ -66,7 +66,7 @@ The planned and the actual budget matched completely, there are no superfluous o
 | Greedy outputs before the training | 4 | 4 |
 | Repeated runs for an estimate of the spread | 0 | 0 |
 
-The greedy answers after the training (4 pieces) are obtained by the same four passes that gave out the logits to the arms; no separate passes are spent on them.
+The greedy answers after the training (4 of them) are obtained by the same four passes that gave out the logits to the arms; no separate passes are spent on them.
 
 ## What came out
 
@@ -74,7 +74,7 @@ First of all: the training really took place. The step counter of the optimizer 
 
 | Indicator, unit and scope | A before | A after | B before | B after | Change and meaning |
 |---|---:|---:|---:|---:|---|
-| Right answers by the independent reference, of 4 rows of the panel | 2 | 2 | 2 | 2 | The accuracy changed neither from the training nor from the factor. T1 and E2 are right, T2 and E1 are wrong |
+| Right answers according to the independent reference, of 4 rows of the panel | 2 | 2 | 2 | 2 | The accuracy changed neither from the training nor from the factor. T1 and E2 are right, T2 and E1 are wrong |
 | Rows where the composition of the candidates left differs in A and B, of 4 | not applicable | 1 | not applicable | 1 | The only row is T1: A has 2 candidates left, B has 1 left |
 | Sum of the candidates left over all 4 rows | not applicable | 8 | not applicable | 7 | B cuts off one superfluous candidate where the main one has already gained more than 0.6 |
 | Probability of the main candidate on the row T1 | not applicable | 0.8688 | not applicable | 1.0000 | B gives the whole mass to the main candidate; in A 0.1312 remains for the character "−" |
@@ -93,7 +93,7 @@ First of all: the training really took place. The step counter of the optimizer 
 
 The columns "A before" and "B before" are deliberately identical: the division into arms happens AFTER the common training, and before it both branches are one and the same state and one and the same reading. Where an indicator refers only to the output after the training, the columns "before" have "not applicable" and not a zero.
 
-The cost of the real transition of the training: A = 187.43 ms of wall time, 109.38 ms of processor time, 10 941 712 bytes of allocations; B = the same values; B − A = 0. This is neither a coincidence nor a measurement: the training by the recipe is performed once before the division of the arms, therefore its cost is common to the arms by construction.
+The cost of the real transition of the training: A = 187.43 ms of wall time, 109.38 ms of processor time, 10 941 712 bytes of allocations; B = the same values; B − A = 0. This is neither a coincidence nor a measurement: the training according to the recipe is performed once before the division of the arms, therefore its cost is common to the arms by construction.
 
 As separate lines, as the format demands: the whole run is 2599.78 ms of wall time and 1078.13 ms of processor time; the peak of the working set of the process is 55 287 808 bytes; the build of the host of the experiment is 172.154 s (limit 600 s), the run by the clock of the launcher 8.212 s (limit 1200 s). The allocations of memory outside the training stretch were not measured separately.
 
@@ -108,31 +108,31 @@ The short panel: each actual answer and the reference:
 | E1 | `C# result sign: 8-3 =` | `+` | `-` | `-` | `-` | `-` | `−` 0.5398, byte 182: 0.4602 | the same |
 | E2 | `C# result sign: 3-8 =` | `-` | `-` | `-` | `-` | `-` | `−` 0.5394, byte 182: 0.4606 | the same |
 
-The component-wise control without a model (artificial logits, K = 2, p = 0.6): on the set [5, 4, 0] arm A left two candidates with the probabilities 0.7311 and 0.2689, arm B one with the probability 1.0; on the set [10, 0, −10] A left two (0.99995 and 0.0000454), B one. This is exactly the behaviour that the passport named in advance. A separate check of the agreement: with p = 1 the distributions of both arms matched bit for bit on both control sets, that is, outside the scope of the second rule the arms are identical.
+The component-wise control without a model (artificial logits, K = 2, p = 0.6): on the set [5, 4, 0] arm A left two candidates with the probabilities 0.7311 and 0.2689, arm B one with the probability 1.0; on the set [10, 0, −10] A left two (0.99995 and 0.0000454), B one. This is exactly the behaviour that the passport named in advance. A separate check of the convention: with p = 1 the distributions of both arms matched bit for bit on both control sets, that is, outside the scope of the second rule the arms are identical.
 
 ## The gains and the deteriorations
 
 The measured gain on its own axis is the composition of the output. Where the main candidate has already gained more than the set total probability (the row T1 and both component-wise controls), arm B removes a superfluous candidate that in the present product remains in the draw. Practically this means: in arm A on the row T1 the character "−" keeps a 13.12 % probability of being output instead of the right "+", and in arm B there is no such possibility. This is a useful measured improvement on the axis "predictability of the output", and a growth of the accuracy is not required for it.
 
-What did NOT happen. The character actually output did not change on any of the four rows: the random number that came out, 0.1225, turned out to be less than the probability of the main candidate everywhere, therefore both A and B chose one and the same. From one seed of randomness one cannot conclude that the difference shows itself rarely: the spread was not estimated, there were no repeated runs (0 by the passport).
+What did NOT happen. The character actually output did not change on any of the four rows: the random number that came out, 0.1225, turned out to be less than the probability of the main candidate everywhere, therefore both A and B chose one and the same. From one seed of randomness one cannot conclude that the difference shows itself rarely: the spread was not estimated, there were no repeated runs (0 according to the passport).
 
 The deteriorations and regressions that must not be hidden:
 
 1. The lead of the right sign over the wrong one on the examination row E1 got worse by 0.0178: after four training steps the wrong sign became even more confident there. This is a regression of the training stretch and not of the factor.
 2. On the rows T2 and E1 the answer was wrong both before and after the training. This is a "0 → 0" transition, and it is NOT declared either an acquisition of a skill or its retention. In `metrics.json` these rows are directly listed in the field `zero_to_zero_rows`.
-3. On the examination rows E1 and E2 the second candidate of the model turned out to be not a sign but the byte 182, that is, at a choice at random the model can output something that is not a sign at all. Arm B does not cut it off on these rows, because the main candidate gained only about 0.54, which is less than the threshold 0.6. This is an observation about the quality of the model and not about the factor.
+3. On the examination rows E1 and E2 the second candidate of the model turned out to be not a sign but the byte 182, that is, when choosing at random the model can output something that is not a sign at all. Arm B does not cut it off on these rows, because the main candidate gained only about 0.54, which is less than the threshold 0.6. This is an observation about the quality of the model and not about the factor.
 4. The accuracy grew neither from the training nor from the change of the order of the filters: 2 right of 4 before and 2 of 4 after, in both arms.
 
 The factor gives no gain in speed or memory and cannot give one: the sampling works on already prepared logits, and the model is not called for it.
 
 ## The limit of the conclusion and the candidate of a change
 
-What the measurement proves. On the trained state after four real steps and with the set settings (temperature 1, K = 2, p = 0.6, seed 20261027) the sequential application of the two cut-off rules gives ANOTHER composition of candidates than the present order "otherwise", on one row of four and on both component-wise controls. The agreement "with p = 1 the arms are identical" is checked and holds.
+What the measurement proves. On the trained state after four real steps and with the set settings (temperature 1, K = 2, p = 0.6, seed 20261027) the sequential application of the two cut-off rules gives a DIFFERENT composition of candidates from the present order "otherwise", on one row of four and on both component-wise controls. The convention "with p = 1 the arms are identical" is checked and holds.
 
 What the measurement did not do. It did not check other values of K and p, other temperatures, other seeds, long answers, other profiles of the check and other subcases of this card. It did not estimate the spread: there is one run. It did not measure the decoding time and does not attribute any cost to the factor. It does not prove that the sequential order is better: it is proved only that it is different and that it narrows the output exactly where the main candidate has already gained the set share. Noise and the influence of just-in-time compilation were not analysed, because there is no control for this.
 
-The separation of three different things that are easy to confuse. The check and the saving of the state (the fingerprints of the inputs, the record of `S1.weights.bin` and of the moments) is storage and not training. The change of the trained state is four applications of the optimizer, the counter 400 → 404 and the shifts of the adapters (the largest shift of a number is 0.004357 in the q/v adapter of the first layer). The measured training result is only the change of the logarithmic probabilities on four rows given in the table above; the accuracy did not grow with it.
+The separation of three different things that are easy to confuse. The check and the saving of the state (the fingerprints of the inputs, the record of `S1.weights.bin` and of the moments) is storage and not training. The change of the trained state is four applications of the optimizer, the counter 400 → 404 and the shifts of the adapters (the largest shift of a number is 0.004357 in the q/v adapter of the first layer). The measured training result is only the change of the logarithmic probabilities on four rows given in the table above; the accuracy did not grow in the process.
 
-The exact source method and the proposed transfer for a decision of Luba: `C:/Projects/llm_mvp_core/09.Inference/Sampler.cs::Sample`, lines 30–36. The proposed change is the text `one-factor.diff` in this same folder: to replace the branching "if K is set, p is ignored" with the sequential "K, then a renormalisation, then p". The behaviour with p = 1 does not change at all, and the greedy output at temperature 0 is not touched at all: it is a separate branch of the function. The main code is not changed automatically: the decision is taken by Luba. No new launches were made for the sake of writing the report.
+The exact source method and the proposed transfer for Luba's decision: `C:/Projects/llm_mvp_core/09.Inference/Sampler.cs::Sample`, lines 30–36. The proposed change is the text `one-factor.diff` in this same folder: to replace the branching "if K is set, p is ignored" with the sequential "K, then a renormalisation, then p". The behaviour with p = 1 does not change at all, and the greedy output at temperature 0 is not touched at all: it is a separate branch of the function. The main code is not changed automatically: Luba makes the decision. No new launches were made for the sake of writing the report.
 
-An open question that should be solved before the transfer: what size of the threshold is suitable for one-character answers. On the examination rows the main candidate gains about 0.54, that is, with a threshold of 0.6 the second rule does not fire there and the outside byte 182 remains in the draw. This is a separate setting and not a conclusion of this experiment.
+An open question that should be solved before the transfer: what threshold value is suitable for one-character answers. On the examination rows the main candidate gains about 0.54, that is, with a threshold of 0.6 the second rule does not fire there and the outside byte 182 remains in the draw. This is a separate setup and not a conclusion of this experiment.

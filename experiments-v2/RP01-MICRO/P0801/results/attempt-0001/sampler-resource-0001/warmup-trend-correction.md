@@ -5,7 +5,7 @@ rewritten: all the numbers are taken from the already saved file of the record o
 new run was made. The files `report.md`, `resource-axis-conclusion.md` and `receipt.json` are
 what the measuring host created; here it is explained how to read them correctly.
 
-## What is discovered
+## What was discovered
 
 The measurement went over the rows of the experiment in a constant order, and the training and
 retention row number one was measured first (in the experiment it is designated T1). Its medians over five repetitions fall almost
@@ -36,11 +36,11 @@ of 64 bytes disappears together with the warm-up.
 
 ## What this changes in the conclusion and what it does not
 
-It does not change the direction. The present rule is more expensive than the previous one both by the time and by the memory in all
-four rows, in all twenty repetitions and by both instruments of accounting for the noise. The warm-up acted
+It does not change the direction. The present rule is more expensive than the previous one both in time and in memory in all
+four rows, in all twenty repetitions and under both noise-accounting instruments. The warm-up acted
 on both arms at once and was removed by the paired comparison inside a repetition.
 
-It does not change the conclusion by the memory. The allocated memory per call does not depend on the warm-up of the code:
+It does not change the memory conclusion. The allocated memory per call does not depend on the warm-up of the code:
 10120 bytes for the previous rule against 25872 bytes for the present one, that is, plus 15752 bytes, or
 approximately 2.56 times more. This number is stable in all the rows and repetitions.
 
@@ -53,9 +53,9 @@ the rows is 132.2 per cent" in the file `resource-axis-conclusion.md` is compute
 is, from warm-up repetitions, and as an estimate it is overstated in absolute nanoseconds. The right
 cautious wording is given below.
 
-## The corrected estimate by the time
+## The corrected time estimate
 
-The ratio "the present rule to the previous one" by the medians of the rows:
+The ratio "the present rule to the previous one" from the medians of the rows:
 
 | Row | Previous rule, ns | Present rule, ns | How many times more expensive |
 |---|---|---|---|
@@ -65,16 +65,16 @@ The ratio "the present rule to the previous one" by the medians of the rows:
 | E2 (examination) | 20600 | 44300 | 2.15 |
 
 The ratio holds in a narrow corridor both in warmed-up and in not warmed-up repetitions: over all twenty
-repetitions its median equals approximately 2.2. Therefore the stable conclusion by the time is this: the choice of a character
+repetitions its median equals approximately 2.2. Therefore the stable time conclusion is this: the choice of a character
 by the present rule costs approximately twice as much as by the previous one, within 1.9 to 2.7 times over
-the rows. These data do not allow one more exact number to be asserted.
+the rows. These data do not allow a single more precise number to be asserted.
 
 ## What should be done in the next such measurement
 
 This is a recommendation and not work that was done: in this run nothing was redone and there were no repetitions
 "until a beautiful result".
 
-- Warm up not by one hundred calls per arm and row but until the median of a repetition stops
+- Warm up not with one hundred calls per arm and row but until the median of a repetition stops
   falling; or discard the first measured row and measure it anew at the end.
-- Output into the record of the measurement itself the sign "the medians of the repetitions fall monotonically": then the warm-up
+- Output into the record of the measurement itself the flag "the medians of the repetitions fall monotonically": then the warm-up
   will be seen automatically and not when a human reads the table.

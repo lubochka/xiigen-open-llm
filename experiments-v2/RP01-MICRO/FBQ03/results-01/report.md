@@ -84,7 +84,7 @@ remains: it is held by the ranges that do not cross and not by the percentages.
    of the expense. The question about its frequency, for the sake of which this experiment was set up, falls away by itself.
 3. **Percentages of time in this series must not be named without repetitions.** In order to speak about
    a value, not fewer than five repetitions of each setting with an alternation of the order are needed: this is
-   a separate experiment design.
+   a separate setup.
 
 ## A side confirmation of the artefact of the order
 
@@ -99,8 +99,8 @@ memory remains withdrawn.
    to be insufficient for percentages, although sufficient for a direction.
 2. **The machine is not isolated**: an outside load is a probable cause of the spread of 19 %.
 3. **What is measured is the share on this model and this budget.** On a model of another size the share will be
-   different: the check goes round the whole base, and the training touches only the adapters.
-4. **The switch-off of the check is a measuring device inside the copy of the experiment.** The product code did not
+   different: the check goes through the whole base, and the training touches only the adapters.
+4. **The switch-off of the check is a measuring technique inside the copy of the experiment.** The product code did not
    change; the nodes of experiments 04, 60 and 61 were only read.
 5. **There was no independent check.**
 

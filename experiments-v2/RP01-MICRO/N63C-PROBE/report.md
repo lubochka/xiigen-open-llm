@@ -6,9 +6,9 @@ did not change and was not repeated; its partial result lies separately in
 
 ## Why it is needed
 
-The card has four updates with a training rate of 1e-5. At such a volume
+The card has four updates with a learning rate of 1e-5. At such a volume
 there are zero right tokens of the answer in all the states, that is, the "before" is empty for certain, and
-by the rule of the owner of the project such a test is not valid. The instrument first makes the "before"
+under the project owner's rule such a test is not valid. The instrument first makes the "before"
 real, and only then applies the same collision DPO→SFT.
 
 ## What is done
@@ -20,11 +20,11 @@ real, and only then applies the same collision DPO→SFT.
 3. Both arms are restored from **one** acquired state and got one
    real correcting DPO step on T1 each. The step matched to the digit in both
    arms: the loss 0.13489959, the reward margin 2.02036, the accuracy 1: so the starting
-   state is really one.
+   state is really the same.
 4. Then each arm got **100** real SFT updates: A with an outdated
    mistaken text equal byte for byte to the rejected side of the DPO; B with the corrected one.
 
-The differences from the card, declared explicitly: the rate of the acquiring phase is 1e-4 instead of
+The differences from the card, declared explicitly: the learning rate of the acquiring phase is 1e-4 instead of
 1e-5; 600 updates of the acquisition; 100 SFT updates per arm instead of one;
 the state `W_auth` is added between the untrained base and the correcting DPO.
 
@@ -37,8 +37,8 @@ the state `W_auth` is added between the untrained base and the correcting DPO.
 | margin | 0,227969 | 1,106386 |
 | Average rank of the right token | 301.35 | 1.65 |
 
-This is a successful training "before". The curve of the mastering: 25 updates, 0 tokens,
-50, 1, 75, 4, 100, 7, 125, 13, 150, 17, 175, 20, 225 and further, 22.
+This is a successful training "before". The learning curve: 25 updates: 0 tokens,
+50: 1, 75: 4, 100: 7, 125: 13, 150: 17, 175: 20, 225 and further: 22.
 
 ## The main measurement: what a matching outdated SFT does
 
@@ -54,14 +54,14 @@ This is a successful training "before". The curve of the mastering: 25 updates, 
 
 The sign of the preference in arm A **turns over**: the model begins to prefer
 the mistaken text. The likelihood of the rejected side grew from −2.233270 to
-−0.996080, while in arm B it remained −2.219427. The correcting DPO worked
-identically in both arms at that. The lawful authority is destroyed exactly by the matching
+−0.996080, while in arm B it remained −2.219427. In the process, the correcting DPO worked
+identically in both arms. The lawful authority is destroyed exactly by the matching
 outdated supervised lesson and not by the order DPO→SFT itself.
 
 The first loss of the SFT confirms the content of the lesson: in arm A 0.944940 (something
 opposite is being learned), in arm B 0.0000275 (the text is already known).
 
-## The deteriorations and the limits next to it
+## The deteriorations and the limits side by side
 
 | Indicator | W_auth | A after SFT | B after SFT |
 |---|---|---|---|

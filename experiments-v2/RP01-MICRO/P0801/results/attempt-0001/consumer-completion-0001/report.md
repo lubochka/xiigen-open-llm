@@ -26,9 +26,9 @@ Exactly the state that the original experiment saved is restored: the weights, t
 of the generator of random numbers. The fingerprints agreed with those recorded in `metrics.json`. The step counter of the optimizer
 remained **404**: additional updates zero, backward passes zero, there was no training.
 
-## The expected against the actual
+## Expected versus actual
 
-The expected characters are read from `arms.json` by the arm and the row; the reference of the right answer is read from
+The expected characters are read from `arms.json` per arm and row; the reference of the right answer is read from
 a separate `gold-oracle.json` and was not passed into the generation.
 
 | Arm | Row | Expected | Output | Matched | Candidates | Probability of the reference | The reference is among the candidates | Random value |
@@ -61,9 +61,9 @@ The examination row E1: the negative control holds: the right character is absen
 A narrowing of the composition of the candidates by itself is not a success: on T1 exactly the probability of the reference grew,
 and on E1 the right character is lost even before the second rule.
 
-## The actual dose and the total account
+## The actual dose and the overall count
 
-- By this work: generations 8, forward passes of the prefill 8,
+- In this work: generations 8, forward passes of the prefill 8,
   forward passes of the continuation 0, random choices 8, updates 0.
 - The forward passes as a running total: the original 12 plus these 8 = 20.
 - The four backward passes and four updates of the original attempt are kept without changes.
@@ -77,7 +77,7 @@ and on E1 the right character is lost even before the second rule.
 - The product sampler differs from the one that was there at the original attempt: this is a separate correction of the boundary of the accumulated probability to a strict one and not a change of the order of the cut-offs.
 - The memory consumption and the working time of the sampler are **not measured**: the resource axis remains "not measured",
   this is the third part and a separate work order.
-- Long answers, a final marker, several random values and equal values at the boundary of the number
+- Long answers, an end marker, several random values and equal values at the boundary of the number
   of candidates were not checked here.
 - The composition of the candidates left is restored by a repetition of the arithmetic of the cut-offs and compared with the real
   output; this is not a direct observation of the internal tensor of the product.

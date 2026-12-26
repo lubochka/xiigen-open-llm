@@ -7,7 +7,7 @@ execution_status: FAILED.
 learning_validity: VALID_FOR_NAMED_UNIT; the unit is the counting memory of the transitions of predicates (the class CountMemory, the method Learn writes the lesson, the method Ask reads the trained state). The raw state before: an empty memory, the fingerprint e3b0c44298fc…, trained transitions 0, answers on the exam 0 of 4. The raw state after: the gluing arm has the fingerprint 582620cd0f06…, 10 distinct transitions; the within-file arm has the fingerprint 5a3bef9cefca…, 8 distinct transitions.
 hypothesis_status: OPEN; the mandatory controls did not pass, no conclusion about the hypothesis is made
 
-Sources: the passport of the card of experiment 116, the section of the acting experiment; the data set, the section of the code sequences; the source mechanism `35.ExperimentsV2/Experiments/E43ReplayBuffer.cs`. The raw evidence is in the directory `raw/`, the trained states in `state/`, the numbers in `metrics.json`.
+Sources: the passport of the card of experiment 116, the section of the current experiment; the data set, the section of the code sequences; the source mechanism `35.ExperimentsV2/Experiments/E43ReplayBuffer.cs`. The raw evidence is in the directory `raw/`, the trained states in `state/`, the numbers in `metrics.json`.
 
 ## What was changed
 
@@ -33,7 +33,7 @@ The four training files of the data set, the order is pinned:
 
 The vocabulary of the predicates is a local codec of the set, it does not equal the product numbers of the enumeration: 0 = NULL_CHECK (a check for a null reference); 1 = RETURN (an exit from the method); 2 = LOAD (reading data); 3 = SAVE (writing data); 4 = CALL (a call); 5 = AWAIT (waiting).
 
-The initial state of both arms is one: an empty memory. Four cold accesses to the empty memory gave zero answers; this is the observation "there is no trained instance" and not an error of the training:
+Both arms have the same initial state: an empty memory. Four cold accesses to the empty memory gave zero answers; this is the observation "there is no trained instance" and not an error of the training:
 
 - exam-1: project A, question 0 (NULL_CHECK (a check for a null reference)), reference 1, the answer of the empty memory: no answer, route no_trained_transition
 - exam-2: project A, question 2 (LOAD (reading data)), reference 3, the answer of the empty memory: no answer, route no_trained_transition
@@ -42,7 +42,7 @@ The initial state of both arms is one: an empty memory. Four cold accesses to th
 
 The assigned and the actual expense: original training pairs assigned 27, actual 27 (15 of the gluing arm plus 12 of the within-file one). Accesses to the trained memory assigned 36, actual 36. There is no overspending: 0.
 
-The repeated presentations are counted SEPARATELY from the number of unique original pairs: the gluing arm 6, the within-file one 5; the records into the memory are 21 and 17 in total. The share of the repeated presentation and the seed are the same in both arms, therefore the repeated presentation is not a factor.
+The repeated presentations are counted SEPARATELY from the number of unique original pairs: the gluing arm 6, the within-file one 5; the writes into the memory are 21 and 17 in total. The share of the repeated presentation and the seed are the same in both arms, therefore the repeated presentation is not a factor.
 
 The controls of the origin, the permutations of the files and the edge cases were performed without a new training and without accesses to the memory: the training in them is zero.
 
@@ -56,7 +56,7 @@ The controls of the origin, the permutations of the files and the edge cases wer
 | Unique training pairs | 0 | 15 | 0 | 12 | the difference 3 |
 | Distinct trained transitions in the memory | 0 | 10 | 0 | 8 | the volume of the trained state |
 | Volume of the trained state, bytes | 0 | 58 | 0 | 50 | the difference 8 |
-| Records into the memory (including repeated ones) | 0 | 21 | 0 | 17 | the difference 4 |
+| Writes into the memory (including repeated ones) | 0 | 21 | 0 | 17 | the difference 4 |
 | Steps on the weights | 0 | 0 | 0 | 0 | a counting memory, there are no parameters of a model |
 
 The cost of the real transition of training: A = 0.0216 ms, B = 0.0076 ms, B − A = -0.0140 ms. These are fractions of a millisecond, that is, a measurement at the limit of the resolution of the timer; the cause of the difference is not established, no separate control for the warm-up and the just-in-time compilation was carried out.
@@ -139,7 +139,7 @@ The edge cases:
 
 ## The gains and the deteriorations
 
-The gain in the cleanliness of the training material: the within-file arm does not contain a single artificial transition, the gluing one contains 3. This is a success on the axis "trustworthiness of the training material" in the domain of the C# programming language.
+The gain in the cleanliness of the training material: the within-file arm does not contain a single artificial transition, the gluing one contains 3. This is a success on the axis "reliability of the training material" in the domain of the C# programming language.
 
 The gain in the volume of the trained state: 58 bytes against 50 bytes, the difference 8 bytes; distinct trained transitions 10 against 8.
 
@@ -147,7 +147,7 @@ The gain in stability: the set of pairs of the within-file arm does not change o
 
 The gain in the training dose: the within-file arm trains on 12 pairs against 15, 3 fewer, with a result on the training controls that is not worse.
 
-By the accuracy there IS a difference: the exam 3 against 3 of 4; the training controls 8 against 9 of 12.
+In accuracy there IS a difference: the exam 3 against 3 of 4; the training controls 8 against 9 of 12.
 
 The gains and losses by the rows where the arms answered differently:
 - gluing: exam-1 (exam): project A, question 0 (NULL_CHECK (a check for a null reference)), reference 1, answer 3 (counter 4), wrong
@@ -182,7 +182,7 @@ No deteriorations of the within-file arm were found on the measured axes. An exp
 
 What the measurement proves: for this particular counting mechanism and this set of four files, gluing the sequences before the pairs are built adds to the training material exactly 3 transitions that are not in the code, while building the pairs inside a file adds not one; the set of pairs of the within-file arm does not depend on the order of the files, and the set of the gluing one does; a check by the origin of both ends rejects all corrupted copies of the log, while a check by the total number of pairs alone and a check only by the values of the pairs let them through.
 
-What the measurement does NOT prove: a growth of the accuracy on an independent exam (the panel is small and contains a deliberate conflict, the ceiling is reached by both arms); neural training, there is none here; a carry-over of the conclusion to similarly named code of another owner; a protection of all parsers of the project. There was no separate independent checker worker: a self-check is called so, only the evaluator of the answers and the checker of the origin inside the experiment were blind.
+What the measurement does NOT prove: a growth of the accuracy on an independent exam (the panel is small and contains a deliberate conflict, the ceiling is reached by both arms); neural training, there is none here; a carry-over of the conclusion to similarly named code of another owner; a protection of all parsers of the project. There was no separate independent checker worker: the self-check is named as such, only the evaluator of the answers and the checker of the origin inside the experiment were blind.
 
 The exact source method: `35.ExperimentsV2/Experiments/E43ReplayBuffer.cs`, `ExtractPairs`, lines 78-87. The proposed change, for the decision of Luba: build the pairs inside each file and not over the glued list, that is, move the `Zip` inside the loop `foreach` over the files and add up the results. The main code is not changed automatically by this experiment; the transfer is a separate decision of Luba.
 
@@ -195,4 +195,4 @@ The exact source method: `35.ExperimentsV2/Experiments/E43ReplayBuffer.cs`, `Ext
 - the blind checker of the origin, the case corrupt-content-with-old-hash: forbidden hints are found in the input record: filelocal
 - the blind checker of the origin, the case corrupt-token-moved-across-boundary: forbidden hints are found in the input record: filelocal
 
-The beginning by Greenwich time: 2026-11-02T21:53:10.4685974Z. The duration: 0.55 seconds.
+The start, Greenwich time: 2026-11-02T21:53:10.4685974Z. The duration: 0.55 seconds.

@@ -19,7 +19,7 @@ were crossed at exactly one point, at the length thirty. The best length of the 
 Both new arms got one and the same tenth of the rate of the thread on the lessons of the interval;
 only the length of the interval differed.
 
-| Arm | Length of the interval | Head of foreign lessons | Practice | What it is compared with |
+| Arm | Length of the interval | Head of lessons of other rows | Practice | What it is compared with |
 |---|---:|---:|---:|---|
 | A | 10 | 90 | 10 | experiment 124, an interval of 10 at the rate of the thread, +0.171740 |
 | B | 20 | 80 | 10 | experiment 125, an interval of 20 at the rate of the thread, +0.128518 |
@@ -36,7 +36,7 @@ only the length of the interval differed.
 The composition of the arms according to the labels matched the declared one character for character: arm A has 90 `pre-far`, 10 `pre-near`,
 10 `pre-far-tail-slow`, 15 `stale`, 15 `stale-second`, 15 `corrected-second`, 75 `corrected`,
 230 in all; arm B has 80 `pre-far`, 10 `pre-near`, 20 `pre-far-tail-slow` and the same
-marks of the window and the repair, 230 in all. Not one `filler-far`, `pre-far-tail` or `pre-gap-own`.
+window and repair labels, 230 in all. Not one `filler-far`, `pre-far-tail` or `pre-gap-own`.
 
 ## The main result: the axes do not add up
 
@@ -114,14 +114,14 @@ margin.
 | experiment 130, an interval of 20 at a tenth | 7.252578 | **−0.161950** |
 | experiment 130, an interval of 10 at a tenth | 7.256765 | **+0.066571** |
 
-The four states fit into a band of **0.017238** by the size of the trainable additions, and their outcomes
+The four states fit into a band of **0.017238** in the size of the trainable additions, and their outcomes
 diverge by **0.262277**, fifteen times wider. The size of the additions at the entry into the window does not determine
 the outcome. This conclusion now rests on four points and not on two, and two of them are new.
 
 ## What was checked and does not explain it either
 
 In order not to replace one refuted axis with another, two obvious candidates were checked
-by the raw files of twelve different arms:
+on the raw files of twelve different arms:
 
 - **The level of the damaged row at the entry into the window.** The connection with the final level is weak,
   a coefficient of −0.293. Two arms with an almost identical entry level (−0.311893 and −0.310054)
@@ -131,8 +131,8 @@ by the raw files of twelve different arms:
   The preservation of the practice does not determine the outcome.
 
 The depth of the pit of the repairing row inside the window is ordered together with the outcome **inside the family
-of slow intervals** (a pit of −0.236109 in the worst arm, −0.040215 in the best one), but it breaks on
-the passage to the full-rate arms: the best result of the thread (+0.171740) has the third deepest
+of slow intervals** (a pit of −0.236109 in the worst arm, −0.040215 in the best one), but it breaks down at
+the move to the full-rate arms: the best result of the thread (+0.171740) has the third deepest
 pit (−0.153508). This is an observation and not a law, and it is written down here as a hint for
 the next run.
 
@@ -152,7 +152,7 @@ the level of the damaged row at the entry into the window (a connection of −0.
 of the practice.
 
 **The fourth.** A repair can be not simply useless but harmful: in two arms of the thread out of
-eighteen sixty lessons of repair lowered the damaged row below the level from which they
+eighteen, sixty lessons of repair lowered the damaged row below the level from which they
 started. Both such cases are arms with a slow interval.
 
 ## What remains to be found out
@@ -162,17 +162,17 @@ to set an interval of 15 and of 25 lessons at the same tenth and to see whether 
 or a real pit in the middle.
 
 The second question is a guess written down in the card in advance and **not** checked by this run:
-both trainers share the state of the optimizer, therefore slow foreign lessons can litter the moments
-of the optimizer with a foreign direction while almost not moving the weights. This can be checked by an arm where
+both trainers share the state of the optimizer, therefore slow lessons of other rows can litter the moments
+of the optimizer with the direction of other rows while hardly moving the weights. This can be checked by an arm where
 the slow lessons of the interval go with a separate state of the optimizer; this requires a change of
 the instrument, and not only of its settings.
 
 ## The limitations of this run
 
 1. **The built-in checks are partial, as was declared.** Lessons 1–100 of
-   arm A and 1–90 of arm B out of 230 were obliged to match; they matched. The remaining lessons of each arm are new, and an error
+   arm A and 1–90 of arm B out of 230 had to match; they matched. The remaining lessons of each arm are new, and an error
    of the schedule in them is not caught by these checks.
-2. **The pit at the middle length stands on one run.** The difference between the arms, 0.2285, is far above
+2. **The pit at the middle length rests on a single run.** The difference between the arms, 0.2285, is far above
    the threshold of distinguishability of 0.03 and is interpreted. But the non-monotonic form over three lengths rests
    on three single runs, and until a repetition it is a finding and not a law.
 3. **The share of the gain was transferred correctly, the prediction of the outcome was not.** The transfer of the share 0.0496 from the length
@@ -188,8 +188,8 @@ the instrument, and not only of its settings.
    of the dependence and not the cause.
 6. **The state of the optimizer is common to the two trainers**, as in experiments 119, 128 and 129. This run cannot
    separate the littering of the moments from the movement of the weights.
-7. **The row `Magnitude` is not a clean held-out measure**: it is taught directly in the block
-   before the window; here it was used as a measure of how well the practice is kept.
+7. **The row `Magnitude` is not a clean held-out measure**: it is trained on directly in the block
+   before the window; here it was used as a measure of the preservation of the practice.
 8. **One run per arm.** A difference of less than about 0.03 in the final level is not
    interpreted.
 9. All indicators were taken with a forced feeding of the right prefix; free generation was not
@@ -199,7 +199,7 @@ the instrument, and not only of its settings.
 
 ## The cost of the run
 
-The acquisition of the original trained state took 60 updates and gave 22 right characters
-of the answer of 23 without a complete match. Then two arms of 230 lessons, one correcting
-step of preferences per arm, 3734 measuring passes, 31 minutes (from 11:17:33 to 11:48:10).
+The acquisition of the initial trained state took 60 updates and gave 22 right characters
+of the answer out of 23 without a complete match. Then two arms of 230 lessons, one correcting
+preference step per arm, 3734 measuring passes, 31 minutes (from 11:17:33 to 11:48:10).
 The readings of both arms, the checkpoints and the passport of the experiment lie next to this report.

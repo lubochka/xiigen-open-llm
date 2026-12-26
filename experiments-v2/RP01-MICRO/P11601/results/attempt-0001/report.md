@@ -5,9 +5,9 @@ Checker: the check was not performed by a separate worker; the blind evaluator o
 
 execution_status: COMPLETED.
 learning_validity: VALID_FOR_NAMED_UNIT; the unit is the counting memory of the transitions of predicates (the class CountMemory, the method Learn writes the lesson, the method Ask reads the trained state). The raw state before: an empty memory, the fingerprint e3b0c44298fc…, trained transitions 0, answers on the exam 0 of 4. The raw state after: the gluing arm has the fingerprint 582620cd0f06…, 10 distinct transitions; the within-file arm has the fingerprint 5a3bef9cefca…, 8 distinct transitions.
-hypothesis_status: SUPPORTED_FOR_NAMED_METRIC by the indicator "the number of artificial between-file transitions in the training material": 3 in the gluing arm against 0 in the within-file one. By the indicators of the accuracy there is no change on this panel, and this is said separately.
+hypothesis_status: SUPPORTED_FOR_NAMED_METRIC by the indicator "the number of artificial between-file transitions in the training material": 3 in the gluing arm against 0 in the within-file one. On the indicators of the accuracy there is no change on this panel, and this is said separately.
 
-Sources: the passport of the card of experiment 116, the section of the acting experiment; the data set, the section of the code sequences; the source mechanism `35.ExperimentsV2/Experiments/E43ReplayBuffer.cs`. The raw evidence is in the directory `raw/`, the trained states in `state/`, the numbers in `metrics.json`.
+Sources: the passport of the card of experiment 116, the section of the current experiment; the data set, the section of the code sequences; the source mechanism `35.ExperimentsV2/Experiments/E43ReplayBuffer.cs`. The raw evidence is in the directory `raw/`, the trained states in `state/`, the numbers in `metrics.json`.
 
 ## What was changed
 
@@ -33,7 +33,7 @@ The four training files of the data set, the order is pinned:
 
 The vocabulary of the predicates is a local codec of the set, it does not equal the product numbers of the enumeration: 0 = NULL_CHECK (a check for a null reference); 1 = RETURN (an exit from the method); 2 = LOAD (reading data); 3 = SAVE (writing data); 4 = CALL (a call); 5 = AWAIT (waiting).
 
-The initial state of both arms is one: an empty memory. Four cold accesses to the empty memory gave zero answers; this is the observation "there is no trained instance" and not an error of the training:
+Both arms have the same initial state: an empty memory. Four cold accesses to the empty memory gave zero answers; this is the observation "there is no trained instance" and not an error of the training:
 
 - exam-1: project A, question 0 (NULL_CHECK (a check for a null reference)), reference 1, the answer of the empty memory: no answer, route no_trained_transition
 - exam-2: project A, question 2 (LOAD (reading data)), reference 3, the answer of the empty memory: no answer, route no_trained_transition
@@ -42,7 +42,7 @@ The initial state of both arms is one: an empty memory. Four cold accesses to th
 
 The assigned and the actual expense: original training pairs assigned 27, actual 27 (15 of the gluing arm plus 12 of the within-file one). Accesses to the trained memory assigned 36, actual 36. There is no overspending: 0.
 
-The repeated presentations are counted SEPARATELY from the number of unique original pairs: the gluing arm 6, the within-file one 5; the records into the memory are 21 and 17 in total. The share of the repeated presentation and the seed are the same in both arms, therefore the repeated presentation is not a factor.
+The repeated presentations are counted SEPARATELY from the number of unique original pairs: the gluing arm 6, the within-file one 5; the writes into the memory are 21 and 17 in total. The share of the repeated presentation and the seed are the same in both arms, therefore the repeated presentation is not a factor.
 
 The controls of the origin, the permutations of the files and the edge cases were performed without a new training and without accesses to the memory: the training in them is zero.
 
@@ -56,7 +56,7 @@ The controls of the origin, the permutations of the files and the edge cases wer
 | Unique training pairs | 0 | 15 | 0 | 12 | the difference 3 |
 | Distinct trained transitions in the memory | 0 | 10 | 0 | 8 | the volume of the trained state |
 | Volume of the trained state, bytes | 0 | 58 | 0 | 50 | the difference 8 |
-| Records into the memory (including repeated ones) | 0 | 21 | 0 | 17 | the difference 4 |
+| Writes into the memory (including repeated ones) | 0 | 21 | 0 | 17 | the difference 4 |
 | Steps on the weights | 0 | 0 | 0 | 0 | a counting memory, there are no parameters of a model |
 
 The cost of the real transition of training: A = 0.0252 ms, B = 0.0312 ms, B − A = 0.0060 ms. These are fractions of a millisecond, that is, a measurement at the limit of the resolution of the timer; the cause of the difference is not established, no separate control for the warm-up and the just-in-time compilation was carried out.
@@ -139,7 +139,7 @@ The edge cases:
 
 ## The gains and the deteriorations
 
-The gain in the cleanliness of the training material: the within-file arm does not contain a single artificial transition, the gluing one contains 3. This is a success on the axis "trustworthiness of the training material" in the domain of the C# programming language.
+The gain in the cleanliness of the training material: the within-file arm does not contain a single artificial transition, the gluing one contains 3. This is a success on the axis "reliability of the training material" in the domain of the C# programming language.
 
 The gain in the volume of the trained state: 58 bytes against 50 bytes, the difference 8 bytes; distinct trained transitions 10 against 8.
 
@@ -147,7 +147,7 @@ The gain in stability: the set of pairs of the within-file arm does not change o
 
 The gain in the training dose: the within-file arm trains on 12 pairs against 15, 3 fewer, with a result on the training controls that is not worse.
 
-By the accuracy there IS a difference: the exam 3 against 3 of 4; the training controls 8 against 9 of 12.
+In accuracy there IS a difference: the exam 3 against 3 of 4; the training controls 8 against 9 of 12.
 
 The gains and losses by the rows where the arms answered differently:
 - gluing: exam-1 (exam): project A, question 0 (NULL_CHECK (a check for a null reference)), reference 1, answer 3 (counter 4), wrong
@@ -182,19 +182,19 @@ No deteriorations of the within-file arm were found on the measured axes. An exp
 
 What the measurement proves: for this particular counting mechanism and this set of four files, gluing the sequences before the pairs are built adds to the training material exactly 3 transitions that are not in the code, while building the pairs inside a file adds not one; the set of pairs of the within-file arm does not depend on the order of the files, and the set of the gluing one does; a check by the origin of both ends rejects all four corrupted copies of the log and accepts the honest within-file log, while a check by the total number of pairs alone lets all four corruptions through, and a check only by the values of the pairs three of the four.
 
-What the measurement does NOT prove: a growth of the accuracy on an independent exam (the panel is small and contains a deliberate conflict, the ceiling is reached by both arms); neural training, there is none here; a carry-over of the conclusion to similarly named code of another owner; a protection of all parsers of the project. There was no separate independent checker worker: a self-check is called so, only the evaluator of the answers and the checker of the origin inside the experiment were blind.
+What the measurement does NOT prove: a growth of the accuracy on an independent exam (the panel is small and contains a deliberate conflict, the ceiling is reached by both arms); neural training, there is none here; a carry-over of the conclusion to similarly named code of another owner; a protection of all parsers of the project. There was no separate independent checker worker: the self-check is named as such, only the evaluator of the answers and the checker of the origin inside the experiment were blind.
 
 The exact source method: `35.ExperimentsV2/Experiments/E43ReplayBuffer.cs`, `ExtractPairs`, lines 78-87. The proposed change, for the decision of Luba: build the pairs inside each file and not over the glued list, that is, move the `Zip` inside the loop `foreach` over the files and add up the results. The main code is not changed automatically by this experiment; the transfer is a separate decision of Luba.
 
-The beginning by Greenwich time: 2026-11-02T21:54:53.8336720Z. The duration: 1.27 seconds.
+The start, Greenwich time: 2026-11-02T21:54:53.8336720Z. The duration: 1.27 seconds.
 
-## A refinement of the report: factual errors are corrected, the data and the experiment were not changed
+## A clarification of the report: factual errors are corrected, the data and the experiment were not changed
 
 This is an editorial edit of an already written report. No new launches, trainings,
 accesses to the memory and recomputations of fingerprints were made for it; the raw
 evidence is left as it is.
 
-**The first refinement: the threshold of degeneration is named exactly.** The original wording in the
+**The first clarification: the threshold of degeneration is named exactly.** The original wording in the
 section of the limit of the conclusion said that both degenerate checkers let all the
 corruptions through. In fact: the checker by the total number of pairs alone let all four
 corruptions through and in addition accepted the honest log of the gluing arm with three real
@@ -204,7 +204,7 @@ of the first file → the first token of the second" with the value 1→2 was in
 there is no such value in the set at all. Verdict by verdict this is visible in the file
 `raw/boundary-controls.json`.
 
-**The second refinement: the honest limit of the claim about the transition 3→0.** In the file
+**The second clarification: the honest limit of the claim about the transition 3→0.** In the file
 `raw/boundary-controls.json` the human explanation of the threshold of degeneration
 asserts that a check by the values does not see the transition 3→0 from the seam between the second
 and the third file. This is NOT isolated by a separate control in this launch: in
@@ -212,13 +212,13 @@ the honest log of the gluing arm next to 3→0 there are two more seams with
 the values 1→2 and 3→4, which are not in the set, and it is exactly by them that the check by
 the values rejected this log. What is really proven by the data of the set
 and not by a separate control: the third file contains the sequence [0, 3, 0, 3]
-and gives a legitimate within-file transition 3→0 at positions 1→2, and the seam between the second
+and gives a lawful within-file transition 3→0 at positions 1→2, and the seam between the second
 and the third file gives a transition with the same value 3→0; the values match, and
 they can be told apart only by the origin of the ends. An isolated check of exactly
 this case stays NOT PERFORMED and is named here directly; it must not be added
 by a repeated launch of an experiment that has already taken place.
 
-**The third refinement: the ceiling of the panel differs by the panels.** In the section
+**The third clarification: the ceiling differs from panel to panel.** In the section
 "What the measurement does NOT prove" it is said that the ceiling is reached by both arms.
 This is right only for the exam: both arms gave 3 of 4 with a ceiling of 3. On the training
 controls the ceiling 9 of 12 is reached ONLY by the within-file arm (9 of 12), and
@@ -227,11 +227,11 @@ the gluing one does not get to it (8 of 12). The difference of one row is
 "reading data". The gluing arm answers "a call"; the transition "writing data →
 a call" exists ONLY at the seam between the third and the fourth file and does not occur in any
 file. The repeated presentation raised the counter of this
-artificial transition to 2, and on a tie with the legitimate transition it won by the
+artificial transition to 2, and on a tie with the lawful transition it won on the
 order of the first insertion. This is the direct price of an artificial boundary, visible
 on the subject accuracy and not only on the number of pairs.
 
-**The fourth refinement: two physical issues inside one attempt.** The first
+**The fourth clarification: two physical outputs inside one attempt.** The first
 physical launch failed its own mandatory control of blindness and returned
 code 2: a computed property of the record of a pair got into the serialized input of the blind
 checker and directly gave it the answer to the main check. Its evidence
@@ -240,7 +240,7 @@ it are not used. The implementation is corrected, the launch is repeated in the 
 the attempt; a new attempt `attempt-0002` was not created. The full accounting is in
 `raw/physical-attempts.json`.
 
-**The fifth refinement: what exactly the strengthened launcher did.** By the finding
+**The fifth clarification: what exactly the strengthened launcher did.** Following the finding
 of the audit about the launchers of experiments 109 to 113, here the build,
 the launch, the expiry of the time limit and the result are DIFFERENT states with separate receipts;
 a terminal receipt is parsed by the schema, the terminality flag, the state
@@ -253,7 +253,7 @@ itself. The receipts: `prior-receipt.check.json`, `build-1.receipt.json`,
 `run-1.receipt.json`, `outcome.receipt.json`.
 
 **What was not in this experiment.** There was no separate independent checker worker:
-it is a self-check, and it is called so. The product build was not
+it is a self-check, and it is named as such. The product build was not
 called; the extractor of predicates from C# text was not called. There was no neural
 training and there could not be any: the trainable unit is a counting memory of transitions.
 A transfer of the result into the main code was not made and is not permitted by this experiment.

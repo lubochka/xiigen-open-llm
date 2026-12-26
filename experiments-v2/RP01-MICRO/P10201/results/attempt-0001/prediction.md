@@ -12,20 +12,20 @@ state and before the first call of the model. Not one number below was obtained 
 I separate honestly: these are facts already verified and not guesses. They also gave the
 ground for the predictions below.
 
-1. **Both modes of reading go by real public product calls.**
+1. **Both modes of reading use real public product calls.**
    The detailed generation is public (`09.Inference/TextGenerator.cs`, line 129);
    the forward pass of the model is public (`03.TransformerModel/LlmModel.cs`, line 142);
    the sampler at a temperature not above zero returns a strict argmax
    (`09.Inference/Sampler.cs`, lines 20–24). A copy for the reading is not needed in
    either arm, unlike experiment 100, which had to copy the
    sampler.
-2. **The sign of the end of the answer is switched off, so the answer always reaches the length
+2. **The end-of-answer mark is switched off, so the answer always reaches the length
    limit.** With `verifiedEosToken = null` the loop goes to `maxNewTokens`, the stop
    reason is the length limit (`09.Inference/TextGenerator.cs`, lines 236–273).
 3. **The budget of the card is derived exactly from this loop of generation.** One pass for the
    prompt plus 45 step-by-step ones = 46 passes per generation; 4 generations =
    184; plus 4 teacher-forced ones and 4 for the policy with the reference = 192. It matches
-   "≤192 Forward" of the passport to the unit.
+   "≤192 Forward" of the passport exactly.
 4. **The seven closed links of experiment 101 are confirmed by a direct reading of the
    access modifiers** and not by a repeated probe with the compiler: the issue
    of the server permission is closed (`14.ContinuousLearning/Core/ServerOwnedLegalTrainingTeacherAdmissionAuthority.cs`,
@@ -54,12 +54,12 @@ ground for the predictions below.
 
 ### About the composition of the trainable unit
 
-**1.** The trainable numeric values: **53,248** in **16** tensors: four layers,
+**1.** The trainable numeric values: **53 248** in **16** tensors: four layers,
 in each an adapter of rank 8 on the query projection (input 512, output 512 → 4096 +
 4096 = 8192) and on the value projection (input 512, output 128 with two key-value
-heads of 64 each → 4096 + 1024 = 5120), in total 13,312 per layer.
+heads of 64 each → 4096 + 1024 = 5120), in total 13 312 per layer.
 *The condition of a refutation:* if the value projection outputs the full 512, the number will be
-**65,536**. This is decided by the size of the output of the value projection in the live code.
+**65 536**. This is decided by the size of the output of the value projection in the live code.
 
 ### About the initial state of the training objective: the main difference from experiment 101
 
@@ -102,7 +102,7 @@ byte; the reference model does not change by a single byte.
 ### About the fact that reading does not train
 
 **5.** Both modes of reading give **zero** calls of the optimizer and **zero** changes of the
-weights. I will separate this by **two independent signs**, the fingerprint of the trainable weights
+weights. I will separate this by **two independent markers**, the fingerprint of the trainable weights
 and the fingerprint of the moments of the optimizer with its step, plus a third one, the state of
 the randomness. I predict: points with a change of the state from the reading **0 of 4**
 (the training row and the exam row, before and after the update).
@@ -129,30 +129,30 @@ of the measuring instrument and not a property of the model, and I must name it.
 **8.** The training row, own decoding, before the update: the first tokens
 reproduce the preferred answer `It writes 10 because postfix increment
 assigns the old value to y.` **exactly**, and the depth of the match equals the full length of
-this sentence. After that, since the sign of the end of the answer is switched off, there come
+this sentence. After that, since the end-of-answer mark is switched off, there come
 incoherent tokens up to the forty-sixth.
 
 **9.** The exam row, own decoding, before the update: the model
 will **not** output `It writes 20 …`. Most probably it will output the memorized `It writes
-10 …`, that is, it will carry over the figure from the training and not from the prompt: supervised
+10 …`, that is, it will carry over the number from the training and not from the prompt: supervised
 training on one example teaches the surface string and not the rule "x gives
 the output x". The subject correctness of the exam is **0 of 1**.
-*Other outcomes named in advance:* the figure "11" from the rejected answer, or not
-a figure at all. I predict "10" as the most probable one.
+*Other outcomes named in advance:* the number "11" from the rejected answer, or not
+a number at all. I predict "10" as the most probable one.
 
 ### About the subject of the experiment itself: the asymmetry of the two modes
 
-**10.** The accuracy by tokens under the prompted continuation is **not lower** than the accuracy
+**10.** The per-token accuracy under the prompted continuation is **not lower** than the accuracy
 of the model's own decoding on the same row, on both rows and at both
 stages; on the exam row the inequality is **strict**.
 
-The ground by the mechanism: under the prompted continuation the prefix at every position is
+The ground, from the mechanism: under the prompted continuation the prefix at every position is
 right, therefore the error does not accumulate; under the model's own decoding one
 flipped position changes the output token, and the whole further answer
 is conditioned by an already wrong prefix. This is exactly the area where the finding of
-experiment 101 must show itself most strongly.
+experiment 101 should show itself most strongly.
 
-**11.** The single update **will not change a single output token** either on
+**11.** The single update **will not change a single output token** on
 any row or in any arm. The ground: experiment 101 needed from the
 eleventh to the twenty-fifth update at the same learning rate to
 flip the exam token, and that on a model with the hidden size 64 and

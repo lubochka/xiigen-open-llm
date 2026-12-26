@@ -10,13 +10,13 @@ One historical BPE Train on "ab ab ab ab" created a vocabulary of 257 and the me
 | EXAM (a,c) | [97,99] / [97,99]; 1/1 | [97,99]; 1 | [97,99]; 1 |
 | CONTROL (x,y) | Not measured | [120,121]; 1 | [120,121]; 1 |
 
-The independent check used fixed strings, UTF8 bytes and a Base64 vocabulary. The positions of the answer are saved; the full masks are not saved. The mask of B [0,1] and the target (row0, ID98) are computed and not obtained by a new native call. The control xy used separate Encode, without CreateBatch.
+The independent check used fixed strings, UTF8 bytes and a Base64 vocabulary. The positions of the answer are saved; the full masks are not saved. The mask of B [0,1] and the target (row 0, ID98) are computed and not obtained by a new native call. The control xy used separate Encode, without CreateBatch.
 
-The old proposal "add the missing protection Validate" is wrong: an exact check of the IDs/masks already existed then. Its owners are stated in plans82/83; a new transfer was not performed. The current BPE differs in the training API, the nullable EosToken and DecodeToBytes; Q008 does not read EosToken. The ASCII result does not prove RU/HE or multi-byte boundaries.
+The old proposal "add the missing protection Validate" is wrong: an exact check of the IDs/masks already existed then. Its owners are stated in plans 82/83; a new transfer was not performed. The current BPE differs in the training API, the nullable EosToken and DecodeToBytes; Q008 does not read EosToken. The ASCII result does not prove RU/HE or multi-byte boundaries.
 
 | Historical expense | Confirmation |
 |---|---|
-| 1 Train; 16 Encode | 13 direct records +3 by the source |
+| 1 Train; 16 Encode | 13 direct records +3 from the source |
 | 1 CreateBatch | Inside it another 1 Save(Stream), 1 Load(Stream); 3 logical saves in all |
 | Successful build | MSBuild 28.51 s; external timer 31.301 s |
 | Execution | External 3.078 s; internal 2.035 s; Train 0.015699 s |
@@ -24,6 +24,6 @@ The old proposal "add the missing protection Validate" is wrong: an exact check 
 
 CPU/RAM are not measured. The runner does not enforce the printed time limits. The old logs are kept.
 
-The fresh saved ASCII checker: the original data exit0; one substitution of a position 1→0: OWNERSHIP/SCORED_RESPONSE_POSITIONS, exit2. These are two processes of checking data and not a native acceptance. New build/Train/Load/Encode/CreateBatch/Forward/Generate: 0. A repeated training is not required; the load of the state and plan83 remain UNRUN.
+The fresh saved ASCII checker: the original data exit0; one substitution of a position 1→0: OWNERSHIP/SCORED_RESPONSE_POSITIONS, exit2. These are two processes of checking data and not a native acceptance. New build/Train/Load/Encode/CreateBatch/Forward/Generate: 0. Retraining is not required; the loading of the state and plan 83 remain UNRUN.
 
 The sources: [evidence and commands](codex-evidence.json), [checker](codex-check-saved.mjs), [Program](../../Program.cs)214,309–355,559–633; [Validate](../../../../../11.DPO/Models/DpoExactPairMaterial.cs)120–137; [runner](../../Run-Experiment.ps1)90–128; [the old report](../attempt-0001/report.md)58,111.

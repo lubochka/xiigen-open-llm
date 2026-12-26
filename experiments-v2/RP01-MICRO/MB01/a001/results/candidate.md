@@ -18,6 +18,6 @@ Limitations: in time the result is **negative**: 74.021 → 77.774 ms on one
 pair of runs; the processor time and the number of garbage collections are identical, there is no explanation
 of the difference, a speed-up is not claimed. The training matched bit for bit: the logits, the losses,
 the weights, the moments, step 404. The accuracy did not change: 2 of 4 in both arms. The donor
-acquired one answer of two, which does not exceed a constant mark.
+acquired one answer of two, which does not exceed a constant label.
 
 Status: a candidate for a decision of Luba. The analysis: [`report.md`](report.md).

@@ -43,7 +43,7 @@ The damaged arm responds to a preference step **3.3 times more strongly** than t
 
 This is important. Until now the fading looked like a loss of sensitivity **to the lessons**, both
 outdated and corrected. It turned out that it extends to the **preference steps** as well,
-that is, to a completely different mechanism of training. So the matter is not in what exactly is fed to the
+that is, to a completely different mechanism of training. So the point is not what exactly is fed to the
 input: a model gone deaf responds worse to any influence that changes the preference.
 
 ## What this means in practice
@@ -60,7 +60,7 @@ input: a model gone deaf responds worse to any influence that changes the prefer
 
 Ten steps are a budget assigned in advance. The pace is linear over these ten points; whether it will come to
 a saturation or speed up further is **not measured**. I give the estimate of 380 steps as a direct
-recalculation of the current pace and not as a measured result, and one must not rest on it.
+recalculation of the current pace and not as a measured result, and it must not be relied on.
 
 Other instruments of restoration, a larger training step, another pair of preferences, a repeated
 acquisition, were not checked here.

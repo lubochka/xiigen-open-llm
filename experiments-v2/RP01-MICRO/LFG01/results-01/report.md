@@ -1,4 +1,4 @@
-# Experiment 66: 625 957 bytes per update, the prediction agreed to 0.3 %, and the whole family 04–07 is finally put together
+# Experiment 66: 625 957 bytes per update, the prediction matched within 0.3 %, and the whole family 04–07 is finally put together
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
 The trainable unit is the Transformer of the project with low-rank adapters, preference training.
@@ -9,7 +9,7 @@ execution_status: `COMPLETED`.
 learning_validity: `VALID_FOR_NAMED_UNIT`: the training matched byte for byte in all six runs;
 the trained start is confirmed: both lessons are answered completely right, 33 characters of 33.
 hypothesis_status: `SUPPORTED_FOR_NAMED_METRIC`, the axis: allocated bytes per update.
-The sign declared in advance is fulfilled, and the prediction from the card was confirmed.
+The criterion declared in advance is met, and the prediction from the card was confirmed.
 
 The raw files: [the summary](verdict.json), six directories `run-NN-X`,
 the card: [INITIAL-GRADIENT-COPY-QUALIFIED-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/INITIAL-GRADIENT-COPY-QUALIFIED-01.md).
@@ -29,22 +29,22 @@ This is the **last** resource factor of the family 04–07 that had not been mea
 | as it was | 1 879 187 220 · 1 879 191 087 · 1 879 193 823 | 1 879 191 087 | 0.0004 % |
 | the correction | 1 878 564 620 · 1 878 565 130 · 1 878 568 100 | 1 878 565 130 | 0.0002 % |
 
-The ranges do not cross. **The saving: 625 957 bytes per update**, 0.0333 % of the whole
+The ranges do not overlap. **The saving: 625 957 bytes per update**, 0.0333 % of the whole
 training. This is the largest of the three remeasured savings of the family.
 
-## The prediction agreed to 0.3 %
+## The prediction matched within 0.3 %
 
 The card declared the calculation **before** the run: the initial gradient has the shape of the logits, 124 positions
-by 629 words of the vocabulary of 4 bytes each, 311 984 bytes per copy, two backward passes per update,
+times 629 words of the vocabulary, 4 bytes each, 311 984 bytes per copy, two backward passes per update,
 624 016 bytes in all.
 
-Measured: 625 957. **A divergence of 0.3 %.** This is the best comparison in the whole series: the number is not simply
+Measured: 625 957. **A divergence of 0.3 %.** This is the best reconciliation in the whole series: the number is not simply
 reproducible, it is derived from the length of the sequence, the size of the vocabulary and the number of passes
 even before the run is started.
 
 ## The time: again without a conclusion
 
-The spreads are 20.8 % and 24.4 %, the ranges cross. The third experiment in a row confirms the conclusion
+The spreads are 20.8 % and 24.4 %, the ranges overlap. The third experiment in a row confirms the conclusion
 of experiment 63: the time is not measurable on this machine.
 
 ## The conditions of lawfulness are fulfilled
@@ -66,7 +66,7 @@ Now all four resource factors are measured again where the training is real:
 
 Here is the answer to the question for the sake of which the family was set up. **All four optimisations together
 save six hundredths of a per cent of the allocated memory.** Separately each is measurable and
-confirmed by ranges that do not cross; together they do not change the order of magnitude of the expense.
+confirmed by ranges that do not overlap; together they do not change the order of magnitude of the expense.
 
 The factor of experiment 04 stands separately: in memory it gives almost nothing, but in time its
 direction is confirmed three times (experiments 60, 61, 63), though without a value, because the time

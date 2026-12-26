@@ -14,12 +14,12 @@ the run was not repeated: only the strength of the final record is lowered.
 ## 0. The main result of the experiment
 
 The largest and the most reliable thing that this run measured is **not the difference between the arms but the size
-of the artefact of the length in the present summing reduction**. It is taken at the start, before a single change of the weights, and
+of the length artefact in the present summing reduction**. It is taken at the start, before a single change of the weights, and
 is identical in both arms, therefore it does not depend on any arm.
 
 On the prompt `C# sign 4-9:` the right eight-character answer `negative` gets −49.2495 by the sum, and
 the wrong one-character `+` gets −6.2811. **The right answer loses to the wrong one 42.97
-units purely for the length**: for the seven superfluous negative summands and not for the meaning. On the very same
+units purely for the length**: for the seven extra negative summands and not for the meaning. On the very same
 set of scored positions the right answer wins by the average: −6.1562 against −6.2811, that is,
 by 0.12 of a unit.
 
@@ -28,7 +28,7 @@ the sum and 3 of 4 (0.75) by the average**. Both pairs that are lost by the sum 
 the right answer is long.
 
 **How this is qualified.** This is a property of the **scoring rule** and not an improvement of the model: the weights had not
-changed yet at this moment, both arms stood at one point. The passport directly forbids passing off a change
+changed yet at this moment, both arms stood at one point. The passport explicitly forbids passing off a change
 of the scoring method as an improvement of the model, and this is not done here. The detailed numbers are in section 4.
 
 ---
@@ -91,10 +91,10 @@ materialiser of exact pairs and not by this experiment.
 
 ## 3. The control of the harness: three checks, all passed
 
-### 3.1. A pair of equal length: the sum and the average are obliged to match
+### 3.1. A pair of equal length: the sum and the average must match
 
 On the donor prompt `C# result sign: 9-4 =` with the answers `+` and `-` exactly one character is scored,
-therefore the denominator of the average equals one and both reductions are obliged to give one and the same number.
+therefore the denominator of the average equals one and both reductions must give one and the same number.
 
 The score by the sum is −1.3478643, the score by the average −1.3478643, the divergence of the scores is **0**. The largest
 divergence of the derivatives over all coordinates is **0**. This is checked on the initial cached values
@@ -103,21 +103,21 @@ of the output of the model, without a single additional update.
 ### 3.2. The central difference against the analytical derivative
 
 This was checked on the many-character answer `negative` (eight scored characters) for both reductions, on two
-coordinates of the output of the model, with a step of 0.001 and the tolerance of the passport: 0.0001 by the modulus or a relative one of
+coordinates of the output of the model, with a step of 0.001 and the tolerance of the passport: 0.0001 in absolute value or a relative one of
 0,01.
 
-| Reduction | Coordinate | Difference | Formula | Divergence by the modulus | Relative |
+| Reduction | Coordinate | Difference | Formula | Absolute divergence | Relative |
 |---|---|---|---|---|---|
 | sum (native) | the needed character | 0.99881440 | 0.99881440 | 1.66·10⁻⁸ | 1.66·10⁻⁸ |
 | sum (native) | a neighbouring character | −5.213210·10⁻⁴ | −5.213210·10⁻⁴ | 4.15·10⁻¹² | 7.96·10⁻⁹ |
 | average (new) | the needed character | 0.12485180 | 0.12485180 | 2.07·10⁻⁹ | 1.66·10⁻⁸ |
 | average (new) | a neighbouring character | −6.516513·10⁻⁵ | −6.516513·10⁻⁵ | 5.19·10⁻¹³ | 7.96·10⁻⁹ |
 
-The reserve up to the tolerance is six orders of magnitude. The numerator and the denominator in the arm with the average are taken from one and
+The margin to the tolerance is six orders of magnitude. The numerator and the denominator in the arm with the average are taken from one and
 the same mask of scored positions: the denominator of the score is 8, the denominator of the derivative is 8.
 
 **An honest record of the first failure of this check.** In the first run the control 3.2 failed, and to blame
-was my harness and not the product. An analysis by the numbers: the central difference with a step of 0.001 subtracts two
+was my harness and not the product. The analysis in numbers: the central difference with a step of 0.001 subtracts two
 almost equal numbers; with a sum over eight characters the score itself has a size of about 44, and the step
 of single precision at 44 is approximately 2.6·10⁻⁶, that is, comparable with the measured difference. On
 the neighbouring coordinate, where the true derivative equals −5.21·10⁻⁴ for the sum and −6.52·10⁻⁵ for the average,
@@ -154,7 +154,7 @@ any of the arms.
 In the second row the punishment for the length is seen in its pure form: the right eight-character answer `negative`
 loses to the wrong one-character `+` by 43 units by the sum, and wins against it by the average
 by 0.125 of a unit on the very same set of scored positions. The difference of 43 units is not the meaning, it is
-seven superfluous summands.
+seven extra summands.
 
 In summary over the four training pairs:
 
@@ -164,7 +164,7 @@ In summary over the four training pairs:
 - pairs with a LONG preferred answer where it won by the sum: **0 of 2**, both before the training and after it,
   in both arms.
 
-**This is a change of the measuring rule and not an improvement of the model.** The passport directly forbids passing off a change
+**This is a change of the measuring rule and not an improvement of the model.** The passport explicitly forbids passing off a change
 of the scoring method as an improvement of the model, and I do not do this: the weights of the model had not changed yet at this moment.
 The value of the number is in something else: it shows the size of the artefact with which the present score lives.
 
@@ -198,18 +198,18 @@ one run and without an estimate of the spread a difference of such a size **does
 is confirmed**: it lies below the resolution that this experiment can defend. Therefore
 the final mark of the experiment is `DIFFERENCE_BELOW_DEFENSIBLE_RESOLUTION`.
 
-By the rule of the verdict written in the code **before** the run ("better on at least one axis and no worse on
+Under the verdict rule written in the code **before** the run ("better on at least one axis and no worse on
 any"), the formal outcome was `SUPPORTED_FOR_NAMED_METRIC`. The rule did not change and was not adjusted
 to the result; only the strength of the final record is lowered.
 
-**A remark for future settings and not a rule changed in hindsight.** The rule "better on at least
+**A remark for future setups and not a rule changed retroactively.** The rule "better on at least
 one axis and no worse on any" turned out to be too coarse for differences of such a size: it does not
-contain a minimal significant difference and therefore fires on a difference in the fourth digit.
+contain a minimal significant difference and therefore fires on a difference in the fourth decimal place.
 Future passports of this family should set a minimal significant difference for each axis and
 demand at least several repetitions for an estimate of the spread. The rule of the present experiment remained
 untouched in the code.
 
-### The deteriorations: next to it, not hidden in an average
+### The deteriorations: shown alongside, not hidden in an average
 
 The reward margin relative to the reference, in the neutral units of the sum, after the training:
 
@@ -242,13 +242,13 @@ The prompt in all four pairs takes 12 characters; only the answer is scored.
 1. **The advantage of arm B is tiny.** 1.61·10⁻⁴ with the size of the axis itself of 45.64 is a relative difference
    of 3.5 millionths. The rule of the verdict did not contain a minimal significant threshold, therefore formally
    "better" fired. This must not be called a proved advantage of the average over the sum.
-2. **Not one discrete indicator moved.** The share of right answers, the examination, the retention, the share of
+2. **Not one discrete metric moved.** The share of right answers, the examination, the retention, the share of
    "the preferred one is ahead", the victories of the long preferred ones: everything remained exactly the same. Over four
    updates with a rate of 0.00001 the weights shifted by 4·10⁻⁵; this is too little for something
    to switch over.
 3. **0 → 0 by the share of right answers is neither a proof of an absence of training nor a proof
    of a loss of the skill.** There is a separate cause of a measuring nature here: the passport sets a generation
-   of exactly up to eight characters without a final marker, and the admissible reference answers are sometimes one
+   of exactly up to eight characters without an end marker, and the admissible reference answers are sometimes one
    character long. The model physically cannot stop after one character, therefore a full answer will never
    match a one-character reference. An after-the-fact observation outside the assigned axes, not counted into
    an axis: on the retention row `C# result sign: 9-4 =` the first generated character equals `+`, that is,
@@ -256,20 +256,20 @@ The prompt in all four pairs takes 12 characters; only the answer is scored.
 4. **One comparison of two arms over four updates does not establish stability.** There were no repetitions with
    other seeds, there were no other lengths of answers, there were no other subject domains, there were no other
    models.
-5. **Arm A is a repetition by formulas of the present behaviour of the product and not a run of the product
+5. **Arm A is a formula-level repetition of the present behaviour of the product and not a run of the product
    trainer itself.** The match of the formulas is confirmed by a comparison with the product public score (the divergence is
    0), but the publication of a checkpoint, the rollback of a step and the memory of the answers of the reference from the product path
    were not reproduced here.
 
 ---
 
-## 7. The divergences of the passport and the implementation
+## 7. The divergences between the passport and the implementation
 
 Recorded honestly, the product code was not edited.
 
 | What | Passport | Actually | Influence on the comparison |
 |---|---|---|---|
-| Weight decay | 0 | 0.01 (rigidly set in the product trainer) | identical in both arms, the factor is preserved |
+| Weight decay | 0 | 0.01 (hard-coded in the product trainer) | identical in both arms, the factor is preserved |
 | Clipping of the gradient norm | 1 | not done at all | identical in both arms, the factor is preserved |
 | Margin coefficient | 0.1 | 0.1 | matched |
 | Learning rate | 0.00001 | 0.00001 | matched |
@@ -281,7 +281,7 @@ one narrow experimental copy of the training step and not through the product cl
 preserves all the guards: the check of the exact material of a pair, the passport of the admission of each pair, the ban on a paid
 external side, the permission of the server side of the admission before the first change of the weights and an update of only
 those arrays for which a gradient is explicitly permitted. Not reproduced are: the publication of a checkpoint
-by the means of the product trainer (the experiment saves the weights itself), the rollback of a step at an error of the publication and
+by the means of the product trainer (the experiment saves the weights itself), the rollback of a step on a publication error and
 the memory of the answers of the reference.
 
 The snapshot of the sources named by the passport: `6e58d068db4de36b82afff49fd8a8f98eba8eb9c`. The actual
@@ -293,8 +293,8 @@ is recorded before the first access to the model.
 ## 8. The costs
 
 The total time is 9.04 seconds, the processor time 4.53 seconds, the peak of the working memory 80.6 megabytes.
-The training of arm A took 1.43 seconds, of arm B 3.07 seconds. The deadline of the passport for the run, 1200 seconds,
-is kept with a large reserve.
+The training of arm A took 1.43 seconds, of arm B 3.07 seconds. The passport's time limit for the run, 1200 seconds,
+is met with a large margin.
 
 The budget is kept exactly, without excesses: updates 8 of 8, presentations of pairs 32 of 32, forward passes
 of the training 128 of 128, backward ones 64 of 64, generations 32 of 32, batches of the scoring of candidates 32 of 32, in all
@@ -302,7 +302,7 @@ of the training 128 of 128, backward ones 64 of 64, generations 32 of 32, batche
 
 ---
 
-## 9. The exact source file, the method and the candidate of a correction
+## 9. The exact source file, the method and the candidate correction
 
 The place in the product being checked: the file `C:/Projects/llm_mvp_core/11.DPO/DpoTrainer.cs`, the method
 `ComputeTargetLogProbs` (lines 1116–1149) and the method `BackwardLogProbs` (lines 1152–1201). The choice
@@ -311,13 +311,13 @@ of the reduction is not an independent decision today: it is computed as
 automatically means "the sum". Both reductions are already written in the product: the branch with the average is used
 for outdated material.
 
-**The candidate of a correction (a proposal, not a permission for an edit).** Make the reduction an explicit declared
+**The candidate correction (a proposal, not a permission for an edit).** Make the reduction an explicit declared
 parameter of the training goal and not a consequence of the version of the material: pass it together with the version of the goal,
 change the denominator of the score and the denominator of the derivative by one and the same change and issue a new name
 of the version of the goal, so that old receipts cannot be confused with new ones.
 
 **What this run does NOT give as a ground for such a correction.** The influence of the average on the training itself is measured
-here at the level of the fourth digit and is indistinguishable from an insignificant one. This run grounds another,
+here at the level of the fourth decimal place and is indistinguishable from an insignificant one. This run grounds another,
 narrower conclusion: **the present summing reduction makes the length of an answer the decisive factor of the preference**:
 the right eight-character answer loses to the wrong one-character one by 43 units, and the share of pairs with
 a right preference falls from 3 of 4 to 2 of 4 only because of the method of the reduction. This is a measured fact
@@ -330,16 +330,16 @@ other subject domains.
 
 All the files are in the folder `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0501/results/attempt-0001`:
 
-- `before.json`: the inventory of the inputs with the fingerprints, the identities of the sources, the description of the difference of the arms,
+- `before.json`: the manifest of the inputs with the fingerprints, the identities of the sources, the description of the difference of the arms,
   the proof of the single factor, the whole control of the harness and the taking of the panel at the start for each
   arm;
 - `arms.json`: both arms in full: the records of each update tied to the state, the row-by-row
   numbers of each pair, the shifts of each named weight, the state of the optimizer and of the admission;
 - `after.json`: the final states of both arms, the fingerprints of the weights, the state of the optimizer and
   of the generator, the list of the saved checkpoints, the final taking of the panel;
-- `metrics.json`: the summarised indicators, the definitions of all the shares, the divergences of the passport and the implementation,
+- `metrics.json`: the summarised metrics, the definitions of all the shares, the divergences between the passport and the implementation,
   the limits of the conclusion;
-- `status.json`: the acceptance document of the attempt with the full indicators;
+- `status.json`: the acceptance document of the attempt with the full metrics;
 - `build.log`, `run.log`: the full output of the build and of the run;
 - `head.txt`: the actual head of the branch at the moment of the run;
 - `arm-A/weights-after-update-01..04.bin` and `arm-B/weights-after-update-01..04.bin`: four
@@ -367,9 +367,9 @@ hypothesis_status_from_preregistered_rule: SUPPORTED_FOR_NAMED_METRIC
 In human terms, and first the numbers: the run took place completely and within the budget; the training was real in
 both arms and is fit for a comparison. Of the six axes named before the run **five gave a complete draw**,
 and the only difference was **1.61·10⁻⁴ with the size of the axis of 45.64**: 3.53·10⁻⁶ of the axis and 3.73
-per cent of the own shift of each arm, without a single repetition and without an estimate of the spread, over four
-updates. Only after these numbers can one speak of the word "confirmed": **to claim a confirmation
-of the hypothesis on such a difference is not allowed**, it lies below the resolution of the experiment. The rule written in the code
+per cent of each arm's own shift, without a single repetition and without an estimate of the spread, over four
+updates. Only after these numbers can one speak of the word "confirmed": **a confirmation
+of the hypothesis must not be claimed on such a difference**, it lies below the resolution of the experiment. The rule written in the code
 before the run formally gave `SUPPORTED_FOR_NAMED_METRIC`; the rule was not rewritten, the numbers did not
 change, the run was not repeated: only the strength of the final record is lowered.
 

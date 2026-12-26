@@ -1,13 +1,13 @@
-# HIERARCHICAL-LOCAL-HISTORY-01: the trained row has to be read by the history of the cluster into which we predict
+# HIERARCHICAL-LOCAL-HISTORY-01: the trained row has to be read using the history of the cluster into which we predict
 
-The topic of the training is orchestration: the order of checking and saving a task. The trained mechanism is the counting
-`BigramMarkov` from project 34, not a further training of a neural network and not a low-rank adapter.
+The topic of the training is orchestration: the order of checking and saving a task. The trainable mechanism is the counting
+`BigramMarkov` from project 34, not continued training of a neural network and not a low-rank adapter.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
 execution_status: `COMPLETED`.
 learning_validity: `VALID_FOR_NAMED_UNIT`: the unit is a hierarchy of counting models (the trainer
-`E05LocalTraining.Fit` → the changed state: the tables of the counters of the level of the clusters and inside
+`E05LocalTraining.Fit` → the changed state: the counter tables at the level of the clusters and inside
 the clusters → the consumer: the loop of the hierarchical reading).
 hypothesis_status: `SUPPORTED_FOR_NAMED_METRIC`: on two axes: "how many of the 16 assigned
 queries got the right answer after the training" and "do the answers change with a renumbering of the members
@@ -35,7 +35,7 @@ The only factor:
   observed token before the prediction of the next one; the future right token is not used.
 
 What did not change: the selection of the subsequence, the formula of the counters, the choice of the next cluster, the resolution
-of ties, the rollback and the semantic marks. The clustering is set in advance: the external kMeans and the division of words
+of ties, the rollback and the semantic labels. The clustering is set in advance: the external kMeans and the division of words
 into parts are not started in this experiment; this is a control common to both arms that excludes an accidental
 shift of the clusters.
 
@@ -49,17 +49,17 @@ The actual counters matched the assigned budget to the unit:
 | Predictions of the level of the clusters | 128 | 128 |
 | Predictions inside a cluster | 80 | 80 |
 | Native predictions in all | 208 | 208 |
-| Queries of the examination | 128 | 128 |
-| Times the laboratory control "there is no history of the target cluster" worked | 0 | 0 |
+| Exam queries | 128 | 128 |
+| Times the laboratory control "there is no history of the target cluster" fired | 0 | 0 |
 
-The training really took place and is not replaced by statics. Before the lessons only
-the cluster "beat" got its own model (a subsequence of 16 observations, the row of the counters `[15]`); after
-the lessons all three clusters did (subsequences of 60, 60 and 32, the row of the beat `[31]`). The four
-control queries of the beat were read exactly from this positive trained row.
+The training really took place and is not substituted by static data. Before the lessons only
+the cluster "heartbeat" got its own model (a subsequence of 16 observations, the row of the counters `[15]`); after
+the lessons all three clusters did (subsequences of 60, 60 and 32, the heartbeat row `[31]`). The four
+heartbeat control queries were read exactly from this positive trained row.
 
 ## The table "before" and "after" on one and the same 16 queries
 
-| Condition | State | Right of 16 | Intercluster of 12 | Beat of 4 | check→save | save→check |
+| Condition | State | Right of 16 | Intercluster of 12 | Heartbeat of 4 | check→save | save→check |
 |---|---|---:|---:|---:|---:|---:|
 | A / canonical | before | 6 | 2 | 4 | — | 2 of 6 |
 | A / canonical | **after** | **10** | **6** | 4 | **0 of 6** | 6 of 6 |
@@ -70,7 +70,7 @@ control queries of the beat were read exactly from this positive trained row.
 | B / rearranged | before | 6 | 2 | 4 | — | 2 of 6 |
 | B / rearranged | **after** | **16** | **12** | 4 | **6 of 6** | 6 of 6 |
 
-An analytical lower control: the constant answer "beat" gives exactly **4 of 16** and only in its own
+An analytical lower control: the constant answer "heartbeat" gives exactly **4 of 16** and only in its own
 class. Both states "after" are above this line, the state "before" (6 of 16) is too, but its advantage
 is given only by an accidental match of the constant answer `validate_input`.
 
@@ -102,12 +102,12 @@ The semantic comparison of the two orders of the composition (the predictions ar
 1. **There is no gain in the expense, and it is not claimed.** The allocations for the training matched byte for byte
    (2 152 bytes "before", 4 552 bytes "after" in both arms); the allocations for reading the panel are practically
    equal (39 408 bytes in both arms after the training). The retained trained state is identical:
-   184 bytes "before", 448 bytes "after". The arm "change" also stores a small dictionary of the history by
-   clusters: at this size it did not get into the measurements.
+   184 bytes "before", 448 bytes "after". The arm "change" also stores a small dictionary of the history per
+   cluster: at this size it did not get into the measurements.
 2. **The time is not a proof.** The first training took 18.97 ms, the other seven
    from 0.02 to 0.11 ms; the first reading 6.19 ms, the others about 0.08–0.10 ms. This is the just-in-time
    compilation and not a property of the factor; there is nothing to attribute the difference of time between the arms to.
-3. **The four control queries of the beat do not tell the arms apart**: 4 of 4 under all eight conditions. There
+3. **The four heartbeat control queries do not tell the arms apart**: 4 of 4 under all eight conditions. There
    the source and the target lie in one cluster, and both readers feed one and the same number.
 4. **The state "before" is identical under all four conditions** (6 of 16): as long as the clusters "check" and
    "save" do not have their own models, the reader goes into the rollback with the local number 0, and both arms behave
@@ -118,7 +118,7 @@ The semantic comparison of the two orders of the composition (the predictions ar
 The most important observation: **the visibility of the mistake depends on the numbering**. In the canonical order the direction
 "check → save" breaks in the arm "control", in the rearranged one "save → check",
 and the total accuracy is one and the same in both cases, 10 of 16. Without an analysis by directions this
-would look like a stable "10 of 16", although different queries are mistaken.
+would look like a stable "10 of 16", although different queries go wrong.
 
 | Query | Source | Predicted cluster | What is fed into the target model | Row that was read | Reference | A / canonical | B / canonical |
 |---|---|---|---|---|---|---|---|
@@ -139,15 +139,15 @@ the canonical order the local number `persist_policy` accidentally equals the nu
 and the answer matched. As soon as the members of the cluster are rearranged, the same query breaks, although the training,
 the reference and the data are the same. In the arm "change" the answer did not change.
 
-The control query of the beat q13 reads under all conditions the trained row of the cluster "beat"
+The heartbeat control query q13 reads under all conditions the trained row of the cluster "heartbeat"
 (`[15]` before the lessons, `[31]` after) and answers right: this is the required nonzero "before".
 
 ## The meaning for the topic
 
 For orchestration this means: the hierarchy first guesses the **phase** correctly (after a check comes
 a save), but then looks for the particular step inside it by the number of a step from the previous phase. On
-phases of a parallel construction such a mistake is masked, a half of the answers match accidentally,
-and with any renumbering of the steps it pops up in another place. Reading by the history of the target phase makes
+phases of a parallel construction such a mistake is masked: half of the answers match accidentally,
+and with any renumbering of the steps it pops up in another place. Reading using the history of the target phase makes
 the answer depend on what has already happened in this phase, and it stops depending on how
 the steps are numbered.
 
@@ -157,25 +157,25 @@ the steps are numbered.
   are identical in both arms. This is not a complete repetition of the original hierarchical experiment and not a check
   of the neural part of RP01.
 - The set is synthetic and on one topic: 7 events, 152 training tokens, 16 queries. This is not
-  a family-separated examination of a real orchestration and not a measurement of the quality of a translation.
+  a family-separated exam of a real orchestration and not a measurement of the quality of a translation.
 - One run in a fixed order of the conditions. The observed difference of the quality is stable by construction
   (a counting model is deterministic), but no statements about the stability of the time are made.
 - The question "should one train on a filtered subsequence at all" was not decided here.
 - The behaviour of the original with a complete absence of the history of the target cluster was not investigated:
-  the laboratory control did not work even once (0 of 128).
-- The protection of the original about 50 seen tokens remained in the product without a change and was not applied to the separated
+  the laboratory control never fired (0 of 128).
+- The original's guard on 50 seen tokens remained in the product unchanged and was not applied to the separated
   local part.
 
 ## The candidate and the place of the future correction
 
 The product code was not changed by this experiment. The address of the future correction is
 `34.Experiments/Experiments/E05HierarchicalPrediction.cs:125–147`: store the last observed
-local state by cluster, feed into the model of the predicted cluster the state of **the same**
+local state per cluster, feed into the model of the predicted cluster the state of **the same**
 cluster and reset the history between independent sequences. The training of lines 108–123
 is kept without a change. The analysis of the candidate is next to it in `candidate.md`. The transfer into the product is a separate
 decision of Luba; this experiment does not change the common list of possible edits.
 
 The environment: the development kit `dotnet` 10.0.302, the working environment `net9.0` (execution on .NET 9.0.18).
-The build passed without warnings, the only permitted entry ended with a zero code.
+The build passed without warnings, the only permitted entry point exited with code zero.
 The copies `Native/MarkovChain.cs` and `Native/ExperimentTypes.cs` are equal byte for byte to the pinned sources
 (the fingerprints are in `source-manifest.json`).

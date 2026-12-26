@@ -19,7 +19,7 @@ there are no arms that were not performed.
 
 ## What was changed
 
-The lesson records key words into the memory of the route and at that **brings the spelling to
+The lesson records key words into the memory of the route and in the process **brings the spelling to
 a single form**: `C#` becomes `csharp`, `.NET` becomes `dotnet`, then everything goes to lower
 case. This is done by the trainer `RoutingProfileTrainer.ExtractKeywords`.
 
@@ -55,7 +55,7 @@ Two lessons, one presentation each:
 
 The four tasks of the panel: `C# .NET` → `code`; `.NET C#` → `code`; `csharp dotnet` → `code`;
 `manual guide` → `docs`. A hint of the topic and a direction were not set either in the lessons or in
-the panel: their addition would have hidden the loss being checked.
+the panel: their bonus would have hidden the loss being checked.
 
 The initial state of each process is an empty dictionary of profiles, set explicitly. In each
 process: four answers before the training, one training on two lessons, the same four answers
@@ -90,7 +90,7 @@ is checked.
 |---|---:|---:|---:|---:|---|
 | Right answers of four | 0 | 2 | 0 | **4** | Two notations where the technology is written as `C#`/`.NET` are no longer lost |
 | Refusals "edge of knowledge" of four | 4 | 2 | 4 | **0** | The control does not make a mistake but refuses to answer |
-| Wrong routes of four | 0 | 0 | 0 | 0 | Neither arm chose a foreign route |
+| Wrong routes of four | 0 | 0 | 0 | 0 | Neither arm chose the other route |
 | Confidence on `C# .NET` | 0.010 | 0.200 | 0.010 | **0.440** | The threshold of the routing is 0.40; 0.200 is below it, 0.440 above |
 | Matches of a key on `C# .NET` | 0 | 0 | 0 | **2** | Two learned keys instead of zero |
 | Learned keys of the route "code" | — | `csharp`, `dotnet` | — | `csharp`, `dotnet` | They match |
@@ -102,7 +102,7 @@ is checked.
 **The trained states of the two arms matched completely**: identical profiles, identical
 keys, an identical size. The answers before the training in the two arms matched character by character too.
 
-### The price of the transition of the training and of the reading
+### The price of the transition, in training and in reading
 
 | Quantity | Control | Change | Difference |
 |---|---:|---:|---:|
@@ -117,13 +117,13 @@ keys, an identical size. The answers before the training in the two arms matched
 ## The gains and the deteriorations
 
 **The gain, the main and measured one.** Knowledge that was already recorded began to be found: two queries
-where the technologies are written as in live speech (`C# .NET`, `.NET C#`) passed from a refusal to
+where the technologies are written as in natural speech (`C# .NET`, `.NET C#`) passed from a refusal to
 the right route. 2 of 4 right answers against 4 of 4 with a completely identical
 trained memory. This is a correction of **the reading of an already recorded key** and not a new training and
 not a new ability to choose routes.
 
 **There are no deteriorations in quality.** The route `docs` is preserved, the already canonical spelling
-(`csharp dotnet`) works in both arms, neither arm output a foreign route.
+(`csharp dotnet`) works in both arms, neither arm output the other route.
 
 **Deteriorations and neutral shifts in the expenses.**
 
@@ -139,7 +139,7 @@ not a new ability to choose routes.
    attributed to the factor.
 3. The first reading in each process takes tens of milliseconds: this is the just-in-time compilation
    and not the price of the replacements.
-4. The peak of the working set of the change is 180 224 bytes lower; the quantity is noisy, no conclusion is drawn
+4. The peak of the working set in the change arm is 180 224 bytes lower; the quantity is noisy, no conclusion is drawn
    from it.
 
 ## The limit of the conclusion and the candidate of a change

@@ -1,7 +1,7 @@
-# N63-INGRESS-LENGTH-LEARNED-01: the screening out of a row that is too long before the trainer: two hundred real updates instead of a pure refusal
+# N63-INGRESS-LENGTH-LEARNED-01: screening out a row that is too long before it reaches the trainer: two hundred real updates instead of a pure refusal
 
-The topic of the training is the documentation of C# code. The trained unit is a real Transformer of the project
-with low-rank adapters on the projections of the query and of the value; the further training is conducted by the native
+The topic of the training is the documentation of C# code. The unit being trained is a real Transformer of the project
+with low-rank adapters on the projections of the query and of the value; the continued training is conducted by the native
 `IncrementalTrainer`, which inside calls the native training step and the native AdamW.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
@@ -21,20 +21,20 @@ the first measurement is [`../results/verdict.json`](../results/verdict.json).
 
 ## What was broken
 
-The previous design created a new untrained base, put new adapters and a new
+The former setup created a new untrained base, attached new adapters and a new
 optimizer: there was no choice of a trained parent at all. Two updates from such a start gave
 zero right characters of the answer both before and after: there was nothing to compare. This experiment depends on the repair
-of the choice of the parent (experiment 10) and checks its own thing: **what the further training does when the list of the lessons
+of the choice of the parent (experiment 10) and checks its own thing: **what the continued training does when the list of the lessons
 has a row that does not fit into the window of the model.**
 
 ## The single factor
 
-Both arms get one and the same logical list: one hundred repetitions of the three
+Both arms get one and the same logical list: one hundred repetitions of the triple
 [`One.cs`, `Two.cs`, `Long.cs`], three hundred presentations, three unique texts. The length in characters:
-`One.cs` 36, `Two.cs` 36, `Long.cs` **221** with a window of the model of 65.
+`One.cs` 36, `Two.cs` 36, `Long.cs` **221** with a model window of 65.
 
 - **Arm A (as it is now):** the whole list is fed to the trainer entirely.
-- **Arm B (the edit):** before the call of the trainer an admission `2 ≤ длина ≤ 65` (2 ≤ length ≤ 65) is applied; 200 presentations
+- **Arm B (the edit):** before the call of the trainer an admission `2 ≤ length ≤ 65` is applied; 200 presentations
   [`One`, `Two`] pass, one hundred presentations of `Long.cs` are honestly recorded as postponed.
 
 Everything else matches: the trainer, the optimizer, the vocabulary from the accepted set, the settings
@@ -51,7 +51,7 @@ TRAINING_SOURCE_ID_DUPLICATE — Training source ids must be unique.
 
 The native passport of the training demands that the identifier of the source be unique within
 one call, while the recipe prescribed building it from the name of the file and the content, so for a hundred
-repetitions of one lesson it matched. There are 0 updates in both arms, the weights did not change, the factor
+repetitions of one lesson it was identical. There are 0 updates in both arms, the weights did not change, the factor
 of the experiment remained unchecked. This is kept entirely in [`../results`](../results) and is
 the first honest measurement.
 
@@ -98,7 +98,7 @@ training rows; the average rank of the right character on `One.cs` fell from 49.
 **A deterioration that must not be hidden:** the control row of another construction, `Pos.cs`, became
 **worse**: the surprise 5.8156 → 5.8640, the average rank of the right character 96.52 → 100.97. Two hundred
 lessons on two short rows shifted the model in their direction at the expense of a construction that it was
-not taught. The examination rows at that improved slightly in the surprise (5.5749 → 5.5496
+not taught. In the process, the examination rows improved slightly in the surprise (5.5749 → 5.5496
 and 5.8446 → 5.7653), but they never gave a single right character of the answer.
 
 **The price of the arms is incomparable and is not a speed-up:** arm A spent 193.3 ms and 655 144 bytes on
@@ -109,10 +109,10 @@ updates. This is different work and not a different speed of one and the same wo
 
 1. **There is no complete answer**: 0 of 2 both before and after, in both arms. The training goal of a complete answer
    remains **open**; what is measured is a partial token shift.
-2. **The denominator of the panel is 42 and not 40.** In this card the prompt is given as `// file: <имя>` (<имя> is the name)
+2. **The denominator of the panel is 42 and not 40.** In this card the prompt is given as `// file: <name>`
    without a line feed, therefore the line feed gets into the answer and there are two more targets than in
    the donor panel. The number of right characters before the training (3) and of complete answers (0 of 2) matched
-   the donor panel; only the denominator diverges, and this is a difference of the agreement about the mask and not
+   the donor panel; only the denominator diverges, and this is a difference in the mask convention and not
    of another state.
 3. **Two hundred lessons are two short texts a hundred times each.** There is nowhere for a growth of generalisation to come from,
    and it is not observed: the examination gave 0 right characters.
@@ -124,12 +124,12 @@ updates. This is different work and not a different speed of one and the same wo
    Without this the recipe does not reach its own factor, which is what the first measurement showed. The content
    of the lessons, the list, the order and the factor are not changed.
 
-The actual expense matched the ceiling of the card: 2 calls of the further training, 200 updates
+The actual expense matched the ceiling of the card: 2 calls of the continued training, 200 updates
 of the optimizer, 20 diagnostic forward passes; generations, preference pairs, calls of
-a teacher and trainings of the vocabulary: zero.
+a teacher and training of the vocabulary: zero.
 
 The environment: `python` 3.14.7, the development kit `dotnet` 10.0.302, the working environment `net9.0`. The build gave
 0 errors. The pinned source `fb9175cc752d41e1cb525e0609b7c96140940217`: 81 copies of the library
-of continuous learning, each compared by its fingerprint, and 29 ready assemblies of the boundary; the original
-library of continuous learning does not enter the boundary. The module of the accepted parent is a byte-for-byte
+of continuous learning, each verified against its fingerprint, and 29 ready assemblies of the boundary; the original
+library of continuous learning is not part of the boundary. The module of the accepted parent is a byte-for-byte
 copy of the executed experiment 10, the fingerprint `5f457541ea…`.

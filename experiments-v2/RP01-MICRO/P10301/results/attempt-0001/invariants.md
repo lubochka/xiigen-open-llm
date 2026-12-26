@@ -15,7 +15,7 @@ first the invariants, then the diff, and only then the checks.
 | the card `P103-stack-before-normalization.md` | `be527b506eb87dc16ba495ea70b6eb02d80fefbd` | 95177 |
 
 The card on the working disk is shorter than the head by 5851 bytes, therefore all the judging
-work went only by the head.
+work was done only against the head.
 
 ## The invariants read from the live code
 
@@ -52,7 +52,7 @@ State = the word-piece vocabulary + the neighbour index + the mapping of the ans
 
 **I-8. An empty trained instance does not exist.**
 `Train` with zero lessons refuses with the code `TRAINING_EXAMPLES_REQUIRED`
-(`KnnLogicalUnit.cs:179`), the constructor is closed (`KnnLogicalUnit.cs:81`).
+(`KnnLogicalUnit.cs:179`), the constructor is private (`KnnLogicalUnit.cs:81`).
 Therefore the cold arm is an observation of the infrastructure `NO_TRAINED_UNIT`
 and not an answer of the model and not an error of the training.
 
@@ -65,12 +65,12 @@ In `KnnLogicalUnit.cs` there are zero members `Save`, `Load`, `Export`, `Import`
 At the same time the parts of the state can be saved: `BpeTokenizer.Save/Load/ComputeStateSha256`
 (`01.Tokenizer/BpeTokenizer.cs:258,272,286,318,325`) and
 `HnswIndex.Save/Load` (`06.VectorSearch/HnswIndex.cs:197,216`).
-That is, the checkpoint is assembled by parts, but there is nothing to return it into the product
-block with.
+That is, the checkpoint is assembled from parts, but there is no way to return it into the product
+block.
 
 ## The expected behaviour of the experiment (before the diff)
 
-The single factor is the place of the input of the detector. The text that goes into the trainable block
+The single factor is the entry point of the detector. The text that goes into the trainable block
 is one and the same in both arms: `raw.ToLowerInvariant()`.
 
 **Arm A: `Detect(raw.ToLowerInvariant())`.** By I-1 and I-5 all three marker
@@ -81,7 +81,7 @@ zero created recipients and zero admitted lessons.
 `python`; three recipients, three admitted lessons.
 
 **The unknown input `hello`.** In both arms `unknown`; there is no answer. Do not create a fictitious
-recipient, do not substitute by the alphabet.
+recipient, do not substitute one in alphabetical order.
 
 ## The acceptance conditions that must catch a corruption
 
@@ -93,7 +93,7 @@ by a corruption, it is not an acceptance.
 | C-1 (`У-1`) | B detects `csharp`/`typescript`/`python` on the three lessons | give B the input in lower case |
 | C-2 (`У-2`) | A detects `unknown` on all three lessons | give A the original input |
 | C-3 (`У-3`) | recipients: A zero, B three | allow training `unknown` |
-| C-4 (`У-4`) | the text for the trainable block is byte for byte one and the same in the arms | give B the original text instead of the lower case |
+| C-4 (`У-4`) | the text for the trainable block is byte for byte one and the same in the arms | give B the original text instead of the lowercased one |
 | C-5 (`У-5`) | `hello` does not receive a learned label | direct the unknown into the first registered block |
 | C-6 (`У-6`) | the accuracy of B on the named lessons is above the threshold of degeneration | replace the learned answer by a constant label |
 | C-7 (`У-7`) | the answer is read from the memory and not from the reference | corrupt the answers stored in the memory |
@@ -103,7 +103,7 @@ by a corruption, it is not an acceptance.
 
 ## What this experiment will certainly not prove
 
-The exam by the card consists of three inputs that coincide with the lessons and one
+The card's exam consists of three inputs that coincide with the lessons and one
 unknown one. Therefore the numbers on the three named inputs are a rereading of what was learned
 and not a generalization on a held-out sample. There is no held-out sample in the assigned set,
 and the executor does not change the composition of the set.

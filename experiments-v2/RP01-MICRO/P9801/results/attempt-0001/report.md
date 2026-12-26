@@ -435,7 +435,7 @@ A repeated inventory after the run: not one source changed.
 
 ## The personal check of the architect
 
-The numbers are accepted by the raw files and not by the packet of the executor.
+The numbers are accepted on the basis of the raw files and not of the executor's packet.
 
 `status.json`: the run is completed, the trainable unit is named with the file and the lines,
 the hypothesis is marked as not supported in a lawful comparison, neural updates

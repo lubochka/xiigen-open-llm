@@ -4,7 +4,7 @@ This is **a correction of the wording of the conclusion and not a new run**. No 
 new training step, not one new call of the model. The original report and the saved data are not
 changed and not rewritten: the correction lies next to them.
 
-## What was said too widely
+## What was said too broadly
 
 The heading of the original report says: "The measured expense: there is no gain, and the cause cannot be
 attributed", and the final line: "on the measured axis there is no gain". Read as a general conclusion,
@@ -12,7 +12,7 @@ this denies an improvement that is measured and saved in the same data.
 
 ## What the saved data show
 
-The file of the indicators (`metrics.json`) has two different stretches, and they diverge in sign.
+The file of the metrics (`metrics.json`) has two different stretches, and they diverge in sign.
 
 **The warm stretch**: there the change helped:
 
@@ -46,4 +46,4 @@ a separate goal, and this experiment was not set up for it.
 ## The limit
 
 The correction touches only the wording of the conclusion. The numbers are taken from the saved file of
-the indicators and the saved report; no new measurements were made.
+the metrics and the saved report; no new measurements were made.

@@ -4,7 +4,7 @@
 
 The result: blocking defects: none. Permitted are the final build of this target within the common build budget of 600s and then one official run after a successful build and BuildEvidence.
 
-The limits of the reviewer's reading: an addressed governance reading, the full plans 80/88 and the files host/copies. The reviewer did NOT perform a new full reload of 16+RTK and did not start training, inference or generation. The full obligatory reload for the current experiment was performed earlier by the executor; this is a separate piece of evidence.
+The limits of the reviewer's reading: a targeted governance reading, the full plans 80/88 and the files host/copies. The reviewer did NOT perform a new full reload of 16+RTK and did not start training, inference or generation. The full obligatory reload for the current experiment was performed earlier by the executor; this is a separate piece of evidence.
 
 The reviewer confirmed the native SFT recipe; the raw token IDs, EOS and the absence of a cut-off by gold; the restoration of S1, the fresh DPO0 and the immutable reference; the diff of the experimental copies; the budgets; the correction of R29. The full equality with the transactional/cache path of the native DpoTrainer remains NOT_MEASURED.
 

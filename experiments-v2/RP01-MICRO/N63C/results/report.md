@@ -1,7 +1,7 @@
 # N63-CORRECTION-COLLISION: an old SFT answer after a correcting DPO
 
 ```text
-What was changed: only the source SFT.Response after one DPO.
+What was changed: only the source of SFT.Response after one DPO.
 Writer → state → reader: StepVector and the native SFT TrainSupervisedNextTokenStep →
 the same q/v-LoRA → teacher-forced scores of the policy, not free generation.
 The actual status/error: ARM A IS MEASURED, ARM B WAS NOT EXECUTED.
@@ -13,7 +13,7 @@ The actual model of the executor: not disclosed by the platform. Student: rp01-c
 
 The collision is confirmed byte for byte: `CurrentIndexedSource` equals `Rejected`, and
 `CorrectedSource` differs from it. All twelve literal texts of the card
-are compared. Arm A teaches the old mistaken text, arm B the corrected one; the order
+are compared. Arm A trains on the old mistaken text, arm B the corrected one; the order
 DPO→SFT, the model, the reference and the optimizers are identical. The public
 `IncrementalTrainer` was not called, the passport of the teacher was not forged:
 `TeacherProvenanceProvided` remained `false`. There are exactly 16 trainable tensors,
@@ -71,13 +71,13 @@ by the field `dpoMetrics` (optimizerStep 1) and by the measured price of the SFT
 ## The conclusion: this is not a valid test of training
 
 **The main thing.** There are no right tokens of the answer either before or after: 0 of 23 in all
-the states. By the permanent rule of the owner of the project such a test is not considered
+the states. Under the project owner's standing rule such a test is not considered
 valid, therefore row 10 **has no measured training result**, and not
 simply "the verdict is invalid". Shifts of the margin in thousandths prove nothing: neither
 an acquisition of the lawful authority by the correcting DPO nor its destruction by a matching
 outdated SFT. They must not be given as a finding.
 
-The cause of the invalidity is in the recipe itself: four updates with a training rate of
+The cause of the invalidity is in the recipe itself: four updates with a learning rate of
 1e-5 on the model rp01-csharp-small/v1 do not give a mastering, therefore the "before" is empty for certain.
 
 **A valid answer is obtained by a separate instrument**,
@@ -92,8 +92,8 @@ the four assigned updates.
 scorings 18 are performed, of 4 updates 2.
 
 **What remains a valid finding** is the mechanical refusal: the native writer
-of the state of the random number generator accepts only the canonical name of the file, therefore item 7 of the card
-cannot be fulfilled in the written form. This is a statement about the contract and not about the training, and it
+of the random-number-generator state accepts only the canonical name of the file, therefore item 7 of the card
+cannot be fulfilled as written. This is a statement about the contract and not about the training, and it
 is confirmed by the call stack.
 
 The record in `required-changes.md` is added on the basis of the measurement of the instrument and not

@@ -7,13 +7,13 @@ each reading and confirmed `stateUnchanged = true` in all four cases.
 
 ## Why the panel was needed
 
-The original experiment compared two arms by the weights and by the allocated memory, but about the
+The original experiment compared two arms on the weights and on the allocated memory, but about the
 main thing, whether the student mastered anything at all, it said nothing. This is written in
 its own bridge word for word:
 
 > "Evaluate/Generate are not called; the quality of the answers is not measured here"
 
-The audit of 23 October therefore demanded: first build a panel by the saved
+The audit of 23 October therefore demanded: first build a panel from the saved
 states and **do not pay for a new training**; if the panel shows only 0 → 0,
 the training qualification did not take place.
 
@@ -29,7 +29,7 @@ the likelihood of the wrong one, their gap, the freely generated answer, the mat
 the exact right answer and the number of matching leading words.
 
 The material is the same as in the experiment: `train.jsonl`, the checksum
-`abb353b31fd5c973fe2e84efbb91e465bf9027a90e870903f36ca66718c78a41` is compared.
+`abb353b31fd5c973fe2e84efbb91e465bf9027a90e870903f36ca66718c78a41` is verified.
 The base is the same: the configuration `e1f960b8…`, the tokenizer `e51c91d8…`, the weights of the base
 `a65887cc…`, 55 records of the checkpoint and 39 base parameters are checked.
 
@@ -50,13 +50,13 @@ This is exactly the signature of a constant answer, for the sake of which the pa
 the student leans to "the first minus the second" in both cases, therefore it hits
 one lesson of two both before and after. There is no gain.
 
-**The conclusion for position 04: the training qualification did not take place.** 0 of 2 → 0 of 2 by
-the exact answer, 0 of 8 → 0 of 8 by the words, 1 of 2 → 1 of 2 by the sign of the gap.
+**The conclusion for position 04: the training qualification did not take place.** 0 of 2 → 0 of 2 on
+the exact answer, 0 of 8 → 0 of 8 on the words, 1 of 2 → 1 of 2 on the sign of the gap.
 Two updates did not teach anything that is visible in the answers.
 
 Separately confirmed is what the experiment itself claimed: arms A and B gave numbers **identical
 bit for bit** on all axes. The factor of comparing bytes instead of an element-by-element
-pass does not influence the result of the training, but it had nothing to measure either.
+traversal does not influence the result of the training, but it had nothing to measure either.
 
 ## The correction and the repeated measurement
 
@@ -90,7 +90,7 @@ noise, therefore a comparison of the whole string gives "no". This is a property
 of the training, and it is shown next to it and not hidden.
 
 The panel does not explain why two updates gave nothing: it only
-measures this. It also does not carry the conclusion over to the arms B of other positions: positions 05, 06
+measures this. It also does not carry the conclusion over to the B arms of other positions: positions 05, 06
 and 07 have their own saved states, and 07 has a different final
 checksum.
 
@@ -105,9 +105,9 @@ The saved states of N62-R1-01 **are not fit** as a proof of a mastering, and
 the resource result of the experiment (minus the allocated memory) remains right only as
 a mechanical observation inside a run that taught nothing.
 
-The next step by the audit is not a repetition of the same run but a new A/B check
+The next step according to the audit is not a repetition of the same run but a new A/B check
 of the resource factor on top of a qualified start, where there is something to preserve.
-The panel is already ready for this: it reads any state by its path and computes the same
+The panel is already ready for this: it reads any state from its path and computes the same
 axes.
 
 ## The files

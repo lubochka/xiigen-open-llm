@@ -7,9 +7,9 @@ change and was not repeated: its nine updates are performed separately, the resu
 ## Why it is needed
 
 The card has only nine updates. At such a volume the model has **zero** right
-tokens of the answer both before and after, and by Luba's rule such a verdict about training
+tokens of the answer both before and after, and under Luba's rule such a verdict about training
 is invalid. The instrument makes the "before" really trained and only then
-measures the same only factor, the policy of eviction from a common memory of two
+measures the same single factor, the policy of eviction from a common memory of two
 records.
 
 ## What is done
@@ -18,7 +18,7 @@ The copies `ReplayBuffer.A.cs` and `ReplayBuffer.B.cs` are taken without changes
 
 1. the common teacher CODE_Q: 1000 updates on A01/A07, the loss 6.7940 → 2.7084;
 2. the state is saved by the real mechanisms (the weights + the moments of the optimizer);
-3. the foreign teacher BUG: 400 updates on B01/B02, the loss 6.5655 → 2.8022;
+3. the teacher of the other domain, BUG: 400 updates on B01/B02, the loss 6.5655 → 2.8022;
    then both groups are added to both copies of the buffer;
 4. both arms are restored from one trained state and went through a **long**
    phase of new lessons: only on it can forgetting show itself at all;
@@ -27,7 +27,7 @@ The copies `ReplayBuffer.A.cs` and `ReplayBuffer.B.cs` are taken without changes
    of the repetition". Arm C is forbidden in the card, here it is needed for honesty.
 
 The first loss matched to the digit in all three arms, 4.097212, so the starting
-state was really one.
+state was really the same.
 
 ## There is a training before the phase of new lessons
 
@@ -58,7 +58,7 @@ of the repetition** and not in the number of updates.
 The examination of the old rule confirms it: EO02 trained 3.734772 / 15 right →
 A 5,683662 / 1, **B 3,964404 / 15**, C 5,706138 / 3.
 
-## The deteriorations next to it
+## The deteriorations side by side
 
 | What got worse | The trained "before" | A | B | C |
 |---|---|---|---|---|
@@ -69,7 +69,7 @@ A 5,683662 / 1, **B 3,964404 / 15**, C 5,706138 / 3.
 | EN02, examination of the new | 6.207363 / 0 | **5.144570 / 3** | 5.300626 / 1 | 5.287029 / 1 |
 
 A repetition protects only what lies in the buffer: A01 is forgotten in all three arms, and
-by right tokens B is even worse there. B masters the new lessons more weakly than A and C:
+in right tokens B is even worse there. B masters the new lessons more weakly than A and C:
 this is the direct price of mixing in an old row.
 
 ## The price
@@ -89,7 +89,7 @@ established.
 ## The conclusion
 
 On a trained "before" the factor gives a real, measurable gain in the preservation of a lesson
-of its own domain: 15 right tokens against 2 of the original FIFO and 4 of the control with
+of its own domain: 15 right tokens against 2 for the original FIFO and 4 for the control with
 an equal number of updates. The price is noticeably worse new lessons, twice as many
 updates and twice as much memory, and no protection for a row that did not get into the buffer.
 Not one row reproduced the complete answer in any state, so this is

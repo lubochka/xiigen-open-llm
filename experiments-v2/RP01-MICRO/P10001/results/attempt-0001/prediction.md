@@ -6,14 +6,14 @@ Written: before the first build of the host, before the first reading of the byt
 
 What I read before the prediction and what I deliberately did not read:
 - I read the live product code of the selection of candidates, of the generator, of the training step, of the updater of the weights, of the adapters, of the word-piece vocabulary and of the tensor base (the references to lines are below);
-- I read the description of the common trained start: the structure of the model (`generation.json`), the training material (`data.source.jsonl`, `data.material.json`), the inventory of the start (`bundle.json`);
-- I did NOT read the bytes of the weights, of the moments of the updater and of the state of randomness. Their first reading will take place already in the run. Therefore not one number below is peeped from the trained state.
+- I read the description of the common trained start: the structure of the model (`generation.json`), the training material (`data.source.jsonl`, `data.material.json`), the manifest of the start (`bundle.json`);
+- I did NOT read the bytes of the weights, of the moments of the updater and of the state of randomness. Their first reading will take place already in the run. Therefore no number below was peeked from the trained state.
 
 ---
 
 ## 1. What exactly is measured
 
-The logic being measured is the selection of a set number of candidates before the random choice of the next token: `09.Inference/Sampler.cs`, the closed method of the mask by the number of candidates (lines 59–75) and its wrapper (lines 55–56), which is called by the common entry of the sampling (lines 41–42).
+The logic being measured is the selection of a set number of candidates before the random choice of the next token: `09.Inference/Sampler.cs`, the private method of the mask by the number of candidates (lines 59–75) and its wrapper (lines 55–56), which is called by the common sampling entry point (lines 41–42).
 
 The heart of the factor is line 72:
 
@@ -29,7 +29,7 @@ The threshold is taken as the smallest of the k largest values (lines 65–66). 
 
 The training (real, by the product path): the restoration of the common trained start and four real training steps on a labelled answer: `04.TrainingLoop/Trainer.cs`, lines 67–159 (the forward pass at line 135, the loss at 136, the backward pass at 143, the clipping of the gradient norm at 144, the step of the updater at 146, the growth of the counter at 156). Only the trainable adapters at the projections of the query and of the value are updated (`10.LoRA/LoraApplicator.cs`, lines 79–101), the moments of the updater are transferred from step 400 (`04.TrainingLoop/Optimizers/AdamW.cs`, lines 234–289).
 
-The reading of the answer (without training): the own detailed mode of the generation `09.Inference/TextGenerator.cs`, lines 129–133 and the common path 155–251, one new token, temperature 0, that is, the choice of the maximum `00.TensorCore/Core/TensorOps.cs`, lines 1076–1085.
+The reading of the answer (without training): the generator's own detailed generation mode `09.Inference/TextGenerator.cs`, lines 129–133 and the common path 155–251, one new token, temperature 0, that is, the choice of the maximum `00.TensorCore/Core/TensorOps.cs`, lines 1076–1085.
 
 ---
 
@@ -37,11 +37,11 @@ The reading of the answer (without training): the own detailed mode of the gener
 
 I number them so as to count the hits and misses honestly afterwards.
 
-**(1) The accessibility of a substitution of the sampler in the real generator.** I predict: it is closed to my host. In `09.Inference/TextGenerator.cs` the constructor with a substitution of the sampler is marked `internal` (lines 58–62), and only the test assembly is declared a friend (line 11: `[assembly: InternalsVisibleTo("LlmFromScratch.Tests")]`). So arm B cannot be led through the real generator without changing the product. The check: a build of the host with an attempt of such a call does not compile; I do not make such an attempt in the main build but record the limitation as a finding. The expected consequence: arm A goes by the real generator, arm B by a literal copy of the sequence of the calls of the generator with an indication of the file and the lines of the source.
+**(1) The accessibility of a substitution of the sampler in the real generator.** I predict: it is closed to my host. In `09.Inference/TextGenerator.cs` the constructor with a substitution of the sampler is marked `internal` (lines 58–62), and only the test assembly is declared a friend (line 11: `[assembly: InternalsVisibleTo("LlmFromScratch.Tests")]`). So arm B cannot be led through the real generator without changing the product. The check: a build of the host with an attempt of such a call does not compile; I do not make such an attempt in the main build but record the limitation as a finding. The expected consequence: arm A goes through the real generator, arm B through a literal copy of the sequence of the calls of the generator with an indication of the file and the lines of the source.
 
 **(2) The support with four equal weights, K=2.** The vector `[0,0,0,0]`. I predict: A leaves 4 candidates with probabilities of 0.25 each; B leaves 2 candidates (numbers 0 and 1) with probabilities of 0.5 each. This is the oracle from the passport, and it is also a reference with an answer known in advance for my counter of the support.
 
-**(3) The support with different weights, K=2.** The vector `[4,3,2,1]`. I predict: A and B give one and the same support of 2 candidates (numbers 0 and 1) and probabilities identical byte for byte. This is the "lawful case" that the edit has no right to break.
+**(3) The support with different weights, K=2.** The vector `[4,3,2,1]`. I predict: A and B give one and the same support of 2 candidates (numbers 0 and 1) and probabilities identical byte for byte. This is the "lawful case" that the edit must not break.
 
 **(4) An equality at the very boundary.** The vector `[5,3,3,1]`, K=2. I predict: A leaves 3 candidates (weights 5, 3, 3), B exactly 2 (numbers 0 and 1). The third candidate with the same weight 3 is lost in B only because of the number.
 
@@ -55,17 +55,17 @@ I number them so as to count the hits and misses honestly afterwards.
 
 **(9) The degeneracy of the subject accuracy: I declare it BEFORE the run.** The examination consists of two rows with the answers "plus" and "minus". The rule of a constant answer ("always plus") gives 1 of 2 = 0.5. So 0.5 is the threshold of degeneration and not a result. I predict: both before and after the four training steps the examination rows will give one and the same single token, that is, an accuracy of 1 of 2 = at the threshold of degeneration; a generalisation to the unseen numbers 8-3 and 3-8 will not appear over four steps.
 
-**(10) The retention of what was learned.** By the inventory of the start only the first training row is acquired. I predict: before the intervention the first training row ("9-4 =") will give "plus" (the retention is confirmed), the second ("4-9 =") will NOT give "minus". After four steps (first, second, first, second) I predict that the second row will become "minus" with a probability below a half: the learning step is small (0.001), and only the adapters of rank 4 are updated.
+**(10) The retention of what was learned.** According to the manifest of the start, only the first training row was acquired. I predict: before the intervention the first training row ("9-4 =") will give "plus" (the retention is confirmed), the second ("4-9 =") will NOT give "minus". After four steps (first, second, first, second) I predict that the second row will become "minus" with a probability below a half: the learning step is small (0.001), and only the adapters of rank 4 are updated.
 
 **(11) The fingerprints: the training changes them, the reading does not.** I predict by two independent signs. The first sign is the bytes of the parameters: after four steps the fingerprint of the trainable parameters changes, the fingerprint of the other parameters remains the same; after twelve operations of reading both fingerprints do not change at all. The second sign is the state of the updater and the counters: the step of the updater 400 turns into 404, the moments change; the reading leaves the step, the moments and the state of the randomness of the model unchanged. The numbers: exactly 4 training updates, exactly 0 updates over the whole reading.
 
-**(12) The choice of the maximum with equal ones.** `TensorOps.Argmax` (lines 1076–1085) compares strictly greater, therefore with equal maxima it chooses the smallest number. I predict: the greedy reading already has the very same bias by the number for which arm B is blamed; on an equal vector the greedy reading will always give the number 0.
+**(12) The choice of the maximum with equal ones.** `TensorOps.Argmax` (lines 1076–1085) uses a strict greater-than comparison, therefore with equal maxima it chooses the smallest number. I predict: the greedy reading already has the very same bias by the number for which arm B is blamed; on an equal vector the greedy reading will always give the number 0.
 
-**(13) The calibration of the measurer of the correctness of an answer.** I predict that the check "the answer equals the reference" is obliged to be a comparison of the whole single token and not a search for a piece of text: on the references "plus" against "plus" it is right, "minus" against "plus" is wrong, "plus-plus" against "plus" is WRONG, an empty string against "plus" is wrong. If I compared by an occurrence of a substring, the third reference would give a false "right". This is the same trap in which the ninety-ninth experiment got "already" instead of "ready".
+**(13) The calibration of the measurer of the correctness of an answer.** I predict that the check "the answer equals the reference" must be a comparison of the whole single token and not a search for a piece of text: on the references "plus" against "plus" it is right, "minus" against "plus" is wrong, "plus-plus" against "plus" is WRONG, an empty string against "plus" is wrong. If I compared by an occurrence of a substring, the third reference would give a false "right". This is the same trap in which the ninety-ninth experiment got "already" instead of "ready".
 
 **(14) The calibration of the copy against the product.** I predict that my copy of the sequence of the calls of the generator with the copy of arm A will give the same token as the real generator in all four rows of the panel (4 of 4), with the same seed 20261027. If not, the copy must not be trusted, and this will be said directly and not smoothed over.
 
-**(15) The budget.** I predict exactly 20 forward passes of the model: 4 for the reading before the training, 4 training ones, 4 common ones after the training, 8 through the consumer. Accesses to the sampler: 4 greedy plus 12 direct plus 8 through the consumer = 24. The steps of the mending arm go by the already saved weights and cost 0 forward passes; I count them separately.
+**(15) The budget.** I predict exactly 20 forward passes of the model: 4 for the reading before the training, 4 training ones, 4 common ones after the training, 8 through the consumer. Accesses to the sampler: 4 greedy plus 12 direct plus 8 through the consumer = 24. The steps of the mending arm run on the already saved weights and cost 0 forward passes; I count them separately.
 
 ---
 
@@ -79,4 +79,4 @@ I number them so as to count the hits and misses honestly afterwards.
 
 ## 4. How I will analyse a miss
 
-I analyse each refuted prediction down to the mechanism: I name the line of code from which my expectation followed, and the line that actually decided the outcome. A miss by the structural connection (5) means that the draw of the random value is spent differently from what I read in lines 133–143. A miss by the equalities (7) means real equal weights in the trained model, and then the effect of the factor is measured directly on the subject panel. A miss by the calibration (14) means that the copy is wrong, and all the conclusions about arm B are cancelled until it is corrected.
+I analyse each refuted prediction down to the mechanism: I name the line of code from which my expectation followed, and the line that actually decided the outcome. A miss on the structural connection (5) means that the draw of the random value is spent differently from what I read in lines 133–143. A miss on the equalities (7) means real equal weights in the trained model, and then the effect of the factor is measured directly on the subject panel. A miss on the calibration (14) means that the copy is wrong, and all the conclusions about arm B are cancelled until it is corrected.

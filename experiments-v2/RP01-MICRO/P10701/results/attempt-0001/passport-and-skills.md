@@ -8,8 +8,8 @@ that is, there is no former attempt that could have been overwritten.
 
 ## Four lines before the first lesson (section 3 of the work order)
 
-**expected_positive_example.** The input "implement change before reviewing code" (an exam one,
-it does not enter the training). The expected answer is the route "build first" (`build-first`) and the steps
+**expected_positive_example.** The input "implement change before reviewing code" (an exam input,
+not part of the training). The expected answer is the route "build first" (`build-first`) and the steps
 `implement,review`. A positive training signal is the transition "there is no answer" → "the right route
 and the right order of the steps" exactly from the trained memory: before the training the consumer receives the observation
 "there is no trained unit", after the training the answer of the nearest legitimate lesson.
@@ -17,7 +17,7 @@ and the right order of the steps" exactly from the trained memory: before the tr
 **false_PASS_that_I_must_exclude.** "The route is right, the steps are reversed" is accepted as a success.
 The order of the steps is the very subject of the lesson, therefore the answer `build-first` with the steps `review,implement` is an error
 and not a success. The second false PASS: a constant label. If the reader always answered "review first",
-it would get 2 of 4 on the exam and 4 of 8 on the control ones; these thresholds of degeneration are written next to
+it would get 2 of 4 on the exam and 4 of 8 on the control rows; these thresholds of degeneration are written next to
 every number of accuracy. The third false PASS: a fictitious majority put together from technical
 duplicates of one lesson. The evaluator was calibrated exactly on these cases before the first access to the memory.
 
@@ -26,14 +26,14 @@ of the experiment) → `KnnLogicalUnit<string, OrchestrationAnswer>.ExecuteAsync
 (the route and the steps). The honest limit: in the product code `KnnLogicalUnit<,>` has NO callers; a search over
 the projects `00.Core`, `01.Tokenizer`, `06.VectorSearch`, `15.OrchestratorModel`, `21.AgentInfrastructure`,
 `42.ProjectWikiDomain` and `Tests` gives references only from tests. Therefore the "product path" here is the
-product method of reading of the unit itself (`ExecuteAsync`, the first response, lines 372 and 377 of the source
+product reading method of the unit itself (`ExecuteAsync`, the first response, lines 372 and 377 of the source
 file) and not a product flow that calls it. The registry and the panel are the harness of the experiment.
 
 **recovery_after_issued_training.** There is one training. Right after it the state is saved into
 `results/attempt-0001/state`: the neighbour index (`S0.index.json`), the word-piece vocabulary
 (`S0.tokenizer.json` plus its signature `ComputeStateSha256`), the map of the records (`S0.examples.json`) and the
 settings (`S0.config.json`). If the report or a late stage fails, the recovery reads exactly this
-saved state, and the additional trainings equal zero. There will be no repeated training "for
+saved state, and the number of additional trainings is zero. There will be no repeated training "for
 cleanliness": the native unit has no loading point, therefore a second training would give ANOTHER
 index and would break the condition "the set of candidates is the same by construction".
 
@@ -48,8 +48,8 @@ index and would break the condition "the set of candidates is the same by constr
 | `plan121-from-tip.md` | 23211 | `84ab8580117f8ecb17a1132c253a90cc8f7ec7bb3607ef98c615c20cc5394d36` |
 
 Read in full: the work order; of the card, lines 1–205 (all dated blocks of the acceptance,
-"The acting experiment P107-PRIMARY-01", "The mandatory rules", "The immediate completion",
-"The ready format of the report and the skills") and lines 243–304 ("The mechanism and the common control", P107.1, P107.2,
+"The current experiment P107-PRIMARY-01", "The mandatory rules", "Immediate completion",
+"The ready format of the report and the skills") and lines 243–304 ("Mechanism and common control", P107.1, P107.2,
 P107.3, P107.4, P107.5, "The direct sources", "The mandatory record M"); of the sets 35, lines 1–76
 (including the section "U-OR" in full); context 40 and plan 121 in full. Not read: the check profiles
 D01–D13 of the card (lines 304–543); they assign other subject topics and do not relate to this
@@ -64,11 +64,11 @@ The live mechanism that was read: `21.AgentInfrastructure/Logical/KnnLogicalUnit
 
 | Role | File | What was read | Which decision it changed |
 |---|---|---|---|
-| Intent | `intent-to-plan-SKILL.md` | lines 40–224 | The assignment is taken apart into two subjects: "legitimate neighbours against the first response" and "lessons vote and not duplicates". The second subject received its own measurement of records per lesson and did not stay a side effect of the first. |
+| Intent | `intent-to-plan-SKILL.md` | lines 40–224 | The task is split into two subjects: "legitimate neighbours against the first response" and "lessons vote and not duplicates". The second subject received its own measurement of records per lesson and did not stay a side effect of the first. |
 | Architect | `architect-behavior-classifier-SKILL.md` | lines 298–340 (the three-step cycle "documents first"), the headings in full | Before calling a divergence a defect, the mechanism was read from the live code: the width of the beam is taken as `Math.Max(efSearch, topK)`, therefore the equality of the first response at width 1 and 3 is expected, and it must be proven and not declared. |
 | Planning | `phase-planning-SKILL.md` | lines 250–290 | The stages are lined up by dependencies with a hard gate: the proof of the product path stands BEFORE the arms, and on a divergence the program exits with code 3 without executing the arms. |
 | Plan review | `plan-review-SKILL.md` | lines 643–700 (the first gate of the review, the gate of rejecting a dishonest statement), the headings in full | Every number is assigned a counterexample of a false PASS and a threshold of degeneration; "it looks covered" is forbidden. The line "false_PASS_that_I_must_exclude" comes from here too. |
-| Methodology | `experiment-design-SKILL.md` | in full (102 lines) | One factor is fixed: ONLY the reader differs. The set of candidates, the admission, the index, the trained state and the dose are shared; there is one training. |
+| Methodology | `experiment-design-SKILL.md` | in full (102 lines) | A single factor is pinned down: ONLY the reader differs. The set of candidates, the admission, the index, the trained state and the dose are shared; there is one training. |
 | Reading the code | `code-examination-SKILL.md` | lines 85–165 | The file of the unit was read in full before the host was built; it was found that the answering record can be identified from the product output itself (`EvidenceIds[0]`) and not from reflection. This is what made the proof of the product path independent of the seam. |
 | Review of changes | `generated-code-review-SKILL.md` | lines 267–308 (layer 3), 335–400 (layers 5 and 5A), 576–622 (the boundary of determinism) | The reader of arm B is honestly called an internal detail inside `ILogicalUnit` and not a "trained mechanism": a majority by the route is a deterministic aggregation over a trained memory. Hence the limit of the conclusion of the report. |
 | Integrity of the tests | `test-integrity-SKILL.md` | lines 61–112 (the main principle and the sixteen kinds of substitution), 177–238 (the reachability of a branch, coverage against execution, real types) | The evaluator is one and the same in the calibration and in the acceptance; the calibration must break on a corruption of the input. The real product types (`LogicalKnnTrainingExample`, `LogicalUnitRequest`) instead of synthetic dictionaries. |
@@ -86,7 +86,7 @@ What was called: `HnswIndex.Search(query_vector, 3)` on **the same object** of t
 unit. The width: three. The query vector is built by the **private static `Vectorize` of the product
 unit itself**, called through reflection, therefore there is no copy of the product algorithm in the host of the experiment.
 The setting `k` of the unit was not changed and stayed equal to one. This is **a set obtained by the host**
-(a seam of a component part) and not the output of an ordinary consumer, and it does not enter the quality of an ordinary search.
+(a seam of a component part) and not the output of an ordinary consumer, and it is not part of the quality of an ordinary search.
 
 The declared deviations: a narrow access by reflection to the private links of the trained unit
 (`_index`, `_tokenizer`, `_textSelector`, `_vectorDimensions`, `_examples`) and to the private

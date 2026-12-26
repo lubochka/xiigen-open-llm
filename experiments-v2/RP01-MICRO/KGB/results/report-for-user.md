@@ -1,4 +1,4 @@
-# The experiment "the order of going round the right gradient" (card number 25) is performed: the same result to the last byte, and the changed stretch itself became 2.6 times faster
+# The experiment "the traversal order of the right gradient" (card number 25) is performed: the same result to the last byte, and the changed stretch itself became 2.6 times faster
 
 ## What this was
 
@@ -13,13 +13,13 @@ What learns is a real model: four blocks, sixteen trainable tensors of the adapt
 
 ## The divergences worth knowing
 
-This is the second attempt of this experiment. The first one, last time, honestly refused to work before a single access to the model: there was no common trained start, which the host of another card makes. Now there is a start: it was produced by experiment 27, which we took forward out of the queue.
+This is the second attempt of this experiment. The first one, last time, honestly refused to work before a single access to the model: there was no common trained start, which the host of another card makes. Now there is a start: it was produced by experiment 27, which we moved ahead in the queue.
 
-I did not delete the files of the first attempt and did not change the number of the run: the host read the old mark and the receipt of the refusal, made sure by them that at that time there was not one training call, not one pass of the model and not one update, recorded this as a permitted previous attempt in the current issue and went on.
+I did not delete the files of the first attempt and did not change the number of the run: the host read the old mark and the receipt of the refusal, made sure from them that at that time there was not one training call, not one pass of the model and not one update, recorded this as a permitted previous attempt in the current output and went on.
 
 ## The result
 
-| Indicator | Arm A, the original order | Arm B, going round by the row |
+| Indicator | Arm A, the original order | Arm B, traversal by row |
 |---|---|---|
 | Quality: right answers before the updates | 2 of 2 | 2 of 2 |
 | Quality: right answers after the updates | 2 of 2 | 2 of 2 |
@@ -36,25 +36,25 @@ I did not delete the files of the first attempt and did not change the number of
 | Price: the peak memory of the process | 1 552 293 888 bytes | 965 988 352 bytes |
 | Number of updates of the model | 2 | 2 |
 
-The main thing here is the combination of two groups of rows. Everything that was counted matched: an identical number of operations, identical losses, an identical shift of the weights and final weights identical bit for bit. That is, the rearrangement of the loops broke nothing and changed nothing in the training. And the stretch itself became two and a half times faster at that, and this was repeated on both lessons and not once by accident.
+The main thing here is the combination of two groups of rows. Everything that was counted matched: an identical number of operations, identical losses, an identical shift of the weights and final weights identical bit for bit. That is, the rearrangement of the loops broke nothing and changed nothing in the training. And the stretch itself became two and a half times faster in the process, and this was repeated on both lessons and not once by accident.
 
 ## The gain and the deteriorations next to it
 
-**The gain:** the time of the stretch of the right gradient fell by 349.8 and 346.1 milliseconds, by 62.6% and 60.7%, with a completely matching work and final weights identical bit for bit.
+**The gain:** the time of the stretch of the right gradient fell by 349.8 and 346.1 milliseconds, by 62.6% and 60.7%, with completely matching work and final weights identical bit for bit.
 
 **The deteriorations and honest reservations next to it:** 32 456 bytes more memory are allocated: a vanishing share of 3.7 gigabytes, but it is there. And a much more important reservation in the other direction, not in my favour: the whole training step became shorter by 5 542 and 2 829 milliseconds, and the stretch itself explains only about 350 of this. The stretch takes 3.8–4.9% of the step, therefore I **do not attribute** the remaining difference to the factor: this is one start per arm, and the load of the machine, the garbage collection and the initial warming up of the code could have played a part there. The peak memory of the process of the corrected arm is 586 megabytes lower; I do not establish the cause either.
 
 ## The three statuses separately
 
-**The execution is performed.** Both arms went through with the exit code zero, two real updates each, the step of the optimizer from zero to two. The budget is the assigned one: two lessons, one update per lesson, four diagnostic readings per arm, zero generations. There were no repeated starts.
+**The execution is done.** Both arms went through with the exit code zero, two real updates each, the step of the optimizer from zero to two. The budget is the assigned one: two lessons, one update per lesson, four diagnostic readings per arm, zero generations. There were no repeated starts.
 
 **The validity of the training: the measurement is valid.** The common start is qualified by the producer: before a thousand steps both rows are answered wrong, after them exactly. The arms start already trained on these rows, therefore their panel shows **the retention** of right answers and not a new transition: this is an honest boundary and not "zero turned into zero".
 
-**The hypothesis is confirmed as an equivalence with a gain in the time of the stretch.** The work matched to the operation, the result matched bit for bit, the time of the stretch fell more than twice.
+**The hypothesis is confirmed as an equivalence with a gain in the time of the stretch.** The work matched to the operation, the result matched bit for bit, the time of the stretch fell more than twofold.
 
 ## What is written to the disk
 
-The directory of the results: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\KGB\results`. In it: the marks and the receipts of the refusal of the first attempt, preserved untouched; for each arm the mark of the issue with a reference to the previous attempt, the full indicators, the final weights and the directory of the checkpoints with the state of the optimizer and a snapshot of the generator of random numbers; the technical report, the candidate change and this report.
+The directory of the results: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\KGB\results`. In it: the marks and the receipts of the refusal of the first attempt, preserved untouched; for each arm the output mark with a reference to the previous attempt, the full metrics, the final weights and the directory of the checkpoints with the state of the optimizer and a snapshot of the generator of random numbers; the technical report, the candidate change and this report.
 
 The copies of the logic: `C:\Projects\llm_mvp_core\35.ExperimentsV2\Experiments\Rp01Micro\KGB`, 114 files of four libraries without changes, the meter of the stretch, the bridge of the experiment and two copies of the file being changed that differ by exactly seven lines. The host of the experiment: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\KGB`.
 
@@ -76,4 +76,4 @@ I did not commit. The branch is `codex/dpo-implementation`, the same as it was. 
 
 ## What is next
 
-By the index the next card is number 26: "an array of coordinates inside real steps of training with a teacher", one factor, on a smaller model. It waits for your word: say "go on" and I will take it.
+According to the index, the next card is number 26: "an array of coordinates inside real steps of training with a teacher", one factor, on a smaller model. It waits for your word: say "go on" and I will take it.

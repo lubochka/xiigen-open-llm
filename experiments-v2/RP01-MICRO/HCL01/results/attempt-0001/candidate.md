@@ -1,4 +1,4 @@
-# The candidate is accepted: read the trained row by the history of the target cluster
+# The candidate is accepted: read the trained row using the history of the target cluster
 
 The experiment "address the trained state inside the right cluster"
 (`HIERARCHICAL-LOCAL-HISTORY-01`), 23 October 2026. The product code is not changed.
@@ -8,12 +8,12 @@ The candidate is recorded only in the result of this experiment; the common list
 
 In the file `34.Experiments/Experiments/E05HierarchicalPrediction.cs`, lines 125–147: store
 the last observed local state for each cluster and feed into the model of the predicted
-cluster the state of **the same** cluster and not the local number of the current token from a foreign list.
+cluster the state of **the same** cluster and not the local number of the current token from another cluster's list.
 Reset the history between independent sequences. The training of lines 108–123 remains
 as before.
 
 ```csharp
-// now: the number of the current token from a foreign cluster is fed into the target model
+// now: the number of the current token from another cluster is fed into the target model
 int curLocal = tokenToLocal.GetValueOrDefault(curToken, 0);
 var localPred = wb.Predict(curLocal);
 
@@ -26,7 +26,7 @@ if (lastObservedLocal.TryGetValue(predCluster, out int targetLocal))
 ```
 
 The choice of the next cluster, the selection of the subsequence, the formula of the counters, the resolution of ties,
-the rollback and the semantic marks do not change.
+the rollback and the semantic labels do not change.
 
 ## Why it is accepted
 
@@ -40,18 +40,18 @@ the rollback and the semantic marks do not change.
 
 The trained tables in both arms matched by the fingerprint, so it is exactly the reading that gives the gain.
 The present "10 of 16" is not a half of a skill: with a rearrangement of the members of the cluster the same sum
-is kept, but other queries break, that is, a half of the hits is a match of the numbering.
+is kept, but other queries break, that is, half of the hits are a coincidence of the numbering.
 
 ## The deteriorations and the limits
 
 - There is no gain in the expense: the allocations for the training matched byte for byte, the allocations for reading the panel
   are practically equal, the retained state is identical. Only a small dictionary of the history
-  by clusters is added.
-- The four control queries of the beat do not tell the arms apart: there the source and the target are in one cluster.
+  per cluster is added.
+- The four heartbeat control queries do not tell the arms apart: there the source and the target are in one cluster.
 - The clustering is set in advance; the external kMeans and the division of words into parts were not started. This is not
   a repetition of the complete hierarchical experiment and not a check of the neural part of RP01.
 - The set is synthetic, on one topic: 7 events, 152 training tokens, 16 queries.
 - The behaviour with a complete absence of the history of the target cluster is not investigated: the laboratory control
-  did not work even once (0 of 128).
+  never fired (0 of 128).
 
 The raw files: `metrics.json`, `predictions.jsonl`, `verdict.json`; the full analysis is `report.md` next to it.

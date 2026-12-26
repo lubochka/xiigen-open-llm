@@ -1,4 +1,4 @@
-# Experiment 142: the yardstick passed the check, but the advantage passed it too: the matter is in the size of the effect and not in the nature of the quantity
+# Experiment 142: the yardstick passed the check, but the advantage passed it too: the cause lies in the size of the effect and not in the nature of the quantity
 
 26 October 2026. The node CDG66, the run `results-01`. The card
 [COLLISION-REPAIR-KNOWN-ANSWER-VALIDATION-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-REPAIR-KNOWN-ANSWER-VALIDATION-01.md)
@@ -16,7 +16,7 @@ not in the instrument.** This is the third such case in a row, and below I name 
 
 While preparing this experiment, I read the schedule of the lessons line by line and found that **since experiment 134 I had wrongly
 called the row Sign "the repaired one"**. The trained row of the set is Abs. The row Sign is spoiled in the window, and
-after the window it is not taught by anything. So the thread measured **the transfer of a repair of one row to another,
+after the window it is not trained on anything. So the thread measured **the transfer of a repair of one row to another,
 damaged one**; this is exactly what I called the transferability of the repair, so the substance of the conclusions does not
 change; only the name was wrong. The correction is written down in the card, in the header of the instrument
 and in the common index of findings; the published reports are not rewritten.
@@ -30,27 +30,27 @@ and in the common index of findings; the published reports are not rewritten.
 2. **Lessons 1–170 of both arms did not agree**: the divergence begins at lesson 112. The analysis is
    below.
 3. **The number of measuring passes is exactly 14 814**, as in experiments 140 and 141.
-4. **The composition of the stretch is identical in both arms:** 240 lessons of the stretch each, 120 repair and 120
-   foreign ones, 48 blocks of five, the end of the stretch is a repair one.
+4. **The composition of the stretch is identical in both arms:** 240 lessons of the stretch each, 120 repair lessons and 120
+   lessons of other rows, 48 blocks of five, the stretch ends with a repair lesson.
 
 ### Why the second check did not agree: a mistake in my card and not in the instrument
 
-I declared that the arms are obliged to match up to lesson 170, because "the choice of the text of the repair influences
-only the lessons after the window". **This is wrong.** The text of the repair is used also by the lessons with the mark
+I declared that the arms must match up to lesson 170, because "the choice of the text of the repair influences
+only the lessons after the window". **This is wrong.** The text of the repair is used also by the lessons with the label
 `corrected` **inside** the window: the schedule of the window alternates `stale`, `corrected`, `stale-second`,
 `corrected-second`, and there are exactly **fifteen** lessons `corrected` inside the window.
 
 A direct check confirms the analysis: the arms match bit for bit on lessons **1–111** (zero
-divergences) and diverge exactly at lesson **112**, the first lesson with the mark `corrected`.
+divergences) and diverge exactly at lesson **112**, the first lesson with the label `corrected`.
 
-So the arm "repair of Sign" teaches the row Sign not for 120 lessons but for **135** (fifteen in the window
-plus one hundred and twenty after it). The only factor under study remains at the same time exactly one
+So the arm "repair of Sign" trains the row Sign not on 120 lessons but on **135** (fifteen in the window
+plus one hundred and twenty after it). The only factor under study still remains exactly one
 logical value, and the answer known in advance does not change but only becomes stronger.
-What was wrong is the boundary in the declared check and the words "after the window" in the description.
+What was wrong were the boundary in the declared check and the words "after the window" in the description.
 
 ## The check on an answer known in advance is passed
 
-Arm B taught the text `// file: Sign.cs` directly; arm A never taught it.
+Arm B was trained on the text `// file: Sign.cs` directly; arm A was never trained on it.
 
 | What is measured | Arm B is higher at | Average difference |
 |---|---:|---:|
@@ -114,7 +114,7 @@ names and a different rule. This is the assignment for the next experiment and n
 
 Having stopped repairing Abs, arm B lost half of its right tokens and led the neighbouring row through
 zero. The card had declared this asymmetry in advance: with a constant number of lessons one cannot begin
-to treat one row without stopping to treat another.
+to treat one row without ceasing to treat another.
 
 ## For the third time in a row a defect in my check and not in the instrument
 
@@ -127,14 +127,14 @@ all three cases the data were right, and the expectation was mistaken.
 The mending for the future is concrete: **derive the boundary of a built-in check from the branching conditions in
 the code** and not from the prose of the card, and before declaring a check read through the branch on which
 it rests. In this experiment such a reading would have given the right boundary, lesson 111 and not 170,
-because the mark `corrected` inside the window is visible right in the schedule.
+because the label `corrected` inside the window is visible right in the schedule.
 
 ## The score of the predictions
 
 The first and the second parts came true, the third did not. The main prediction is refuted. The rivals:
 the first (the yardstick does not pass) is refuted; **the second (both quantities pass) came true**; the third
 (direct training does not raise the pair) is refuted with a large margin; the fourth (the instrument is broken)
-**came true partly by its letter**, one built-in check did not agree, but the cause is in the card and
+**partly came true as literally worded**, one built-in check did not agree, but the cause is in the card and
 not in the instrument.
 
 The count of the thread: 131, zero of five; 132, 134, 135, 136, refuted; 133, came true, but the cause
@@ -156,14 +156,14 @@ remains in force.
 
 1. **The check on a known answer checked only a very large effect.** The correctness of the yardstick
    on medium effects is not proved.
-2. **One known case is one case.**
+2. **One known case is just one case.**
 3. **The observation about the transfer by the similarity of the name is four points**, it is not considered a conclusion.
 4. **The arms differ not only in that they treat Sign but also in that they stop treating Abs.**
    This cannot be removed with a constant number of lessons and is declared in advance.
-5. **Arm B teaches Sign for 135 lessons and not for 120**, as is said in the card: fifteen lessons
+5. **Arm B trains Sign on 135 lessons and not on 120**, as is said in the card: fifteen lessons
    `corrected` stand inside the window.
 6. **The share of right tokens is measured while the right prefix is force-fed.**
-7. **One block size: five**, one interval length: 23, one learning rate.
+7. **One grain size of the block: five**, one interval length: 23, one training rate.
 8. **The state of the optimizer is common to the two trainers**, as in all arms of the thread beginning with experiment 119.
 9. This is a diagnostic instrument. The product code did not change, the cards and the results of other experiments
    did not change, the file of the source data did not change.
@@ -171,7 +171,7 @@ remains in force.
 ## The cost of the run
 
 The acquisition is 60 updates. Two arms of 410 lessons each (820 training updates), 2
-correcting steps of preferences, 14 814 measuring passes.
+correcting preference steps, 14 814 measuring passes.
 
 **The time is 1 hour 49 minutes 43 seconds (from 03:02:29 to 04:52:12) with a declared budget of 110–150
 minutes.** The run finished 17 seconds before the lower boundary: in fact an exact hit.

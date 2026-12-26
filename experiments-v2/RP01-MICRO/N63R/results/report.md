@@ -15,7 +15,7 @@ the original file is not changed. Only a reading
 
 What is trained is a real LoRA through
 `04.TrainingLoop/Trainer.cs::TrainSupervisedNextTokenStep`; we read
-`LlmModel.Forward(training:false)` and compute the likelihood by the tokens of the answer.
+`LlmModel.Forward(training:false)` and compute the likelihood over the tokens of the answer.
 `AutonomousTrainer` was not called. Exactly **9 updates** are performed (2 CODE_Q +
 2 BUG + 2 in A + 3 in B) and **32 reading passes** (16 examination ones + 16 training ones).
 Both arms are restored from one trained state WA: the hash matched, the moments
@@ -35,7 +35,7 @@ The actual compositions are given next to the ones derived from the code and not
 
 ## The indicators
 
-The likelihood by the tokens of the answer, the smaller, the better.
+The likelihood over the tokens of the answer, the smaller, the better.
 
 | Row | W0 | WA = A0 = B0 | A1 | B1 |
 |---|---|---|---|---|
@@ -70,12 +70,12 @@ about 15.7 MB of allocations. After three updates instead of two B is better on 
 rows.
 
 But **the verdict about the training is invalid**: there are no right tokens of the answer either before
-or after: 0 in W0, WA, A1 and B1. By Luba's rule shifts in thousandths must not be called
+or after: 0 in W0, WA, A1 and B1. Under Luba's rule shifts in thousandths must not be called
 the preservation of a skill. The transition W0→WA improved the old likelihood (EO01 −0.0342,
 EO02 −0.0398), so this is a further adaptation. The presence of A07 in the memory of B is
 a property of the buffer and not the quality of the model. An advantage of a repetition over an equal number
-of new lessons is not proved here: such a control is not assigned by the card. The time and the peak
-memory are one process and the order A→B, causality is not established.
+of new lessons is not proved here: such a control is not assigned by the card. For the time and the peak
+memory: one process and the order A→B, causality is not established.
 
 A measurable "before" and "after" is shown by a separate instrument:
 [N63R-PROBE](../../N63R-PROBE/report.md).

@@ -1,8 +1,8 @@
 # What the branch mainV3 contains
 
 `mainV3` is the public copy of the development branch `codex/dpo-implementation`.
-It was taken from the commit `15749bdc156960e7a354fcc8f4cd2b8b3c59817b`
-(tree `cfe8d57c9e6ea187d5c4c468f0be1c312930ed2b`). The development history is not published:
+It was taken from the commit `49283602657dc26067d2766922ce806c8c0d3f55`
+(tree `c11f7d884f2356ba74ab2c0d58ce1aea8926a369`). The development history is not published:
 the branch starts from the public `main` and replaces its content.
 
 ## What was prepared before the publication
@@ -29,8 +29,8 @@ the branch starts from the public `main` and replaces its content.
 | What | Files | Size | Why |
 |---|---:|---:|---|
 | Checkpoints of the experiments | 2,667 | 74.5 GB (31.9 GB of different content) | Too large for this repository. The list with sizes and SHA-256 is in [left-out-checkpoints.tsv](public-branch/left-out-checkpoints.tsv). |
-| Raw work evidence: logs and receipts of the development | 78,555 | 4.0 GB | Not published in the first portion, see the table below. The files that a test or a tool names in its code are included. |
-| Documents whose translation is not finished | 2,384 | 136.4 MB | Work plans and journals. They are added when they are in English. |
+| Raw work evidence: logs and receipts of the development | 78,556 | 4.0 GB | Not published in the first portion, see the table below. The files that a test or a tool names in its code are included. |
+| Documents whose translation is not finished | 2,221 | 130.4 MB | Work plans and journals. They are added when they are in English. |
 | Work notes and run records in Russian | 709 | 10.9 MB | The same reason. |
 | Old versions of sources with Russian comments | 253 | 20.5 MB | Copies and patches kept as evidence. The current sources are here. |
 | Packed and binary records | 50 | 273.3 MB | Their content cannot be checked as text. |
@@ -49,7 +49,7 @@ Raw work evidence by folder:
 | `docs/plans/evidence` | 4,546 | 172.0 MB |
 | `artifacts/fbe` | 2,796 | 262.2 MB |
 | `experiments-v2/_runners` | 901 | 154.6 MB |
-| `experiments-v2/_audits` | 545 | 12.6 MB |
+| `experiments-v2/_audits` | 546 | 12.6 MB |
 | `artifacts/smart-skills-semantic-quality-completion` | 426 | 9.5 MB |
 | `artifacts/host-qa` | 207 | 1.1 MB |
 | `artifacts/smart-skills-quality-uplift` | 182 | 1.3 MB |

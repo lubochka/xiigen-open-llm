@@ -2,14 +2,14 @@
 
 ## What is measured and why
 
-The sampler of the character is the piece of the product that chooses, by the numeric preferences of the model,
+The sampler of the character is the piece of the product that chooses, based on the numeric preferences of the model,
 which character exactly will be the next one. Earlier it applied only one limit: if the
-number of candidates was set, the limit by the sum of the probabilities was silently not applied. Now
+number of candidates was set, the limit on the sum of the probabilities was silently skipped. Now
 both limits work in a row: first only the best candidates remain, then the sum of
 the probabilities is computed over them. The new order does more work: a sorting,
 a renormalisation and an accumulation of the sum were added. The previous report of the eighth experiment stated that the change
 of the sampler "does not give and cannot give" an influence on the speed and the memory; the audit called this
-ungrounded and gave the resource axis the mark "not measured". Here this mark is removed:
+ungrounded and gave the resource axis the note "not measured". Here this note is withdrawn:
 the expense is measured directly.
 
 The comparison is honest by construction: both rules work on the same saved numbers
@@ -65,7 +65,7 @@ The only difference between the arms is the order of the cut-offs.
 - Performed: warm-up calls 800, measured calls 8000, 8800 in all.
 - Deviation from the dose of the plan: none: the dose of the plan is performed completely.
 - The measured calls are divided into 5 repetitions of 200 calls:
-  the policy of the noise of the measurements of the project requires this many repetitions.
+  the project's measurement-noise policy requires this many repetitions.
 - The order of the arms alternated, so that a slow drift in time is not attributed to one arm:
   - repetition 1: first the arm of the previous rule, then the arm of the present rule;
   - repetition 2: first the arm of the present rule, then the arm of the previous rule;
@@ -81,14 +81,14 @@ The only difference between the arms is the order of the cut-offs.
 
 ## How the noise of the measurement is taken into account
 
-The policy of the noise of the measurements of the project lies in the file of the measuring noise of the service of continuous
-training, and its checks are in the set of checks of the noise policy. The policy says this: take
+The project's measurement-noise policy lies in the measurement-noise file of the continuous
+training service, and its checks are in the set of noise-policy checks. The policy says this: take
 5 repetitions, compute the sample standard deviation over them, multiply it by
 2, and consider a difference proved only if the difference is strictly greater than the obtained
 noise floor. An equality to the noise floor does not prove a difference.
 
 Exactly this formula is applied here, but to paired differences: in each repetition the median
-of the present rule minus the median of the previous one is taken, and the noise floor is computed by the spread of these five
+of the present rule minus the median of the previous one is taken, and the noise floor is computed from the spread of these five
 differences. A paired comparison removes a common drift of the machine: if in some repetition
 both arms slowed down at once, their difference does not change.
 
@@ -114,7 +114,7 @@ in the receipt.
 - The processor time of the measuring stage: 578 milliseconds.
 - Of them roughly 109 milliseconds for the previous rule, 438 milliseconds for the present one. This is a guide value and not a measurement:
   the operating system updates the counter of the processor time with a large step, therefore the exact
-  comparison of the arms is made by the time of one call.
+  comparison of the arms is made on the time of one call.
 - The peak of the working set of the process: 40992768 bytes (39.1 megabytes). This is the whole process of the measurement together with
   the runtime and the reading of the file, and not one call of the choice of a character.
 
@@ -136,13 +136,13 @@ in the receipt.
 - the result refers to this machine, this runtime and this configuration of the build; how busy the machine was with other tasks was not controlled;
 - the peak of the working set and the processor time refer to the whole process of the measurement and not to one call;
 - a match or a difference of the chosen characters is not assessed as quality here: this is only a sign that both arms really worked;
-- the measurement does not say whether the new order of the cut-offs should be switched on: the admission of the transfer is decided separately by the rules of priority;
+- the measurement does not say whether the new order of the cut-offs should be switched on: the admission of the transfer is decided separately according to the priority rules;
 
 ## Where the numbers lie
 
 - The full machine record with all the medians, ranges, paired differences and answers
-  of the product policy: the file of the record of the measurement `receipt.json` in this same directory.
-- The short conclusion that replaces the previous mark "not measured" on the resource axis:
+  of the product policy: the measurement record file `receipt.json` in this same directory.
+- The short conclusion that replaces the previous note "not measured" on the resource axis:
   the file `resource-axis-conclusion.md` in this same directory.
 - The log of the measuring host itself: the file `host.log`; the log of the build and of the run:
   the files `build.log` and `run.log`, the launcher writes them.
@@ -154,14 +154,14 @@ The whole text above was created by the measuring host. This section is appended
 without a new run and without a rewriting of the lines above.
 
 The training and retention row number one was measured first (in the experiment it is designated T1), and it got
-a process that was not warmed up yet: its medians by the repetitions fall almost fivefold, from 106200 to 20300
+a process that was not warmed up yet: its per-repetition medians fall almost fivefold, from 106200 to 20300
 nanoseconds for the previous rule and from 266850 to 56700 for the present one, while those of the other three rows
 hold evenly. Therefore the absolute medians of the first row (94250 and 251850 nanoseconds) and the 132.2 per cent
 computed from it refer to a process that was not warmed up and not to a property of this row.
 
 This does not change the direction of the conclusion: the present rule is more expensive than the previous one in all four rows, in all
-twenty repetitions and by both instruments of accounting for the noise. A stable cautious estimate by the time is
-approximately twice as expensive, within 1.9 to 2.7 times over the rows. The conclusion by the memory is not touched
+twenty repetitions and under both noise-accounting instruments. A stable cautious estimate for time:
+approximately twice as expensive, within 1.9 to 2.7 times over the rows. The memory conclusion is not touched
 by the warm-up: plus 15752 bytes per call, approximately 2.56 times more.
 
-The details and the tables by the repetitions are in the file `warmup-trend-correction.md` in this same directory.
+The details and the per-repetition tables are in the file `warmup-trend-correction.md` in this same directory.

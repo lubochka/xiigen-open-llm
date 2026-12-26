@@ -462,7 +462,7 @@ two records the randomness has no degree of freedom.
 
 ## The personal check of the architect
 
-The numbers are accepted by the raw files and not by the packet of the executor.
+The numbers are accepted on the basis of the raw files and not of the executor's packet.
 
 `status.json`: the run is completed, violations of the protection zero, three arms, thirty
 accesses of the flow over the panel, two attempts with an unlawful graph.

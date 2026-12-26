@@ -1,4 +1,4 @@
-# Experiment 137: the first working knob is found: the same repair, spread over foreign lessons, wins on all three rows at once
+# Experiment 137: the first working knob is found: the same repair, spread over lessons of other rows, wins on all three rows at once
 
 25 October 2026. The node CDG61, the run `results-01`. The card
 [COLLISION-REPAIR-MASSED-VERSUS-SPACED-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-REPAIR-MASSED-VERSUS-SPACED-01.md)
@@ -17,8 +17,8 @@ The composition and the order remained. Here the order is checked, because it is
 the possible knobs: the same number of lessons, another arrangement.
 
 Both arms have an interval of 23 lessons (the lagging case of experiments 135 and 136), get exactly
-**60 lessons of repair** and exactly **60 foreign filler lessons** and equal 290 lessons. The dense
-arm puts first all the foreign ones and then all the repair ones in a row; the spread one alternates them one to
+**60 lessons of repair** and exactly **60 filler lessons of other rows** and total 290 lessons. The dense
+arm puts first all the lessons of other rows and then all the repair ones in a row; the spread one alternates them one to
 one. **The age of the last repair lesson is made equal:** in both arms the last lesson is
 a repair one, therefore the experiment measures the arrangement and not the age.
 
@@ -31,9 +31,9 @@ a repair one, therefore the experiment measures the arrangement and not the age.
 3. **Lessons 1–171 of both arms** matched each other: **2394 values, zero divergences**.
    The arms diverge, as assigned, from lesson 172.
 4. **The composition of the stretch is exact:** each arm has 77 / 10 / 23 in the block before the window, 120 lessons
-   of the recovery stretch, in it exactly 60 repair and 60 foreign ones, the last lesson is a repair one,
-   290 lessons in all, zero marks of a slowing down. The arrangement is visible right in the marks: in the dense arm
-   the first eight lessons of the stretch are foreign in a row, in the spread one they go foreign, repair, foreign, repair.
+   of the recovery stretch, in it exactly 60 repair lessons and 60 lessons of other rows, the last lesson is a repair one,
+   290 lessons in all, zero labels of a slowing down. The arrangement is visible right in the labels: in the dense arm
+   the first eight lessons of the stretch are lessons of other rows in a row, in the spread one they go other row, repair, other row, repair.
 
 ## The main result: the spread repair wins
 
@@ -44,8 +44,8 @@ a repair one, therefore the experiment measures the arrangement and not the age.
 | change over the stretch | +0.050644 | +0.097201 |
 
 **The difference in favour of the spread one: +0.046557.** With an absolutely equal number of repair lessons,
-an equal number of foreign lessons and the same age of the last repair. The dense arm remained in
-the minus, the spread one came out into the plus.
+an equal number of lessons of other rows and the same age of the last repair. The dense arm remained
+negative, the spread one became positive.
 
 ### The count of the predictions
 
@@ -102,7 +102,7 @@ is worse. Both last lessons are repair ones, that is, the quantities are compara
 
 Experiment 136 showed that the training indicators are **blind** to this effect (identical indicators with
 a different result). Here something worse is visible: they are **directed against it**. An acceptance that chooses
-the variant with the smaller training loss would choose the worse variant by all three measured rows.
+the variant with the smaller training loss would choose the worse variant on all three measured rows.
 
 A reservation: this is one pair of arms and not a law. But together with experiment 136 these are already two independent
 runs in which the training indicators do not reflect what the thread measures.
@@ -111,15 +111,15 @@ runs in which the training indicators do not reflect what the thread measures.
 
 In the spread arm the contribution of the lessons can be counted by type:
 
-- a foreign lesson right after a repair one (59 cases): on average **+0.001722**, a spread from −0.005459
+- a lesson of another row right after a repair one (59 cases): on average **+0.001722**, a spread from −0.005459
   to +0.014354;
-- a repair lesson right after a foreign one (60 cases): on average **−0.000288**, a spread from −0.003156
+- a repair lesson right after one of another row (60 cases): on average **−0.000288**, a spread from −0.003156
   to +0.011193.
 
-The direct reading, "the foreign lessons raise, the repair ones do not", I **do not make**. First, the averages are
+The direct reading, "the lessons of other rows raise, the repair ones do not", I **do not make**. First, the averages are
 small compared with the spread. Second, in the dense arm the same types of lessons behave differently:
-a block of 60 foreign lessons gave +0.016800 (+0.00028 per lesson), a block of 60 repair ones gave
-+0.033844 (+0.00056 per lesson): there the repair lessons are more useful than the foreign ones, that is, the sign is the reverse.
+a block of 60 lessons of other rows gave +0.016800 (+0.00028 per lesson), a block of 60 repair ones gave
++0.033844 (+0.00056 per lesson): there the repair lessons are more useful than those of other rows, that is, the sign is the reverse.
 
 The conclusion that can be made honestly: **the contribution of a lesson is not a property of its type and depends on
 what stands around it.** This agrees with everything the thread has found about the non-smoothness beginning with
@@ -137,7 +137,7 @@ rows that the repair did not touch at all.
 **The main benefit is a protection from forgetting.** The gap on the neighbouring rows is seven to nine times larger
 than on the repaired one. A dense repair is not a "slow treatment", it is **a breakage of the neighbours**.
 
-**The next step.** One ratio is checked, one to one. A direct check: change
+**The next step.** Only one ratio was checked, one to one. A direct check: change
 the density of the alternation (one to three, three to one) with the same number of repair lessons and find
 where the gain is the largest, and also check whether the effect holds at another length of the interval.
 This is the assignment for the next experiment and not a conclusion of this one.
@@ -146,19 +146,19 @@ This is the assignment for the next experiment and not a conclusion of this one.
 
 1. **One length of the interval, 23.** The conclusion is not carried over to other lengths without a check.
 2. **One ratio of the alternation, one to one.** Other densities were not measured.
-3. **One filler, a foreign distant row.** Another material between the repair lessons can
+3. **One filler, another, distant row.** Another material between the repair lessons can
    behave differently.
-4. **The age of the last repair lesson is made equal, the age of the last foreign one is not:** in
-   the dense arm the foreign ones end at lesson 230, in the spread one at lesson 289. This is declared in
+4. **The age of the last repair lesson is made equal, the age of the last lesson of another row is not:** in
+   the dense arm the lessons of other rows end at lesson 230, in the spread one at lesson 289. This is declared in
    the card in advance and remains an unchecked possible explanation of a part of the gap.
 5. **The analysis by types of lessons is not convincing** and is not taken into the conclusions: the averages are small relative
    to the spread, and in the two arms the signs are opposite.
 6. **One pair of arms.** The conclusion about the opposite direction of the training loss rests on one
    comparison plus an indirect confirmation by experiment 136.
-7. **The four quarters of the stretch are four points**; the form between them was not measured.
-8. **One training rate is checked**, the full one.
+7. **The four quarters of the stretch are just four points**; the form between them was not measured.
+8. **Only one training rate was checked**, the full one.
 9. **The state of the optimizer is common to the two trainers**, as in all arms of the thread beginning with experiment 119.
-10. **The row Magnitude is not a clean held-out yardstick**: it is taught directly in the block before
+10. **The row Magnitude is not a clean held-out measure**: it is trained on directly in the block before
     the window, therefore its fall in the dense arm is a forgetting of what was learned and not a spoiling of something untouched.
     The third row has no such reservation, and on it the gap is even larger.
 11. All readings were taken with a forced feeding of the right prefix; free generation was not
@@ -169,7 +169,7 @@ This is the assignment for the next experiment and not a conclusion of this one.
 ## The cost of the run
 
 The acquisition is 60 updates, 22 right characters of 23. Two arms of 290 lessons each (580 training
-updates), 2 correcting steps of preferences, 4694 measuring passes.
+updates), 2 correcting preference steps, 4694 measuring passes.
 
 **The time is 41 minutes 27 seconds (from 19:40:51 to 20:22:18) with a declared budget of 65–100 minutes.**
 The budget is again named wrongly, this time on the generous side: after the miss of experiment 135 I widened

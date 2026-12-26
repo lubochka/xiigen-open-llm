@@ -64,10 +64,10 @@ The prediction counts as refuted if at least one of these happens:
    reread input. This would mean that the query vector does not match
    the stored one, that is, I read the construction of the vector wrongly.
 5. **R-5.** The preservation of the Python markers turned out not to be 0.5000. This would mean
-   that I listed the markers that are present wrongly.
+   that I listed wrongly which markers are present.
 6. **R-6.** The word-piece vocabulary reached the requested 320 on a text of a lesson
    shorter than sixty characters.
-7. **R-7.** After the correction to a comparison without regard to case arm A did not give
+7. **R-7.** After the correction to a comparison without regard to case, arm A did not give
    3 of 3, or `hello` stopped abstaining. The second would mean that
    the correction introduces false triggers, and then the correction is harmful.
 8. **R-8.** The manifest after "training further" showed 4 lessons. This would refute I-9
@@ -80,6 +80,6 @@ The prediction counts as refuted if at least one of these happens:
 The full set for a claim of a "trained capability" will not be here:
 there is no held-out sample in the assigned set (three of the four exam
 inputs coincide with the lessons), the named student has no export and no load of
-the trained state, there is no continuation of training from a loaded point by I-9.
+the trained state, there is no continuation of training from a loaded point according to I-9.
 Therefore my result is expected in advance to be an honest limited diagnostic,
-and I will list what is absent by numbers and not by words.
+and I will list what is absent in numbers and not in words.

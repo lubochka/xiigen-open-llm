@@ -62,7 +62,7 @@ Without this equality the difference in the price would mean nothing. Here it me
 | Bytes allocated | 37 583 971 872 | 37 583 130 048 | −841 824, **−0.0022 %** |
 | Garbage collections | 1865 · 111 · 76 | 1864 · 115 · 74 | within the noise |
 
-The initial experiment 04 reported a gain in the **allocated memory** (minus 312 328 bytes) and directly
+The original experiment 04 reported a gain in the **allocated memory** (minus 312 328 bytes) and explicitly
 recorded that no gain in time is observed. On a trained start and on a real model
 the picture is the reverse: **the gain in memory is zero within the rounding, and in time it is almost
 a quarter.**
@@ -74,10 +74,10 @@ the allocated memory comes out tiny. But for each element it pays with a call th
 a delegate and a passage through an interface. A comparison by byte ranges does the same work in whole
 blocks.
 
-Hence the form of the result: **little memory, much time**. The initial experiment measured exactly the axis
+Hence the form of the result: **little memory, much time**. The original experiment measured exactly the axis
 on which the factor gives almost nothing, and missed the one on which it gives much.
 
-The scale can be explained: the check goes round all 39 arrays of the frozen base at each of the twenty
+The scale can be explained: the check goes through all 39 arrays of the frozen base at each of the twenty
 steps, and the base is almost the whole model of 47.9 MB in size.
 
 ## The limits
@@ -89,15 +89,15 @@ steps, and the base is almost the whole model of 47.9 MB in size.
 2. **Twenty updates are a small budget.** The conclusion concerns the price on this trajectory and not
    the quality of the training.
 3. **What is measured is the price of one check inside a training step** and not of the whole training.
-4. **The package of the trained state is accepted by its passport** and checked by the panel, but it was not
+4. **The package of the trained state is accepted on the basis of its passport** and checked by the panel, but it was not
    trained anew. Its fingerprint is compared byte for byte before the loading.
 5. **There was no independent check.** The product code did not change; the sources and both variants
-   of the factor of the node of experiment 04 were only read.
+   of the factor in the node of experiment 04 were only read.
 
 Expense: 8 diagnostic forward passes per arm, 20 preference updates per arm,
-generations and calls of an external teacher: zero. Arm A entirely took 219.3 s, arm B 173.7 s.
+generations and calls of an external teacher: zero. Arm A took 219.3 s in total, arm B 173.7 s.
 
-> A note of 23.10.2026 (the executor), after experiment 62: **the value "minus 23.9 % of the time"
+> Note of 23.10.2026 (executor), after experiment 62: **the value "minus 23.9 % of the time"
 > is lowered to "the direction is confirmed, the value is not established".** Experiment 62 put six
 > measurements of three experiments together and showed that three repetitions of one and the same setting,
 > the comparison by byte ranges, give 7 750, 8 900 and 9 222 ms per update, that is,

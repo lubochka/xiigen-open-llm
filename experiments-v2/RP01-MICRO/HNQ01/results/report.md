@@ -6,15 +6,15 @@ The experiment "HNSW-QUERY-NORM-REUSE-01", the run `run01`, 23 October 2026.
 
 When the nearest-neighbour unit learns, it puts each lesson into an index
 over a small-world graph. The insertion of one lesson looks for its place: three methods
-of going round the graph, the greedy descent, the search of a layer and the choice of neighbours, compare
+of graph traversal, the greedy descent, the search of a layer and the choice of neighbours, compare
 the vector of the lesson with all the candidates through the cosine. The original calculation of the cosine
 adds up three sums in one loop: the scalar product, the squares of the first
 vector and the squares of the second. The first vector is the query itself, and it does not change
-within one call of a method of going round. That is, the sum of its squares is computed
+within one call of a traversal method. That is, the sum of its squares is computed
 anew as many times as there were comparisons.
 
 Exactly one change was checked: compute the sum of the squares of the query once
-per call of a method of going round and pass it ready into the calculation of the cosine. Everything
+per call of a traversal method and pass it ready into the calculation of the cosine. Everything
 else is kept without changes: the scalar product, the norm of the stored
 vector, the single precision, the threshold of a small denominator, the order of the candidates,
 the sorting, the width of the search, the seed of the randomness.
@@ -22,7 +22,7 @@ the sorting, the width of the search, the seed of the randomness.
 ## How this was checked
 
 The student is the real nearest-neighbour unit of the project (`KnnLogicalUnit`)
-and not an artificial blank. The topic of the training is translation from English into
+and not an artificial stub. The topic of the training is translation from English into
 Russian, short technical instructions. The unit learns in its ordinary way:
 its own vocabulary for splitting words is trained, an index over a graph is built, each
 lesson is put into it by a call of the insertion. The answers are read by the same real
@@ -34,7 +34,7 @@ into two separate applications and started as two separate processes, one
 after the other. Arm A is the original calculation. Arm B is the same plus the only
 change. The bytes of all ten sources and three data sets are taken from
 the pinned snapshot of the repository `fb9175cc752d41e1cb525e0609b7c96140940217`
-and compared by the fingerprint of the object before any edit; all thirteen matched.
+and checked against the object fingerprint before any edit; all thirteen matched.
 
 Each arm goes through two panels. The warm panel: training on the first four
 lessons and twenty four readings. The main panel: a new training on all
@@ -57,7 +57,7 @@ Four different right answers after four lessons are above the constant
 answer, which would give one of four. Four new right exact
 answers after the extension are a reading of material that was not in
 the memory of the unit at all before the extension: the words «загрузи изображение» (load the image), «скачай пакет» (download the package),
-«сохрани черновик» (save the draft), «архивируй журнал» (archive the journal) appeared only with the lessons from the fifth
+«сохрани черновик» (save the draft), «архивируй журнал» (archive the log) appeared only with the lessons from the fifth
 to the eighth.
 
 ## The memory of the two arms matched exactly
@@ -86,8 +86,8 @@ match of the memory itself. It is proved:
 | Added elements of the vector | 3584 | 896 | −2688 (−75 %) |
 
 Arm A builds the sum anew for each comparison, there are fifty six of them. Arm B
-builds it once per entry into a method of going round, there are fourteen of them. This is counted
-by the actual counters of the path passed and not measured with a stopwatch: what we have before
+builds it once per entry into a traversal method, there are fourteen of them. This is counted
+from the actual counters of the path taken and not measured with a stopwatch: what we have before
 us is the arithmetic of the removed work and not the time of the processor.
 
 ## The measured expense: there is no gain, and the cause cannot be attributed
@@ -99,12 +99,12 @@ us is the arithmetic of the removed work and not the time of the processor.
 | Allocated over the training, bytes | 590 816 | 590 872 | +56 (+0.01 %) |
 | Allocated by the nested insertions, bytes | 15 592 | 15 648 | +56 (+0.36 %) |
 
-Arm B turned out to be not cheaper but more expensive by the measured time. But this
-must not be attributed to the change, and here is why.
+Arm B turned out to be not cheaper but more expensive in the measured time. But this
+cannot be attributed to the change, and here is why.
 
 **A negative control speaks against causality.** The first insertion
 of each training puts a lesson into an empty index: there is nothing to compare with,
-it makes not one cosine and not one entry into a method of going round: the
+it makes not one cosine and not one entry into a traversal method: the
 change does not concern it at all. This first insertion too turned out to be slower
 in arm B: 0.0122 against 0.0102 milliseconds, that is, by the same approximately
 twenty per cent. A control measurement that the change does not influence
@@ -121,20 +121,20 @@ the cause.
 **The scale is incommensurable.** 2688 multiplications with accumulation are removed. The training
 on the main panel takes about three milliseconds, and the main part of them
 is taken by the training of the vocabulary that splits words, with three hundred and twenty merges, and not by
-going round a graph of eight nodes. The saved arithmetic drowns in this by
+the traversal of a graph of eight nodes. The saved arithmetic is drowned out in this by
 orders of magnitude.
 
-**The processor time was not measured at this scale.** The counter
+**The processor time could not be measured at this scale.** The counter
 of the processor time of the process is updated in steps of approximately fifteen
 milliseconds, and the measured stretch is about three. Both arms showed zero, and
 this means "less than a step of the counter" and not "nothing at all".
 
 **The small growth of the allocations is explained completely.** Plus fifty six
-bytes are exactly eight bytes per each of the seven insertions that called
+bytes are exactly eight bytes for each of the seven insertions that called
 the choice of neighbours. The closure in the choice of neighbours now captures one field
 more, the ready sum of the squares of the query, and the object of the capture grows by
 one aligned field. On the warm panel the same rule gives plus thirty two
-bytes: eight bytes per each of four such insertions.
+bytes: eight bytes for each of four such insertions.
 
 ## The quality of the answers
 
@@ -147,7 +147,7 @@ bytes: eight bytes per each of four such insertions.
 | Edge ones (a negation, a number, a question, a conjunction) | 0 of 5 | 0 of 5 |
 
 The quality of the two arms is identical, there is no deterioration from the change. The zeros in the composite
-and the edge classes are the limit of the memory itself of eight lessons and not a trace
+and the edge classes are the limit of the eight-lesson memory itself and not a trace
 of the change: to «удали файл» (delete the file) the unit answers «проверь файл» (check the file), because
 the nearest learned example is exactly that one, and «удали файл» was not shown to it.
 The exact cases are a reading of the learned material and not a proof
@@ -169,22 +169,22 @@ a single warning. The longest path is 98 characters with a limit of 200.
 - One pair of runs does not prove a stable speed-up or slowing down;
   here this is said directly, because the negative control and
   the opposite sign of the warm panel point at it directly.
-- The work on the norm that is given is arithmetic by the actual counters and not
+- The work on the norm reported here is arithmetic from the actual counters and not
   a measured processor time.
 - Eight nodes do not include the reverse pruning of the links on the upper levels and
-  do not check simultaneous access: these paths are not covered by the change.
+  do not check concurrent access: these paths are not covered by the change.
 - A complete restoration of the unit from the saved index was not
   measured here; only the index itself was saved, outside the measured interval.
 - Before the only permitted run a preflight check was made in
   my temporary copy outside the repository: the preparation, two builds and the path up to
   the first training (the check of the owner, the mark of the issue, the parsing of the set
-  of data on a deliberately spoiled last lesson). Not one operation
+  of data on a deliberately corrupted last lesson). Not one operation
   of training was performed in it: the counters of that check showed zero
   trainings, zero insertions, zero readings and zero savings. The card
   of the experiment itself was not changed.
-- The first call of the wrapper refused before the claim was reserved: the name `python`
+- The first call of the wrapper failed before the claim was reserved: the name `python`
   was resolved to two entries at once. No claim, no working copies and no
-  results were created at that; the search for the tool was mended in the
+  results were created in the process; the search for the tool was mended in the
   wrapper itself, the factor, the data and the measurements were not touched.
 
 ## The states
@@ -197,4 +197,4 @@ a single warning. The longest path is 98 characters with a limit of 200.
 
 The raw files: the readings of the arms in `results/A` and `results/B`, the summary in
 `results/metrics.json`, the origin of the bytes in `results/provenance.json`,
-the logs of the start in `logs`.
+the run logs in `logs`.

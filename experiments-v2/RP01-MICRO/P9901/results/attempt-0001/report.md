@@ -546,7 +546,7 @@ exactly by this requirement.
 
 ## The personal check of the architect
 
-The numbers are accepted by the raw files and not by the packet of the executor.
+The numbers are accepted on the basis of the raw files and not of the executor's packet.
 
 `status.json` and `exit.json`: the run is completed, the build and the run with the code zero,
 measured files changed zero. All twelve files of the data are parsed as

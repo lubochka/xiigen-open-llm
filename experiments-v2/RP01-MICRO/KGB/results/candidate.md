@@ -1,4 +1,4 @@
-# GRADB-LOCALITY-01: the candidate: the order of going round the right gradient by the row
+# GRADB-LOCALITY-01: the candidate: the traversal order of the right gradient, by row
 
 In `00.TensorCore/Core/TensorOps.cs`, in the branch of the right gradient of the backward pass of the matrix multiplication (lines 679–698), replace the nested loops inside the previous loop over the batch: instead of "inner index → column → row" go "row → inner index", take the left number out of the inner loop, and let the inner loop go over the column. Do not change the offsets, the modulus of the batch, the array of the result and the accumulation of the gradient.
 

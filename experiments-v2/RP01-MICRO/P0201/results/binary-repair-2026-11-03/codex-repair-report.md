@@ -21,8 +21,8 @@ The fresh check is limited to the saved bytes. The static JavaScript parse is co
 
 **A native C# load, build, tests, Train/SFT/DPO, Forward/Backward, Generate and scoring were not performed now: 0 calls.** The static parse and the equality to the original are not a new native acceptance, a check of a live recipient/lease or a new scientific result.
 
-Before the first writing a picture of the 848 existing files of P0201 was taken. The other 821 files are read again: the SHA-256 and the sizes matched, no existing files are added or deleted. The old raw data, reports, receipts, code, configuration and scientific inputs are kept. The new files of this repair are only `codex-repair-report.md` and `codex-evidence.json` in the current folder.
+Before the first writing a snapshot of the 848 existing files of P0201 was taken. The other 821 files are read again: the SHA-256 and the sizes matched, no existing files are added or deleted. The old raw data, reports, receipts, code, configuration and scientific inputs are kept. The new files of this repair are only `codex-repair-report.md` and `codex-evidence.json` in the current folder.
 
-Git commands were used only for reading (exit 0). The adding to the index, the commit and the publication remain with the parent. The working HEAD at the entry into the repair: `3552bd170d0a82f89d7d4f1e5690d461b90423ba`.
+Git commands were used only for reading (exit 0). The adding to the index, the commit and the publication remain with the parent. The working HEAD at the start of the repair: `3552bd170d0a82f89d7d4f1e5690d461b90423ba`.
 
 The sources: [the original status](../attempt-0001/status.json), [the historical report](../optimizer-handoff-repair-2026-10-28/report.md), [metrics](../optimizer-handoff-repair-2026-10-28/metrics.json), [SFT steps](../optimizer-handoff-repair-2026-10-28/sft-steps.json), [identity status](../optimizer-handoff-repair-2026-10-28/identity-preserving-readback/status.json), [training exit](../optimizer-handoff-repair-2026-10-28/entry-exit.json), [identity exit](../optimizer-handoff-repair-2026-10-28/identity-preserving-readback/entry-exit.json).

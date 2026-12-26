@@ -1,0 +1,93 @@
+# After POSTQ003: what to assign to the executor and how to accept the result
+
+4 November 2026. Checked source core: `67af0ac2c8e37e1d86fd03e39cd5dca1cd3ccf1b`; planning: `45ba021446b3a622d3996e29e26bc8c1340fa97b`. This is a repair of the current instructions and indexes according to [154](codex-154-postq003-artifact-and-transfer-audit-2026-11-03.md), [155](codex-155-postq003-addressed-repair-plan-2026-11-03.md), [156](codex-156-postq003-card-coverage-2026-11-03.md). No new training and no new product changes are assigned by this document.
+
+## What to do next
+
+- **Transfers:** `transfer/Q01 — 135-R01-CONCURRENCY` remains first, with three remainders in the [single registry](01-registry.md#executor-next). The priority of a direct assignment by the user is kept.
+- **Analysis of the already performed experiments:** according to the published [session handover](../SESSION-HANDOVER-2026-11-03.md), Q001–Q005 are finished; the next analysis is `experiment/Q006 — P05-PRIMARY-01`. This is a reading of an existing experiment, not a new PRIMARY. 5 checked positions and 131 recorded results are different counters.
+- **Before using the two common S1:** restore the exact files according to the table below. For 29-W1/R42 the algorithm is accepted, but the saved donor is broken. 29-D3 is a dependency of the reuse of P11, already assigned by plan 88 (section «Training regression of the sound native Embedding») and 155§2; it does not turn into a new row R49. If the assigned work does not use these donors, this is not a general ban on its execution.
+
+## Confirmed errors of the context
+
+| Where the executor will make a mistake | What is established | Corrected order |
+|---|---|---|
+| R42 requires skipping the work, the entry block requires a repair | The warmup code is accepted; the current bytes of S1 do not match the manifest | Keep the algorithm. In R42 explicitly assign the repair of the file and a separate readback; include R42 in the transition R38 → R42 → R47 |
+| A card with RESULT_RECORDED again says «no result was obtained» | 38 such old sentences were found in the current catalogue | Mark the original passport/prompt as historical directly in it; read the result from the Q row. The existence of a result does not mean the fitness of each file |
+| «Check the saved start» launches training | The constructor of the common P11 fixture trains the model and then saves S1; the P12 test also trains first | For the repair of the artifact use a separate reader. The test name and a filter for one method do not prove the absence of training |
+| The assigned QA is blocked by the absence of a ready repair command | The old copied prompt requires always returning the missing mode to the author | Within the assigned technical repair, creating a narrow test, building, discovery, running and correcting fixture/expected according to an independent contract are permitted. A new scientific factor/data/budget requires a separate task |
+| P127 trusts a manifest from the checked copy | The old prompt lacks the pinned commit of the manifest itself | The manifest comes from an external pinned commit; a consistent substitution of outputs and local hashes must lead to a refusal |
+| P131 gets the parent directory instead of evidence | Child works from hostRoot; the old prompt does not contain the exact InputRoot | Pass the absolute evidence root and a separate output; a wrong layout is rejected before model calls |
+
+## Two saved starts: a repair with zero training updates
+
+Root of both donors: `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared-learned-starts/`.
+
+| Donor / owner | Expected S1.weights.bin | Local bytes read on 4 November | Action |
+|---|---|---|---|
+| `p11-embedding-r29/v1`, 29-D3, plan 88 (Embedding) | 320620 bytes, SHA256 `e5c01297f5fe4347005eb2bb2d93a70ac6b72a93e519a9e73c3694b32b010a37` | 320618 bytes, `9f66a3574bd96f979726488e5eea1d3cfb3e6ccffb819a853175589913d87722` | Restore the original from the named lineage; do not re-sign the manifest for the damage |
+| `p12-warmup4-r29/v1`, 29-W1/R42 | 320620 bytes, SHA256 `431c105e645f0a5f9d61a1376726ed302ca9dc5fe400413941d80f311aded637` | 320618 bytes, `a84fc96eeeba6051331de8cbc85cd0783000641502c1230b8943fa1c15613490` | Restore the original; keep the limitation: the private schedule counter is not restored in this bundle |
+
+This is an actual reading of the files and the manifest, **not a call of native Load**. The soundness of the optimizer and of the common S0 is not refuted by this conclusion. If the genuine bytes are unavailable, record the exact path/OID and `ORIGINAL_BYTES_UNAVAILABLE`; a repeat of warmup or SFT is not a restoration.
+
+**Why the existing save test cannot simply be launched:** [EmbeddingLearningReachabilityTests.cs:469](C:/Projects/llm_mvp_core/Tests/ExperimentFixes/EmbeddingLearningReachabilityTests.cs:469) creates a training fixture, Train is at 741, saving at 886, `IClassFixture` at 1180, the save test itself at 1562. [WarmupFirstSupervisedUpdateTests.cs:262](C:/Projects/llm_mvp_core/Tests/ExperimentFixes/WarmupFirstSupervisedUpdateTests.cs:262) and 280 perform training cycles, saving is at 348. These tests keep their former role under the assigned training regression. They are not a check of the artifact without training.
+
+**Address of the future technical coverage:** `C:/Projects/llm_mvp_core/Tests/ExperimentFixes/SharedStartArtifactReadbackTests.cs` is a proposed new file, not created now. Its separate fixture only reads the two assigned bundles; it does not inherit the old fixtures and does not call Train/Backward/optimizer Step/SaveTrainedStartOnce. First 2 exact-bytes checks, then, under the assigned native acceptance, 2 Load and 4 ordinary answers for each donor (8 Generate in total). The settings, the tokenizer and T1/T2/E1/E2 are taken from the corresponding donor's own producer and manifest: P11 `ReadRow` at 683, P12 `ReadRow` at 470; do not mix their readers. Training updates and new checkpoints: 0. Count the nested Forward calls actually from the receipt; do not declare them zero because Train=0. Before the launch, compose the exact command of the existing test project, discovery and the final list of FQNs according to 46; do not launch an invented filter or the whole training fixture.
+
+Negative technical controls work on separate copies of the inputs: an LFS pointer instead of the payload; a 289-byte conflict text; a truncated file; another file of the same size; absence of a mandatory component; a manifest re-signed for a substitution. The expectation is taken from the pinned original, not from the checked copy. Refusal before Load/mutation; for missing-component check precisely the mandatory status in the contract of this reader, and do not impose the absent private counter. Bind all results to one fresh assembly and terminal; leave the absence of Load as `UNRUN`. A file repair may end without a new gain in accuracy; it is not declared a new successful training experiment.
+
+### Commands and expected cases of the separate S1 reader
+
+For the future separate reader, the namespace `LlmFromScratch.Tests.ExperimentFixes` and the class `SharedStartArtifactReadbackTests` are assigned. Three Theory methods: `OriginalPayloadMatchesPinnedManifest` (2 donors), `NativeRestoreRetainsRecordedAnswers` (2 donors, 4 answers each), `UntrustedPayloadIsRejectedBeforeLoad` (6 listed substitutions ×2 donors). In total 16 rows: 4 positive and 12 negative. The test file does not exist yet; this is technical coverage within the future assigned repair, not a result of this session. Check that the file is included in the Compile inputs of the existing `Tests/LlmFromScratch.Tests.csproj`; do not connect the old training fixtures.
+
+Commands **after implementation and assignment of technical acceptance**, from `C:/Projects/llm_mvp_core`:
+
+```powershell
+$readbackRun = 'C:/Projects/llm_mvp_core/experiments-v2/_runners/codex-shared-start-readback/' + [guid]::NewGuid().ToString('N')
+dotnet build Tests/LlmFromScratch.Tests.csproj -c Release
+if ($LASTEXITCODE -ne 0) { throw 'Readback build failed; do not run stale assembly' }
+dotnet test Tests/LlmFromScratch.Tests.csproj -c Release --no-build --list-tests --filter 'FullyQualifiedName~LlmFromScratch.Tests.ExperimentFixes.SharedStartArtifactReadbackTests'
+if ($LASTEXITCODE -ne 0) { throw 'Readback discovery failed' }
+dotnet test Tests/LlmFromScratch.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~LlmFromScratch.Tests.ExperimentFixes.SharedStartArtifactReadbackTests' --results-directory $readbackRun --logger 'trx;LogFileName=readback.trx'
+if ($LASTEXITCODE -ne 0) { throw 'Readback tests failed; retain TRX and diagnose' }
+```
+
+Before the test run, reconcile discovery with the 3 declared Theory methods; afterwards, the 16 actually executed data rows with donor/control ID. Zero discovered/missed rows/an old TRX are not PASS even with exit0. Build ≤600 s, runtime ≤120 s, 2 Load/8 single-token Generate/0updates/0 new checkpoints; nested Forward and RNG are counted according to the actual reader. The check of answers takes the expected saved answers from the original panel, including historically wrong ones; it does not train them again. If the existing API does not allow staying within the separately named counters, keep the concrete call and pass it to the architect before extending the budget. Output is unique, old attempts are not deleted; on failure do not launch a repeat automatically. The skills of 46 are applied before these commands, not after getting a green count.
+
+## P127 and P131: exact inputs for the executor
+
+**P127:** manifest `experiments-v2/_audits/postq003-2026-11-03/codex-p127-trusted-historical-output-manifest.json`; `manifest_commit=f3b64f87159193c2897092d6e571b2b65e3b75c4`; SHA256 `f9bdd1692c8504695a57ec7eab269f22f77732dee67fbc795370cbb5714cacc4`. Its `results_commit=7ce6b14ca7bb353ed5f57179f0561053496d36ae` denotes the original results, not the commit of the manifest's publication. Check the 15 files for the selected attempt; read the authority outside the input copy. Historical positive: the genuine package; negative: a consistent substitution of route+steps+trace+summary+local hashes. It must give a refusal of authority through native finalizer → process → shell. A separate synthetic mode admits an honest loss of B/C=B and does not pass itself off as a historical run. The known wrong interpretation of resources in the report does not become correct because a hash matches.
+
+**P131:** the absolute `InputRoot=C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P13101/results/attempt-0001/continuation-0001/evidence`. The absolute `VerificationOutputRoot` and `producer_archive_root` are set separately in the assignment according to 155§4/49; the archive must exist and have a proven source/DLL mapping; the absence of the archive must not be hidden by an invented path. Parent `continuation-0001` instead of `/evidence` must be refused on layout and must not create stubs. The check of the saved output does not call PRIMARY/Train. Native builds/tests/exit checks are part of the assigned repair; the results of this documentary slice are not such checks.
+
+## What changed after the original audit
+
+In inventory154 there are 3502 paths. A repeated comparison of **Git blob identity** at 67af: **3393 former changed +57 equal to original +19 other +33 added =3502**. Exactly 8 differences from the previous inventory are the restored P0401 arm A/B step1–4 in `d7bd2264728`; the publication readback was recorded in `67af0ac2c8e`. The old 3401/49 remain the historical slice 7ce. The number 3393 does not mean 3393 read damaged payloads; 57 does not mean 57 fresh native Load. This audit did not do a mass LFS download.
+
+Q005: [correction to the result](../../../../experiments-v2/RP01-MICRO/P0401/results/codex-review-2026-11-04/codex-report.md). In both arms the accuracy is 2/4→2/4, gained/lost 0. Five small deteriorations of gold NLL: A/E1 +0.34459%, A/E2 +0.09293%; B/T2 +0.06993%, B/E1 +0.37585%, B/E2 +0.16110%. Improvements: A/T1 −0.02116%, A/T2 −0.01115%, B/T1 −0.21573%. Different rejected sides make the cross-arm chosen>rejected an incomparable indicator of overall accuracy. The old «no deteriorations» in the index is being corrected; the winner and the transfer admission are not established. The historical 8 DPO updates are kept; the bytes repair added 0. Native Load and the final optimizer/RNG/logits/token IDs are not confirmed.
+
+## Skills, failure analysis and examples
+
+Before a new task: the full stack [120§1](120-executor-context-and-test-repair-contract-2026-11-02.md), including architecture, planning, plan-review, code-execution/examination/generated-code-review, prompt-patch-authoring and human communication. For the assigned QA additionally [46](../experimets/46-qa-execution-test-repair-and-fresh-results-2026-11-03.md): qa-session-type defines the phase; test-integrity checks the independence of the expectation; test-failure-triage separates product/fixture/expectation/infrastructure; bug-to-tests links the defect to a reachable call. The concrete paths of the skills are given in 120/46; the executor does not choose them from memory.
+
+Before the filter, read the constructor, the static initializer, the class/collection fixture and the setup of the selected FQNs. Good: a separate reader loads the original, and the fresh TRX contains precisely its FQN and the source/assembly identity. Bad: the TRX file already lay there before the launch, or one filtered save test silently trained the model. On failure keep input/expected/actual/stack. If the test is wrong, correct it according to the independent contract; do not change gold or threshold, do not delete a negative control, do not mark Skip for the sake of a green set. Escalate an unavailable original or a disputed scientific contract to the architect with the exact path and reason; do not shift the ordinary build and the technical correction of the command onto the user.
+
+Any measured useful gain is counted on its own indicator and subject topic, with deteriorations next to it. The transfer admission is checked separately according to the user's rule (>5%, the exception only for CPU, or an addressed logical repair). A historical 0→0 is not declared mastery; a technical readback does not turn into a new training experiment. Wait until the original handle is terminal; do not restart for the sake of waiting. Execute direct STOP/NEXT immediately; do not continue the previous ID for the sake of formalities.
+
+## The limit of the check of this document
+
+### Addition at commit time: the common Git index contained 30 more artifacts
+
+The documentary contribution of this session is 132 Markdown files of core and 2 of planning. After `git add --all`, the common local commit `fea11f1dcc0badeb02c22cbc0978f2cc73d41b42` contains 162 files: also 8 checkpoints of P0501 and 22 files of P05Q01 (21 weights and 1 optimizer). This session did not write them; the concrete author/process is not established. They were not discarded, and history was not rewritten. Afterwards all 30 new Git blob SHA1 were compared with the field `old` of inventory154: **30/30 equal original**. This is an additional comparison of Git objects, not a check of materialized payload/native Load, of publication, of training or of the completion of Q006. Exact list: `git diff-tree --no-commit-id --name-only -r fea11f1dcc0 -- experiments-v2`.
+
+Compared with the pinned 67af, the number of originals increased 57→87, and the former changed ones decreased 3393→3363; the 19 other and 33 added stayed, 3502 in total. The former numbers in this document relate to 67af. The phrase below «only Markdown was changed» relates to our checked contribution before the commit, not to the whole joint commit. The analysis of Q006 remains open; the appearance of a binary delta does not prove its acceptance. The commit of this session does not confirm who restored these 30 objects and how.
+
+**Applied scope:** 117 experimental cards. In 115, repeated instructions were corrected in a targeted way: 41 old DESIGNED, 38 phrases «no result was obtained», 106 trailing statements about the absence of artifacts, 92 headings of a historical prompt, 14 bans on creating a missing technical repair entry. These are overlapping categories of edits; they must not be summed as a number of cards. In addition, P127/P131 received concrete inputs in the copyable orders themselves. P11/P12 are part of the 115 and also received a warning about the training fixture.
+
+The common documents 33/46/50/120 and the transfer cards 02/88/95/103/150/155 are made consistent with these cases; 49 received the exact pin. Two indexes and both READMEs were updated. The main transfer queue contains 114 unique Q/R rows, the experimental one 131 unique Q rows. The check of actions gave 37 main works +3 narrow connections +4 readings of saved data +20 addressed acceptances +4 repairs +1 dependency +24 suspended +21 kept parts =114. This is a check of navigation, not a repeated certification of the implementations of all 114 works.
+
+Check of transitions over the main rows: from Q01 all 68 current steps are reachable; there are no cycles, no skipped current rows and no automatically included suspended rows. Tail: R28→R29→R31→R37→R38→R42→R47. The check of the added local Markdown links found no missing paths; both indexes and the new 157 were also checked in full for the existence of local targets. `git diff --check` passed. UTF-8 is readable in all changed files; 16 literals U+FFFD in P76 existed before the edit and are examples of its subject; they are kept. Only Markdown was changed: 132 files of core and 2 of planning. These are documentation checks, not the launch of the commands written in the cards.
+
+Files of the product, tests, runners, raw, datasets and binary do not change in this slice. Builds/tests/Load/Train/Generate were not launched. Confirmed: the current bytes of the two S1, the Git identities of the inventory, the publication commits and the reading of the saved report of Q005. The cards of other experiments get a preventive correction of context, not a repeated scientific certification.
+
+The independent researcher `/root/post131_context_review` confirmed five groups of contradictions and the side effects of fixtures, without runtime. Local AGENTS and separate skills were read in full; canonical AGENTS/CLAUDE and the large main stack were read in targeted sections. We do not claim a full personal re-reading of the whole stack in this session; this is a limitation of the performed preparation, not an example of an admissible reduction of requirement 120 for a future executor.

@@ -1,8 +1,8 @@
-# GRADB-LOCALITY-01: the order of going round the right gradient in a real preference update
+# GRADB-LOCALITY-01: the traversal order of the right gradient in a real preference update
 
 The domain is the documentation of C# methods; the mechanism is q/v-LoRA and a preference update. The executor is the default model of the session.
 
-**The execution is performed.** Both arms came out with the code 0, two real updates each. The previous attempt is preserved: it refused before the model because of the absence of a common start; its files are not touched and are recorded in the current issue, the number of the run is the previous one.
+**The execution is done.** Both arms came out with the code 0, two real updates each. The previous attempt is preserved: it refused before the model because of the absence of a common start; its files are not touched and are recorded in the current output, and the run number stays the same.
 
 **The validity of the training: valid.** The common start is qualified: before a thousand steps both rows are wrong, after them exact; the arms retain both answers.
 
@@ -10,7 +10,7 @@ The domain is the documentation of C# methods; the mechanism is q/v-LoRA and a p
 
 ## What was changed
 
-The only factor is the order of the three nested loops of the right gradient. A goes round batch → inner index → column → row, B goes batch → row → inner index, taking the left number outside. The offsets, the array of the result and the accumulation of the gradient are as before; the meter is identical in both arms.
+The only factor is the order of the three nested loops of the right gradient. A traverses batch → inner index → column → row, B traverses batch → row → inner index, taking the left number outside. The offsets, the array of the result and the accumulation of the gradient are as before; the meter is identical in both arms.
 
 ## What it was checked on and how the signal went
 
@@ -20,7 +20,7 @@ Two pinned lessons about the direction of a subtraction, one update per lesson. 
 
 | What was compared | A | B | B−A / limit |
 |---|---:|---:|---|
-| Updates / calls of the stretch / multiplications with addition | 2 / 46 per step / 123 420 672 | 2 / 46 per step / 123 420 672 | the work matched to the operation |
+| Updates / calls of the stretch / multiply-add operations | 2 / 46 per step / 123 420 672 | 2 / 46 per step / 123 420 672 | the work matched to the operation |
 | Time of a step, ms (lesson 1 / lesson 2) | 14 739.9 / 11 664.7 | 9 197.3 / 8 835.6 | −37.6% / −24.3%; causality is not established |
 | Processor time of the steps, ms (in all) | 23 796.9 | 17 750.0 | −25.4% |
 | Bytes allocated (the whole training) | 3 765 261 568 | 3 765 294 024 | +32 456 (+0.0009%) |
@@ -36,7 +36,7 @@ The carriers matched: the lengths 91/124/124, the fingerprints of the pairs are 
 
 The gain: on the stretch itself, with a matching work and final weights identical bit for bit, the time fell by 349.8 and 346.1 ms (62.6% and 60.7%), twice.
 
-The deteriorations next to it: B allocated 32 456 bytes more, a negligible share. A reservation in the other direction is more important: the whole step is shorter by 5 542.6 and 2 829.1 ms, while the stretch explains only about 350 ms and takes 3.8–4.9% of the step; the rest is not attributed to the factor: one start per arm. The peak memory of B is 586 MB lower, the cause is not established.
+The deteriorations next to it: B allocated 32 456 bytes more, a negligible share. A reservation in the other direction is more important: the whole step is shorter by 5 542.6 and 2 829.1 ms, while the stretch explains only about 350 ms and takes 3.8–4.9% of the step; the rest is not attributed to the factor: one run per arm. The peak memory of B is 586 MB lower, the cause is not established.
 
 ## The limit of the conclusion and the candidate
 

@@ -7,7 +7,7 @@ was written **before** the run and did not change.
 **All four built-in checks agreed, including the check for the absence of new measurements.
 The main prediction is refuted in the first part of three.**
 
-The substantive result is unexpected and useful: **the discrete quantity is not more stable than the advantage by
+The substantive result is unexpected and useful: **the discrete quantity is not more stable than the advantage in
 level, but its verdict on which arm is higher is consistent at 96.7% of the stopping points against 56.2%
 for the advantage.** That is, a yardstick for a comparison was found; it is just that for three experiments in a row I checked the wrong
 property.
@@ -40,7 +40,7 @@ The median of the spread of the share is 0.272727 against a median of the spread
 **0.81**. The prediction demanded **less than 0.2**. With a grain size of twenty the ratio is 0.49, also
 far from the required one.
 
-**The first part of the prediction is refuted: the discrete quantity is not more stable than the advantage by
+**The first part of the prediction is refuted: the discrete quantity is not more stable than the advantage in
 level.** The second came true, the quantity did not degenerate: each pair takes from five to ten
 different values. The third came true, and it is discussed below.
 
@@ -81,9 +81,9 @@ proved by a built-in check that the measurement does not disturb the training. B
 **It can answer "which arm is better".** The sign of the difference is constant at 96.7% of the stopping points.
 
 **It cannot answer "how much better".** The spread of the difference is 0.269625 with an average difference of
-0.097243, a ratio of **2.77**. The size of the effect must not be named by one point.
+0.097243, a ratio of **2.77**. The size of the effect cannot be stated from one point.
 
-**Averaging over the pairs works here, unlike with the advantage.** The consistency of the verdict by
+**Averaging over the pairs works here, unlike with the advantage.** The consistency of the verdict for
 separate pairs:
 
 | Pair | Grain size 5 is higher at |
@@ -122,10 +122,10 @@ the share of right tokens on the held-out pairs.
 
 The main prediction is refuted in the first part of three; the second and the third came true.
 
-The rivals: the first (the quantity degenerated) is refuted; **the second came true by its letter**, "the spread of the share
+The rivals: the first (the quantity degenerated) is refuted; **the second came true as literally worded**, "the spread of the share
 of right tokens is not less than one fifth of the spread of the advantage", but its own conclusion "not one of
 the three ways gives a yardstick" **is wrong**: a yardstick for a comparison was found. I worded this rival
-just as badly as the prediction, having mixed the stability of the level with the fitness. The third
+just as badly as the prediction, having confused the stability of the level with fitness. The third
 (the verdict is not consistent) is refuted. The fourth (the instrument is broken or passes were added)
 is refuted.
 
@@ -140,7 +140,7 @@ settings that the thread has already compared, and the consistency of the differ
 of arms. Only after this can one say which of the conclusions cancelled by experiment 139 are restorable.
 
 **The second step is to check the yardstick itself on a case that is known for certain.** A high consistency
-of the verdict does not mean that the verdict is right: a yardstick can be stably wrong. What is needed is a case where
+of the verdict does not mean that the verdict is right: a yardstick can be consistently wrong. What is needed is a case where
 the right answer is known in advance.
 
 This is the assignment for the next experiments and not conclusions of this one.
@@ -149,7 +149,7 @@ This is the assignment for the next experiments and not conclusions of this one.
 
 1. **The consistency of the verdict is checked on one pair of arms**, a grain size of five against twenty.
    It is not carried over to other comparisons.
-2. **A high consistency does not mean correctness.** A yardstick can stably give a wrong
+2. **A high consistency does not mean correctness.** A yardstick can consistently give a wrong
    verdict; this is a separate question that was not checked here.
 3. **This yardstick does not give the size of the effect:** the ratio of the spread of the difference to its size is 2.77.
 4. **The separate pairs diverge:** one of the five gives the opposite verdict. The consistency is
@@ -166,8 +166,8 @@ This is the assignment for the next experiments and not conclusions of this one.
 ## The cost of the run
 
 The acquisition is 60 updates. Two arms of 410 lessons each (820 training updates), 2 correcting
-steps of preferences, **14 814 measuring passes, exactly as many as in experiment 140**.
+preference steps, **14 814 measuring passes, exactly as many as in experiment 140**.
 
 **The time is 2 hours 6 minutes 3 seconds (from 00:42:52 to 02:48:55) with a declared budget of 110–150
 minutes. The run fitted into the budget.** The way of estimating "take a direct timing of a run with the same
-load" worked for the second time in a row; the recalculation by the volume of work let down four times out of six.
+load" worked for the second time in a row; the recalculation by the volume of work failed four times out of six.

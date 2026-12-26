@@ -4,18 +4,18 @@ The domain: documentation, an explanation of the behaviour of an expression in t
 The executor: Claude Opus 5 (the identifier of the model `claude-opus-5`), the default mode of the session, without an override of the model and of the reasoning effort.
 Checker: the check was not performed.
 execution_status: COMPLETED.
-learning_validity: VALID_FOR_NAMED_UNIT; the unit is the low-rank adapters of the query projection and of the value projection of the first layer of the trained model; the raw data before and after: `before.json`, `after.json`, `metrics.json` (the step counter of the optimizer 0 → 1, the adapters changed, the frozen base and the reference model did not change).
+learning_validity: VALID_FOR_NAMED_UNIT; the unit is the low-rank adapters of the query projection and of the value projection of the first layer of the model being trained; the raw data before and after: `before.json`, `after.json`, `metrics.json` (the step counter of the optimizer 0 → 1, the adapters changed, the frozen base and the reference model did not change).
 hypothesis_status: SUPPORTED_FOR_NAMED_METRIC; an invalid comparison would always leave the goal open, but here the comparison is valid.
 The sources: the passport of the experiment `docs/plans/replanning-possible-diffs/experimets/cards/P10-composed-gradient.md`; the training recipe "native preference training" from the program of diagnostic training programs (document 36, the row of the table "H64 composed gradient: P10"); the raw data are in this same folder; the command is `pwsh -NoProfile -File .../P1001/Run-Experiment.ps1`. The completed updates are counted separately from the errors of saving; there are no unperformed arms.
 
 ## What was changed
 
-One axis is checked: **the numerical agreement of two ways of obtaining one and the same derivative** of the exact loss function of preference training by two weights pinned in advance.
+One axis is checked: **the numerical agreement of two ways of obtaining one and the same derivative** of the exact loss function of preference training with respect to two weights pinned in advance.
 
-In plain words. A model is taught to prefer a right answer to a wrong one: it is shown a pair "good answer / bad answer", and by one step the weights are shifted towards the good one. For such a step to make sense, the direction and the size of the shift that the training code derives by a formula must match the same quantity computed crudely and independently: we change one weight by a tiny quantity to plus and to minus, recompute the loss twice and divide the difference in half.
+In plain words. A model is trained to prefer a right answer to a wrong one: it is shown a pair "good answer / bad answer", and by one step the weights are shifted towards the good one. For such a step to make sense, the direction and the size of the shift that the training code derives by a formula must match the same quantity computed crudely and independently: we change one weight by a tiny quantity in the plus direction and in the minus direction, recompute the loss twice and divide the difference in half.
 
-- **Arm A** is the analytical derivative that the product preference trainer computed by its backward pass inside the only real step on the training row "the sign of the difference 9−4". It is taken by an exact restoration from the first accumulator of the optimizer: in a fresh optimizer the accumulators begin from zero, therefore after exactly one update the first accumulator equals the product of the share (1 − 0.9) and the derivative, and the second the product of the share (1 − 0.95) and its square. This gives two independent restorations: the sign and the size by the first accumulator, only the size by the second.
-- **Arm B** is an independent central finite difference of the same quantity of the loss on separate copies of the common start. The finite difference does not call the optimizer and does not touch the executed graph of the real step.
+- **Arm A** is the analytical derivative that the product preference trainer computed by its backward pass inside the only real step on the training row "the sign of the difference 9−4". It is recovered exactly from the first accumulator of the optimizer: in a fresh optimizer the accumulators begin from zero, therefore after exactly one update the first accumulator equals the product of the share (1 − 0.9) and the derivative, and the second the product of the share (1 − 0.95) and its square. This gives two independent restorations: the sign and the size from the first accumulator, only the size from the second.
+- **Arm B** is an independent central finite difference of the same loss value on separate copies of the common start. The finite difference does not call the optimizer and does not touch the executed graph of the real step.
 
 The source code: the preference trainer `11.DPO/DpoTrainer.cs` (the sum of the logarithmic probabilities of the answer is lines 1116–1149; the exact loss function lines 1215–1231; the backward pass over the logarithmic probabilities lines 1152–1201; the application of the optimizer lines 1299–1306) over the composite model `03.TransformerModel/LlmModel.cs` with the adapters of the query projection and of the value projection.
 
@@ -27,17 +27,17 @@ A separate finding about the method: **in this product path there is no limitati
 
 ## What it was checked on
 
-The common trained start: the saved point `_shared-learned-starts/h64-rms-row/v1`. The fingerprint of the weights matched the one named in the passport: `8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec`. All the other inputs are compared with the inventory of the set before the first access to the model. The configuration: vocabulary 256, context 64, hidden size 64, one layer, 4 query heads, 2 key-value heads, intermediate size 176; low-rank adapters only at the query projection and the value projection, rank 4, amplification 8, dropout 0.
+The common trained start: the saved checkpoint `_shared-learned-starts/h64-rms-row/v1`. The fingerprint of the weights matched the one named in the passport: `8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec`. All the other inputs are reconciled with the manifest of the set before the first access to the model. The configuration: vocabulary 256, context 64, hidden size 64, one layer, 4 query heads, 2 key-value heads, intermediate size 176; low-rank adapters only at the query projection and the value projection, rank 4, amplification 8, dropout 0.
 
-The donor optimizer of the training with a teacher (the step counter 400) is kept as provenance and **not imported**: for the new epoch of preference training a separate fresh optimizer with the counter 0 is created. The reference model got the same weights of the common start and did not change even once.
+The donor optimizer of supervised training (the step counter 400) is kept as provenance and **not imported**: for the new epoch of preference training a separate fresh optimizer with the counter 0 is created. The reference model got the same weights of the common start and did not change even once.
 
 The parameters of the preference training are the actual ones, read from the trainer itself: learning rate 1e-5, weight decay 0.01, AdamW 0.9 / 0.95 / 1e-8, the coefficient of the divergence from the reference 0.1, the exact sum over the answer.
 
-The training row is taken as bytes from the donor file: the prompt "C# result sign: 9-4 =", the preferred answer "+", the rejected one "-". The material of the pair is compared with the donor one: the prompt is 21 characters, the answer 1 character, the number of the preferred character 43, of the rejected one 45, the mask of the answer covers exactly one position. The fingerprint of the exact pair: `cd65b09cbe7a643103cec3d21af863ea20cbd5d237263c0c6ba11182b33c6c39`.
+The training row is taken as bytes from the donor file: the prompt "C# result sign: 9-4 =", the preferred answer "+", the rejected one "-". The material of the pair is compared with the donor one: the prompt is 21 characters, the answer 1 character, the token number of the preferred character is 43, of the rejected one 45, the mask of the answer covers exactly one position. The fingerprint of the exact pair: `cd65b09cbe7a643103cec3d21af863ea20cbd5d237263c0c6ba11182b33c6c39`.
 
 The panel of four rows was read before and after the step: two training ones ("9−4", "4−9") are counted separately as the retention of the previous skill, two examination ones ("8−3", "3−8"). The reference of the answer, the literal sign of an ordinary integer difference, is computed independently, written to disk **earlier** than its consumer and read back already from disk; it was not passed into the generation.
 
-The coordinates are pinned in advance and were not selected by the result: the zero index of the matrix B of the adapter of the query projection of the first layer (the binding `lora.block_0000.q_proj.lora_b`) and the zero index of the matrix B of the adapter of the value projection of the first layer (the binding `lora.block_0000.v_proj.lora_b`).
+The coordinates are pinned in advance and were not chosen after seeing the result: the zero index of the matrix B of the adapter of the query projection of the first layer (the binding `lora.block_0000.q_proj.lora_b`) and the zero index of the matrix B of the adapter of the value projection of the first layer (the binding `lora.block_0000.v_proj.lora_b`).
 
 **The planned and the actual budget** (they matched completely, there are no superfluous operations):
 
@@ -46,7 +46,7 @@ The coordinates are pinned in advance and were not selected by the result: the z
 | Forward passes of the model, in all | 36 | 36 |
 | — the panel before the step | 4 | 4 |
 | — the reference model inside the step | 2 | 2 |
-| — the trained model inside the step | 2 | 2 |
+| — the model being trained inside the step | 2 | 2 |
 | — the finite difference | 24 | 24 |
 | — the panel after the step | 4 | 4 |
 | Backward passes | 4 | 4 |
@@ -57,7 +57,7 @@ The coordinates are pinned in advance and were not selected by the result: the z
 | Computations of the loss by the finite difference | 12 | 12 |
 | Initial runs | 0 | 0 |
 
-The counters of the forward and backward pass of the step itself are not assumed but taken by the product observer of the phases of the step: reference passes 2, passes of the trained model 2, backward passes 2, applications of the optimizer 1.
+The counters of the forward and backward pass of the step itself are not assumed but recorded by the product observer of the step phases: reference passes 2, passes of the model being trained 2, backward passes 2, applications of the optimizer 1.
 
 ## What came out
 
@@ -65,14 +65,14 @@ The main table is the agreement of two ways of obtaining the derivative. Arm A i
 
 | Indicator, unit and scope | A before | A after | B before | B after | Change and meaning |
 |---|---:|---:|---:|---:|---|
-| Derivative of the loss by the weight of the query adapter, zero index, step 0.001 | not applicable | −0.169275938 | not applicable | −0.169277191 | absolute error 1.25e-6; agrees |
+| Derivative of the loss with respect to the weight of the query adapter, zero index, step 0.001 | not applicable | −0.169275938 | not applicable | −0.169277191 | absolute error 1.25e-6; agrees |
 | The same, step 0.003 | not applicable | −0.169275938 | not applicable | −0.169267257 | absolute error 8.68e-6; agrees |
 | The same, step 0.01 | not applicable | −0.169275938 | not applicable | −0.169250369 | absolute error 2.56e-5; agrees |
-| Derivative of the loss by the weight of the value adapter, zero index, step 0.001 | not applicable | −0.066283235 | not applicable | −0.066310167 | absolute error 2.69e-5; agrees |
+| Derivative of the loss with respect to the weight of the value adapter, zero index, step 0.001 | not applicable | −0.066283235 | not applicable | −0.066310167 | absolute error 2.69e-5; agrees |
 | The same, step 0.003 | not applicable | −0.066283235 | not applicable | −0.066290299 | absolute error 7.06e-6; agrees |
 | The same, step 0.01 | not applicable | −0.066283235 | not applicable | −0.066283345 | absolute error 1.10e-7; agrees |
 
-The tolerance of the passport is a largest absolute error of 1e-4 or a relative one of 1e-2 at least on an agreed range of the step. All six comparisons fitted into the absolute tolerance with a reserve of no less than four times; the largest relative error is 4.1e-4. Not one finite difference turned out to be near zero (threshold 1e-6), therefore the rule "compare a near-zero quantity only by the absolute error" was not applied; it was ready and written in the code.
+The tolerance of the passport is a largest absolute error of 1e-4 or a relative one of 1e-2 at least on an agreed range of the step. All six comparisons fitted into the absolute tolerance with a margin of no less than four times; the largest relative error is 4.1e-4. Not one finite difference turned out to be near zero (threshold 1e-6), therefore the rule "compare a near-zero quantity only by the absolute error" was not applied; it was ready and written in the code.
 
 The second, independent restoration of the size of the derivative is from the second accumulator of the optimizer: 0.169275942 against 0.169275938 (the divergence 4.6e-9) and 0.066283237 against 0.066283235 (the divergence 2.4e-9). The two accumulators are filled by different formulas, therefore this is a separate comparison and not a repetition of the first.
 
@@ -80,7 +80,7 @@ The multiplier of the contribution of the training vector equals 1.0833334 (the 
 
 **The link "derivative → transition of the optimizer → change of the weights and accumulators → fingerprint of the pair" is saved entirely**: the step counter of the optimizer 0 → 1; the weight of the query adapter 0.02612099 → 0.026130987, the weight of the value adapter −0.059857797 → −0.05984779 (the shift is +1.0e-5 in both, which corresponds to the learning rate 1e-5 with a saturated ratio of the accumulators); the first accumulator −0.018338231 and −0.0071806856; the second 0.0016814533 and 0.0002578112; the fingerprint of the exact pair is recorded. The observer of the checkpoints received the same step 1 and the same accumulators as the public export of the trainer. An omission of the derivative or a substitution of the transition of the optimizer would have failed this link.
 
-**The guards and the oracles are all fulfilled:**
+**The guards and the oracles: all of them were satisfied:**
 
 | Guard | Result |
 |---|---|
@@ -90,7 +90,7 @@ The multiplier of the contribution of the training vector equals 1.0833334 (the 
 | The reference model is unchanged | fingerprint before = fingerprint after |
 | The frozen base is unchanged | fingerprint before = fingerprint after |
 | The state does not change during the reading of the panel | proved by the fingerprints of the weights, the base, the accumulators, the generator and the adapters before and after each panel |
-| The margin of the preference at the start equals zero | 0.000000: the trained and the reference model start identically |
+| The margin of the preference at the start equals zero | 0.000000: the model being trained and the reference model start identically |
 | The half-sum of the margins under a symmetric perturbation is close to zero | no worse than 3.6e-4; this confirms that the scores of the reference are taken right |
 
 **The panel before and after the step** (the actual answer and the independent reference):
@@ -106,7 +106,7 @@ The cost of the real transition of the training: one step took 670.9 ms by the w
 
 ## The gains and the deteriorations
 
-**A gain on the axis being checked.** The analytical derivative of the exact loss function of preference training on the real product path is numerically confirmed by an independent central finite difference at both coordinates pinned in advance and at all three values of the perturbation step, with a reserve by the tolerance of no less than four times. It is additionally confirmed by the second accumulator of the optimizer. This is a success on this axis and in this domain.
+**A gain on the axis being checked.** The analytical derivative of the exact loss function of preference training on the real product path is numerically confirmed by an independent central finite difference at both coordinates pinned in advance and at all three values of the perturbation step, with a margin under the tolerance of no less than four times. It is additionally confirmed by the second accumulator of the optimizer. This is a success on this axis and in this domain.
 
 **What improved next to it.** The confidence in the right answer on the training row of the step grew: the preference of the right sign 1.861236 → 1.874308.
 
@@ -116,19 +116,19 @@ A growth of the accuracy of the answers was not promised and not obtained: the p
 
 ## The limit of the conclusion and the candidate of a change
 
-**What the measurement proves.** On this common start, on this preference pair, by these two coordinates of the first layer the derivative that the product preference trainer computed and gave to the optimizer is numerically right: it matches the independently recomputed quantity. The transition of the training took place for real: the regular chain of the admission is passed entirely, the step counter of the optimizer 0 → 1, the adapters changed, the reference and the frozen base did not.
+**What the measurement proves.** On this common start, on this preference pair, for these two coordinates of the first layer the derivative that the product preference trainer computed and gave to the optimizer is numerically right: it matches the independently recomputed quantity. The transition of the training took place for real: the regular chain of the admission is passed entirely, the step counter of the optimizer 0 → 1, the adapters changed, the reference and the frozen base did not.
 
 **What the measurement does not prove and what remained open.**
 
 1. **Two** coordinates of four trainable arrays are checked: this is neither a law about all the weights nor a check of the other layers (there is one layer here).
 2. One common start, one seed of randomness, one run; the spread was not estimated.
 3. The agreement of the derivatives says nothing about the quality of the answers; a growth of the accuracy is not measured and not obtained.
-4. **The way of taking the analytical derivative.** It is restored exactly from the first accumulator of a fresh optimizer after the only transition 0 → 1 and is not intercepted between the backward pass and the optimizer. It cannot be intercepted: the product step provides no point of observation between the backward pass and the application of the optimizer: the observation of the phases of the step (`DpoStepVectorTiming`) is closed and has no callbacks, the observer of the publication (`DpoTrainerPublicationObserver.BeforePolicyFinalMove`) fires already after the application of the optimizer and the zeroing of the gradients, and the application itself (`DpoTrainer.ApplyOptimizer`, line 1299) is closed and cannot be overridden. The restoration is exact, but it is a restoration and not an interception.
-5. **The place of the control of the zero upper gradient.** It is performed on an already built graph of an independent copy of the common start and not on the graph of the step itself, for the same reason: the product step does not give its graph outside. The saving and the restoration of the real numbers of the gradient around the control is performed and checked bit for bit.
-6. **The way of access to the regular chain.** A part of its steps is declared visible only to "own" assemblies: the project of preference training opens its internal members to three assemblies, the project of continuous training to four others, and a separate isolated host of the experiment is not in these lists. The accessibility of the product did not change, not one guard was switched off: the internal members are called by reflection as a narrow experimental adapter, by exact names, with all the checks. The list of the members actually reached is recorded in `metrics.json`.
+4. **The way of taking the analytical derivative.** It is restored exactly from the first accumulator of a fresh optimizer after the only transition 0 → 1 and is not intercepted between the backward pass and the optimizer. It cannot be intercepted: the product step provides no point of observation between the backward pass and the application of the optimizer: the observation of the phases of the step (`DpoStepVectorTiming`) is private and has no callbacks, the observer of the publication (`DpoTrainerPublicationObserver.BeforePolicyFinalMove`) fires already after the application of the optimizer and the zeroing of the gradients, and the application itself (`DpoTrainer.ApplyOptimizer`, line 1299) is private and cannot be overridden. The restoration is exact, but it is a restoration and not an interception.
+5. **The place of the control of the zero upper gradient.** It is performed on an already built graph of an independent copy of the common start and not on the graph of the step itself, for the same reason: the product step does not expose its graph. The saving and the restoration of the real numbers of the gradient around the control is performed and checked bit for bit.
+6. **The way of access to the regular chain.** Some of its steps are declared visible only to the projects' "own" assemblies: the project of preference training opens its internal members to three assemblies, the project of continuous training to four others, and a separate isolated host of the experiment is not in these lists. The accessibility of the product did not change, not one guard was switched off: the internal members are called by reflection as a narrow experimental adapter, by exact names, with all the checks. The list of the members actually reached is recorded in `metrics.json`.
 7. The time, the processor time and the allocations of memory are taken in one run and are noisy; no causality is established by them.
 8. An independent check by another worker was not performed.
 
-**The candidate for a change, for the decision of Luba.** The experiment does not require an edit of the product code: the derivative being checked is right. The candidate is not a correction of a defect but a **permanent point of observation**: add to `11.DPO/DpoTrainer.cs` an optional observer of the step that is called exactly between the last backward pass and the application of the optimizer (between lines 985 and 1001) and gives out the gradients only for reading. This would make such a check an interception instead of a restoration, would allow the control of the zero upper gradient to be performed on the graph of the step itself and would not require reflection. The main code is not changed automatically; no new runs were performed for the sake of composing the report.
+**A candidate change for Luba's decision.** The experiment does not require an edit of the product code: the derivative being checked is right. The candidate is not a correction of a defect but a **permanent point of observation**: add to `11.DPO/DpoTrainer.cs` an optional observer of the step that is called exactly between the last backward pass and the application of the optimizer (between lines 985 and 1001) and exposes the gradients read-only. This would make such a check an interception instead of a restoration, would allow the control of the zero upper gradient to be performed on the graph of the step itself and would not require reflection. The main code is not changed automatically; no new runs were performed for the sake of composing the report.
 
 The raw data: `before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json`, `derivative-comparison.json`, `gold-oracle.json`, `source-hashes.json`, `build.log`, `run.log`, `head.txt`, `authority-salt.bin`, the directory `checkpoints`.

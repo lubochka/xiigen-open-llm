@@ -78,4 +78,4 @@ The deteriorations next to it: the final weights do not match bit for bit (a div
 
 One A/B, a fresh process per arm, a fixed order, without a warm-up and repetitions. Proved on this root, carrier and two pairs with different lengths of the sides: an execution by the own length of a side preserves the signal of the training within the set boundary and takes off superfluous positions. Not proved: a causal gain in time, the behaviour with equal lengths of the sides, with large batches, another number of updates and held-out examples. A free generation and an examination were not measured.
 
-The candidate is in `candidate.md` next to it. The product code did not change, there were no new starts for the sake of the report.
+The candidate is in `candidate.md` next to it. The product code did not change, there were no new runs for the sake of the report.

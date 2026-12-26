@@ -1,4 +1,4 @@
-# The correction of the receipt of the fifth experiment by the analysis 79
+# The correction of the receipt of the fifth experiment based on analysis 79
 
 ## What was wrong
 
@@ -6,7 +6,7 @@ The previous receipt declared the training comparison fit only because the weigh
 At the same time not one answer of the panel was right: zero of eight before the training and zero of eight after the training in both arms.
 A shift of the weights proves a change of the state but not a mastered behaviour.
 
-## What it became
+## What there is now
 
 - execution: TERMINAL_OK
 - a real training was performed: yes
@@ -25,7 +25,7 @@ A shift of the weights proves a change of the state but not a mastered behaviour
 
 ## The restored previous one-character reader of the donor
 
-this is a restoration of the PREVIOUS one-character reader of the donor by an already saved raw answer: not a new scoring of an eight-character answer and not a proof of mastering the words positive and negative.
+this is a restoration of the PREVIOUS one-character reader of the donor from an already saved raw answer: not a new scoring of an eight-character answer and not a proof of mastering the words positive and negative.
 
 - row R-T1, state S0-START: the first character is "+" (U+002B), the right one-character answer is "+", the verdict of the previous reader: right
 - row R-T2, state S0-START: the first character is "+" (U+002B), the right one-character answer is "-", the verdict of the previous reader: wrong
@@ -37,7 +37,7 @@ this is a restoration of the PREVIOUS one-character reader of the donor by an al
 ## What this correction does NOT do
 
 - they do NOT prove a mastered behaviour and are not a sufficient condition of the fitness of a training comparison: zero right answers before and zero right answers after do not qualify a training, however strongly the weights shifted
-- this is a restoration of the PREVIOUS one-character reader of the donor by an already saved raw answer: not a new scoring of an eight-character answer and not a proof of mastering the words positive and negative
+- this is a restoration of the PREVIOUS one-character reader of the donor from an already saved raw answer: not a new scoring of an eight-character answer and not a proof of mastering the words positive and negative
 - the correction of the receipt does not repeat the training and does not change a single measured number of the previous run
 - the correction of the receipt does not close the training goal: it remains open until a real qualified reading
 

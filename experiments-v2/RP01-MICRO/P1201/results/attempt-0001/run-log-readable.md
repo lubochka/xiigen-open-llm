@@ -2,7 +2,7 @@
 
 **This is not the log of the run.** The raw artifact is the neighbouring file `run.log`; in it
 the Russian letters are lost through the encoding of the console, the analysis is in
-`run-log-encoding-note.md`. The present file is assembled anew from two sources:
+`run-log-encoding-note.md`. This file is assembled anew from two sources:
 the verbatim string literals `Program.cs` (the calls of `Say`) and the numbers already
 saved in the readings of this same attempt (`source-snapshot-compare.json`,
 `before.json`, `arms.json`, `metrics.json`, `status.json`,
@@ -44,5 +44,5 @@ significant digits, as the log printed them; the full precision is in `arms.json
 [02:50:07] "плечо B, шаг 2: урок T1, скорость 0.0005, потери 1.14548, изменилось 896 чисел из 896" (arm B, step 2: lesson T1, rate 0.0005, loss 1.14548, 896 numbers of 896 changed)
 [02:50:07] "плечо B, шаг 3: урок T2, скорость 0.00075, потери 1.20758, изменилось 896 чисел из 896" (arm B, step 3: lesson T2, rate 0.00075, loss 1.20758, 896 numbers of 896 changed)
 [02:50:07] "панель после прочитана обоими плечами" (the panel after is read by both arms)
-[02:50:07] "итог: плечо A — обновлений 0, состояние сохранено True; плечо B — обновлений 4, изменилось 896 чисел из 896; исполнение COMPLETED, учебная квалификация VALID_FOR_NAMED_UNIT, гипотеза SUPPORTED_FOR_NAMED_METRIC" (the result: arm A: updates 0, the state is preserved True; arm B: updates 4, 896 numbers of 896 changed; then the execution, the training qualification and the hypothesis)
+[02:50:07] "итог: плечо A — обновлений 0, состояние сохранено True; плечо B — обновлений 4, изменилось 896 чисел из 896; исполнение COMPLETED, учебная квалификация VALID_FOR_NAMED_UNIT, гипотеза SUPPORTED_FOR_NAMED_METRIC" (the result: arm A: updates 0, the state is preserved True; arm B: updates 4, 896 numbers of 896 changed; execution COMPLETED, the training qualification and the hypothesis as shown)
 ```

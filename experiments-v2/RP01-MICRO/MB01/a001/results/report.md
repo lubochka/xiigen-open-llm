@@ -52,7 +52,7 @@ an object `int[3]` takes in the runtime. The count and the measurement agreed to
 | Prompts of the donor | matched the panel of this card |
 | New common lessons | 0 |
 
-The restoration in both arms is complete: the transfer of the state of the optimizer is accepted, the reverse output gave the same
+The restoration in both arms is complete: the transfer of the state of the optimizer is accepted, the readback gave the same
 keys, shapes and moments at step 400; the state of the randomness is restored and compared in all
 fields; the four trainable arrays are found by a match of the references, the frozen weights did not change.
 
@@ -72,8 +72,8 @@ The equivalence is bit for bit on all axes:
 
 | What is compared | Result |
 |---|---|
-| Logits of the panel before the training | matched by the fingerprint on all four rows |
-| Logits of the panel after the training | matched by the fingerprint on all four rows |
+| Logits of the panel before the training | the fingerprints matched on all four rows |
+| Logits of the panel after the training | the fingerprints matched on all four rows |
 | Final weights | the summary fingerprint matched |
 | Four values of the losses | the bits matched: 1.1465623 · 1.2090048 · 1.1422932 · 1.2038769 |
 | State of the optimizer | matched completely, step 404 in both |
@@ -99,38 +99,38 @@ of the training.
 
 **The improvement.** The allocations of managed memory for four real updates fell by 860 160 bytes,
 by 6.31 %. The value is not an estimate: it equals exactly the analytical count of the removed objects
-(21 504 arrays of 40 bytes each). The training did not suffer by a single bit at that: all logits, losses, weights,
+(21 504 arrays of 40 bytes each). The training did not suffer by a single bit in the process: all logits, losses, weights,
 moments and the step matched.
 
 **A deterioration in time.** The arm with the edit turned out to be 3.753 ms slower (74.021 → 77.774 ms).
 This is one pair of runs in the fixed order A → B on one machine; the processor time of both
-sides is identical (78.125 ms, exactly five ticks of the Windows clock of 15.625 ms), the number of garbage collections
+sides is identical (78.125 ms, exactly five Windows clock ticks of 15.625 ms each), the number of garbage collections
 is identical. I have no explanation of this difference, and I **do not claim** a speed-up in time: in
-time the result is negative and is recorded so.
+time the result is negative and is recorded as such.
 
 **Nothing is gained in quality.** The accuracy is 2 of 4 both before and after, in both arms. The edit
 is a resource one; the card does not demand a growth of the accuracy either.
 
 ## Boundaries and the candidate
 
-1. **The donor acquired one answer of two.** This does not exceed a constant mark (1 of 2) and does not
+1. **The donor acquired one answer of two.** This does not exceed a constant label (1 of 2) and does not
    prove a general law of the sign. For a conclusion about distinguishing two signs a result of 2 of 2 is needed;
    the executor has no right to increase the budget.
 2. **Four updates did not switch anything.** The answers before and after match; only the
    NLL changed, in the fourth digit. What was measured is the price of the updates and not their usefulness.
-3. **The examination repeats the training scheme.** A transfer to arbitrary arithmetic of C# is not proved.
+3. **The exam repeats the training scheme.** A transfer to arbitrary arithmetic of C# is not proved.
 4. **Three "different" families of donors turned out to be one and the same bytes.** The fingerprints
    `S0.weights.bin` and `S0.optimizer.bin` of `h64-rms-row`, `h64-causal-scores` and `h64-silu`
    match completely; only the declared name of the stream of randomness differs. This is expected with
    identical settings, seeds, data and a recipe of 400 updates and with zero dropout, but it
    means that a "family" here is a label and not separate learned bytes. The fact does not influence this
-   experiment: the assigned donor is qualified and checked; but by itself it deserves a separate
+   experiment: the assigned donor is qualified and checked; but the fact itself deserves a separate
    decision.
 5. **One pair of runs.** There are no statements about a stable average time. The saving of the allocations
    is deterministic by construction and reproducible by a count; the difference in time is not.
 
 The actual budget matched the assigned one: 8 optimizer updates, 8 forward training passes,
-8 backward, 16 diagnostic forward; common further trainings, generations, DPO and external teachers: zero.
+8 backward, 16 diagnostic forward; common continued trainings, generations, DPO and external teachers: zero.
 The whole run took 6.8 s with a limit of 600 s.
 
 The environment: the development kit `dotnet` 10.0.302, the runtime `net9.0`, Python 3.14.7. The build gave

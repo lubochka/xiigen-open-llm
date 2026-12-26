@@ -29,7 +29,7 @@ of the model changed, the backward pass really does the work of the training.
 | Weight of the lesson, weight decay, clipping of the norm | 1, 0, 1 |
 | Trainable / frozen arrays | 4 / 12 (q/v adapters, rank 4, alpha 8, dropout 0) |
 
-The proof of the identity of the forward pass and of the loss: **the training loss in both arms
+The proof that the forward pass and the loss were the same: **the training loss in both arms
 matched to the last digit: 1.1465623**. This is the check that exactly one factor
 was different.
 
@@ -60,7 +60,7 @@ weight decay the call of the optimizer really does not move anything.
 
 The fingerprint of the weights after arm A is `afc5e585a04d9473…` (the same as at the start). After
 arm B it is `7060c91ac2aaf9ff…` (another one). The size of the shift is exactly equal to the learning rate:
-this is the recognisable handwriting of AdamW at the first step with zero moments, where the correction equals
+this is the recognisable signature of AdamW at the first step with zero moments, where the correction equals
 the rate multiplied by the sign of the gradient. That is, everything that had a nonzero
 gradient shifted, and a gradient exists only because there was a backward pass.
 
@@ -72,12 +72,12 @@ gradient shifted, and a gradient exists only because there was a backward pass.
 | B (a real backward pass) | 1.1465623 | 1.347864 → **1.117266** (shift −0.230598) |
 
 An honest reservation: the "loss after" is not measured by a repeated training pass: the exact budget
-of the passport permits exactly two training passes forward. Instead the loss at the position
+of the passport permits exactly two training forward passes. Instead the loss at the position
 of the answer is taken, computed by the same scoring pass of the panel that is included in the budget.
 
 ### The reading panel: 4 rows, an answer of one character each, a choice without randomness
 
-The reference of the right answer is computed independently of the model: the literal sign of an ordinary
+The reference right answer is computed independently of the model: the literal sign of an ordinary
 integer difference from the prompt itself; it matched both the bytes of the donor and the passport.
 The reference was not passed into the generation.
 
@@ -135,7 +135,7 @@ and it is recorded next to the improvement and not hidden in an average.
 | What was counted | Plan | Fact |
 |---|---|---|
 | Calls of the optimizer | 2 | 2 |
-| Training passes forward | 2 | 2 |
+| Training forward passes | 2 | 2 |
 | Backward passes | 1 | 1 |
 | Generations of one character each | 16 | 16 |
 | Scoring passes | 16 | 16 |
@@ -167,15 +167,15 @@ there was a backward pass.
   difference in C#), one model H64 with q/v adapters. The result is transferred neither to other domains nor to other
   models.
 - **The historical 49/50 are neither confirmed nor refuted by this experiment**: there is no agreed
-  lineage, and the passport directly forbids asserting this.
+  lineage, and the passport explicitly forbids asserting this.
 - **The exact number of the "unreadable" byte chosen by arm B on E1/E2 is not recorded.**
   The taking of the panel saves the text of the answer and not the number of the chosen character; at decoding
   a single byte above 0x7F turns into a replacement character. This is a limitation of the measurement and not
   a failure.
 - **An improvement of the accuracy is not reached and is not claimed.** There is a measured improvement only
-  on one axis, the confidence in the right answer of the trained row T1; by the number of right answers
+  on one axis, the confidence in the right answer of the trained row T1; in the number of right answers
   arm B got worse from 2 to 1.
-- **This is not a continuation of step 400.** The moments of the optimizer and its counter are zeroed by the direct
+- **This is not a continuation of step 400.** The moments of the optimizer and its counter are zeroed at the explicit
   demand of the passport, otherwise the accumulated momentum would have let arm A move the weights without
   a new backward pass and the control would have stopped checking anything.
 
@@ -210,13 +210,13 @@ All the paths are inside `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P03
 
 | File | What is in it |
 |---|---|
-| `before.json` | the inventory of the inputs with the fingerprints, the fingerprints of the sources and of the patch, the state of the start, the moments and the counter of the optimizer, the state of the generator, the fingerprint of the reference copy, two takings of the panel on S0 |
+| `before.json` | the manifest of the inputs with the fingerprints, the fingerprints of the sources and of the patch, the state of the start, the moments and the counter of the optimizer, the state of the generator, the fingerprint of the reference copy, two takings of the panel on S0 |
 | `arms.json` | both arms in full: the loss, the rate, the counter of the optimizer, the fingerprints of the weights before and after, the shift of each named weight, the result of the control |
 | `after.json` | the final takings of the panel, the fingerprints of the named weights, the state of the optimizer and of the generator, the fingerprint of the unchanged copy of S0 |
-| `metrics.json` | the summary indicators, the plan and the fact of the budget, the oracle of the benefit, the cost, the list of what was not checked |
+| `metrics.json` | the summary metrics, the plan and the fact of the budget, the oracle of the benefit, the cost, the list of what was not checked |
 | `status.json` | `execution_status`, `learning_validity`, `hypothesis_status`, the counters, the time |
 | `build.log` | the full output of the build of the isolated host |
-| `run.log` | the full output of the run with time marks |
+| `run.log` | the full output of the run with timestamps |
 | `report.md` | this report |
 
 The exact command of a repeated entry:

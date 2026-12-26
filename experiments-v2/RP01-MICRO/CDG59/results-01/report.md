@@ -14,7 +14,7 @@ could propose about the form of the non-smoothness, and at the same time opens s
 Experiment 134 refuted the smoothness of the full-rate series and noticed that the round tens lie on
 a straight line and both odd fives below it. It honestly marked this as an observation over six
 points and assigned a direct check: one more odd five (35) and a length that is not a multiple of five
-(23). The straight line by the tens, `0,21936 − 0,004762 × длина` (0.21936 − 0.004762 × the length), gives for them +0.052690 and +0.109834.
+(23). The straight line through the tens, `0,21936 − 0,004762 × длина` (0.21936 − 0.004762 × the length), gives for them +0.052690 and +0.109834.
 
 The only factor is the length of the interval; both arms are at the full rate of the thread.
 
@@ -25,8 +25,8 @@ The only factor is the length of the interval; both arms are at the full rate of
 2. **Lessons 1–77 of the arm "twenty three"** matched bit for bit with the same arm of experiment 134:
    **1078 values, zero divergences**.
 3. **Lessons 1–65 of both new arms** matched each other: **910 values, zero divergences**.
-4. **The composition by marks is exact:** 65 / 10 / 35 in the first arm and 77 / 10 / 23 in the second, 230
-   lessons each; there are **zero** marks of a slowed interval in both.
+4. **The composition by labels is exact:** 65 / 10 / 35 in the first arm and 77 / 10 / 23 in the second, 230
+   lessons each; there are **zero** labels of a slowed interval in both.
 
 The checks are strong by construction: the length of the interval cannot influence the lessons that go before it.
 
@@ -43,11 +43,11 @@ The checks are strong by construction: the length of the interval cannot influen
 | **35** | **+0.056130** | +0.052690 | **+0.003440** | **on the straight line, new** |
 | 40 | +0.028889 | +0.028880 | +0.000009 | the straight line is built through this point |
 
-**Both parts of the main prediction did not come true:**
+**Neither part of the main prediction came true:**
 
-1. the length 35 had to go more than 0.05 below the straight line: **no**, it deviates by
+1. the length 35 was supposed to go more than 0.05 below the straight line: **no**, it deviates by
    +0.003440, that is, it lies on the straight line;
-2. the length 23 had to lie within 0.03 of the straight line: **no**, it is 0.132497 lower.
+2. the length 23 was supposed to lie within 0.03 of the straight line: **no**, it is 0.132497 lower.
 
 **The third rival came true** ("the reverse picture"). The first (both points are lower) is refuted. The second
 (being a multiple of five has nothing to do with it) came true partly and is included in the third. The fourth (the instrument is broken)
@@ -58,8 +58,8 @@ came true; 134, refuted; 135, refuted. One hit of five.
 
 ## Both hypotheses about the structure are closed
 
-**"The matter is in being a multiple of five" is refuted directly.** Thirty five is a multiple of five and lies on the straight line
-with a deviation of 0.0034. If being a multiple worked, this point would have been obliged to go down.
+**"The cause is being a multiple of five" is refuted directly.** Thirty five is a multiple of five and lies on the straight line
+with a deviation of 0.0034. If being a multiple worked, this point would have had to go down.
 
 **"The special ones are the round tens" is refuted by the same number.** Thirty five is not a ten, but it
 lies on the straight line no worse than the tens.
@@ -70,9 +70,9 @@ twenty, which stands exactly in the middle of this segment, lies on the straight
 There is no period, no remainder of a division, no boundary of a segment.
 
 **How tight the straight line itself is.** The straight line is built through two points, 10 and 40, therefore their
-zero deviation is not a testimony. The testimony is the six other points.
-Of them three (20, 30, 35) lie within a band of 0.0044 of a straight line built through two foreign points,
-and this is very tight. And three (15, 23, 25) go away by 0.066…0.132. That is, the dependence is not "noisy":
+zero deviation is not evidence. The evidence is the six other points.
+Of them three (20, 30, 35) lie within a band of 0.0044 of a straight line built through two other points,
+and this is very tight. And three (15, 23, 25) deviate by 0.066…0.132. That is, the dependence is not "noisy":
 it consists of a tight straight line and three deep collapses.
 
 ## What turned out to be more important: the collapse is created in the repair and not in the breakage
@@ -128,7 +128,7 @@ the instrument does what is assigned.
 ## What this means for the thread
 
 The thread spent three experiments (131, 134, 135) on the question "what form does the dependence on the length
-of the interval have" and got an answer that was worth getting: **there is no form, it is senseless to look for it by rare
+of the interval have" and got an answer that was worth getting: **there is no form, it is senseless to look for it from sparse
 points, and the interesting quantity is not the length of the interval but the transferability of the repair.**
 
 A direct check of the next step: take **one** length and change only the repair, its volume or
@@ -138,13 +138,13 @@ experiment and not a conclusion of this one.
 
 ## The limitations of this run
 
-1. **Eight points by the length are eight points.** Between 10 and 15, between 15 and 20, between 25 and 30,
+1. **Eight points along the length are just eight points.** Between 10 and 15, between 15 and 20, between 25 and 30,
    between 30 and 35 and between 35 and 40, as before, nothing is measured. The report does not draw a curve.
 2. **The straight line is built through two points (10 and 40)**, therefore their zero deviation is not
-   a testimony in favour of the straight line.
-3. **The conclusion about the repair rests on four arms**, of which only two pairs are comparable by
+   evidence in favour of the straight line.
+3. **The conclusion about the repair rests on four arms**, of which only two pairs are comparable in
    the state at the entry into the repair. This is a strong indication and not a proved mechanism.
-4. **One rate is checked**, the full one; nothing is carried over to a tenth.
+4. **Only one rate was checked**, the full one; nothing is carried over to a tenth.
 5. **Together with the length of the interval, the number of lessons of other rows that stand before the near practice changes**,
    because the block before the window is pinned at 110 lessons.
 6. **The gain is counted from different lessons:** with the length 35 the practice ends at lesson 75, with the length
@@ -160,10 +160,10 @@ experiment and not a conclusion of this one.
 
 The acquisition of the initial state is 60 updates, 22 right characters of 23, as in the whole thread,
 2 minutes 6 seconds. Then two arms of 230 lessons each (460 training updates), 2 correcting
-steps of preferences, 3734 measuring passes.
+preference steps, 3734 measuring passes.
 
 **The time is 59 minutes 37 seconds (from 16:11:01 to 17:10:38), with a budget of
 30–50 minutes declared by the card.** This exceeds the declared band by approximately ten minutes. The card declared
-an excess of more than twice (over 100 minutes) as a sign of a fault, therefore the run remains
+an overrun of more than double the budget (over 100 minutes) a sign of a fault, therefore the run remains
 valid, but the budget was named wrongly and in the next card of this thread it must be
 set as 45–70 minutes.

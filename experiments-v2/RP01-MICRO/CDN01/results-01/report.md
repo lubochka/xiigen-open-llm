@@ -40,8 +40,8 @@ the model is as sure of the right answer as it was.
 the model becomes more and more sure of the **mistaken** variant. By the hundredth lesson both estimates almost
 matched: 0.56 and 0.63.
 
-This is the mechanism. The two texts differ by **one character**, and the model is taught now
-one of them, now the other. It does exactly what it is taught: **it learns that both are admissible.**
+This is the mechanism. The two texts differ by **one character**, and the model is trained now on
+one of them, now on the other. It does exactly what it is trained to do: **it learns that both are admissible.**
 The fading of the preference is not a breakage but the right answer to a contradictory training.
 
 ## The two other explanations are refuted
@@ -51,7 +51,7 @@ confidence and not a blurred distribution. The model did not "drift away"; it re
 now in two variants at once.
 
 **The parameters running into a ceiling: no.** The length of the vector of the trainable parameters grows monotonically for all
-one hundred lessons, without a shelf:
+one hundred lessons, without a plateau:
 
 | What | Beginning | End | Growth |
 |---|---:|---:|---:|
@@ -72,7 +72,7 @@ The mechanism of the continuous spoiling is **the opposite one**:
 | 30 | 1,2558 | 0,5948 | −0,6610 |
 | 100 | **1,4197** | 0,6609 | −0,7588 |
 
-Here the surprise of the mistaken text almost does not change (0.59…0.66), and **that of the right one grows
+Here the surprise of the mistaken text shows almost no change (0.59…0.66), and **that of the right one grows
 twofold**: the model forgets the right answer.
 
 That is, these are two different illnesses:
@@ -91,7 +91,7 @@ They have to be treated with different means, and the general conclusion "the ad
    not find it; now it is clear why. There is nothing to cure: the model correctly learned what it was
    shown.
 2. **The remedy is not in the repair but in not giving contradictory lessons mixed together.**
-   If one and the same question is taught now with one answer, now with another, the model will regularly
+   If one and the same question is trained now with one answer, now with another, the model will naturally
    come to "both are right".
 3. **What has to be watched is the surprise of the mistaken variant and not only the advantage.** It is the one
    that collapses first and warns in advance of an approaching fading.

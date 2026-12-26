@@ -59,12 +59,12 @@ the third cycle, where in experiment 68 the repair began to weaken.
 | **in time, after each repair** | **5** | **+0.047356** | **+0.00947** |
 
 **Half as many steps gave twice as large a result; per step it is 4.8 times more effective.**
-This is a direct answer to the question of the card: the matter is not in the quantity but in the moment.
+This is a direct answer to the question of the card: it is not the quantity that matters but the moment.
 
 ## But the fading is not stopped
 
 Honestly and directly: the prevention **slowed down** the fall but did not end it. The advantage of the arm with
-prevention all the same fell from 0.463 to 0.111 over five cycles.
+prevention still fell from 0.463 to 0.111 over five cycles.
 
 And the mechanism named by experiment 71 caught up with both arms by the fifth cycle. The surprise of the mistaken
 text:

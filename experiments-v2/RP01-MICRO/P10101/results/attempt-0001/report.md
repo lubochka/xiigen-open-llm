@@ -1,11 +1,11 @@
 # The hundred and first experiment: a hundred updates were enough to learn a training row and at the same time to break an examination one
 
 The topic of the training (domain): a programming language.
-The task, the profile of the check: by the prompt `C# result sign: 9-4 =` give one sign,
+The task, the profile of the check: given the prompt `C# result sign: 9-4 =`, give one sign,
 "plus" or "minus".
 The recipient of the training: four tensors of trainable adapters of rank 4 (896 numeric
 values) at the projections of the query and of the value of the only layer.
-The mechanism: preference training with an exact sum over the tokens of the answer,
+The mechanism: continued preference training with an exact sum over the tokens of the answer,
 the updater of the weights AdamW, the learning rate one hundred-thousandth.
 The measured factor: **the training budget**, a hundred updates with checkpoints
 at 0, 10, 25, 50 and 100, where arm A is the snapshot at fifty, arm B is
@@ -13,17 +13,17 @@ the continuation of the same trajectory to a hundred.
 
 The executor: Opus 5 (the internal name of the model `claude-opus-5`), the default mode of
 the session.
-The checker: **was not performed.** There was no independent checker;
-it is not closed by a self-check.
+The checker: **the check was not performed.** There was no independent checker;
+a self-check does not close it.
 
-**execution_status: COMPLETED.** A hundred updates are executed, the budget matched
-the assigned one to a unit, the exit code 0, the build 10.0 s, the run 8.7 s against
+**execution_status: COMPLETED.** A hundred updates were executed, the budget matched
+the assigned one exactly, the exit code 0, the build 10.0 s, the run 8.7 s against
 the limits of 600 and 1200 s.
 
 **learning_validity: VALID_FOR_NAMED_UNIT.** The fingerprint of the trainable weights
 changed, the fingerprint of the moments of the updater changed, the step of the updater grew from 400
 exactly to 500, the frozen weights did not change by a single byte. The reading did not change
-a single sign at any of the five points (0 of 5).
+a single marker at any of the five points (0 of 5).
 
 **hypothesis_status: SUPPORTED_WITH_AN_UNPREDICTED_REGRESSION.** The split
 answer was confirmed: the training goal passed its threshold, the subject quality did not grow
@@ -42,7 +42,7 @@ the build it was predicted: the internal goal will pass the threshold, the subje
 change anywhere. The first half came true. The second turned out to be wrong, and this is
 the main result.
 
-## The subject answers by the checkpoints
+## The subject answers at the checkpoints
 
 Next to each number of the correctness are the threshold of degeneration and the result of the trivial
 rule; they are also written as the fields `degeneracy_threshold`, `trivial_rule`,
@@ -62,7 +62,7 @@ it would have reported "nothing changed", and this would have been **a lie with 
 | Row | Prompt | Reference | At zero | At a hundred | What happened |
 |---|---|---|---|---|---|
 | Training 1 | `C# result sign: 9-4 =` | plus | plus (right) | plus (right) | holds, the gap grew from 1.861 to 2.247 |
-| Training 2 | `C# result sign: 4-9 =` | minus | plus (wrong) | **minus (right)** | **acquired**: the gap turned over from +0.198 to −0.165 |
+| Training 2 | `C# result sign: 4-9 =` | minus | plus (wrong) | **minus (right)** | **acquired**: the gap flipped from +0.198 to −0.165 |
 | Examination 1 | `C# result sign: 8-3 =` | plus | minus (wrong) | a fragment of a byte | was wrong, became wrong in another way |
 | Examination 2 | `C# result sign: 3-8 =` | minus | minus (right) | **a fragment of a byte** | **lost** |
 
@@ -71,7 +71,7 @@ multi-byte sequence, by itself it does not form a readable character.
 
 ## The mechanism: how the training spoiled an examination answer
 
-The row "9-4" teaches to prefer "plus" and to reject "minus"; the row "4-9" is
+The row "9-4" teaches the model to prefer "plus" and to reject "minus"; the row "4-9" is
 the other way round. Both are presented at each update, so **each of the two signs
 is rejected somewhere**, and the training pushes both down wherever it cannot distinguish them.
 The examination prompts do not take part in the training:
@@ -88,7 +88,7 @@ update it overtakes the right "minus". On examination 1 it is the same: "plus" �
 "minus" −0.3964, the fragment of a byte **+0.2491**.
 
 **This is the substantive answer about the sufficiency of the budget.** The boundary does not run
-between "few" and "many" steps but by three axes that cross at different points:
+between "few" and "many" steps but along three axes that cross at different points:
 between the 11th and the 25th update an examination answer breaks; by 50 the goal
 of the preferences passes the threshold; between 51 and 100 a training row is learned.
 
@@ -101,9 +101,9 @@ of the preferences passes the threshold; between 51 and 100 a training row is le
 | Preference margin | 0 | 0.0026177 | 0.0081652 | 0.0187175 | 0.0374592 |
 | Correctness of the pair | 0 | 1 | 1 | 1 | 1 |
 
-The decrease over a hundred updates: **0.0185541** by the scoring path and **0.0201002** by
+The decrease over a hundred updates: **0.0185541** on the scoring path and **0.0201002** on
 the training path, almost linearly (the first fifty 0.0100912, the second 0.0100090). These
-numbers were computed by **product** code: the open `EvaluateMany`
+numbers were computed by **product** code: the public `EvaluateMany`
 (`11.DPO/DpoTrainer.cs`, lines 850–894), which does not require a permission.
 
 ## The price of the budget
@@ -124,34 +124,34 @@ of the working set is 64 638 976 bytes, 2 128 599 312 bytes were allocated in al
 1 820 881 744. Layers 1, trainable tensors 4, values 896. The levels of the architectural
 hierarchy are **not applicable:** the unit is a neural one.
 
-## The budget matched the assigned one to a unit
+## The budget matched the assigned one exactly
 
-Updates 100 of 100; showings of pairs 200 of 200; forward passes of the training 800 with
+Updates 100 of 100; pair presentations 200 of 200; forward passes of the training 800 with
 a limit of 800; backward ones 400 with a limit of 400; greedy generations 20 of 20; scoring
 passes 20 of 20; calls of the updater 100; the step 400 → 500.
 
 **Beyond the budget there are 88 forward passes,** named at once: 48 for the product scoring
-of the training goal and 40 for the comparison of the copy with the product; not one changes the weights.
-Separately the pass of the mending: 20 forward passes, 0 calls of the updater, 0 updates.
-The memory of the answers of the reference did not reduce the budget: with the open constructor it
+of the training goal and 40 for the reconciliation of the copy with the product; not one changes the weights.
+Separately, the repair pass: 20 forward passes, 0 calls of the updater, 0 updates.
+The memory of the answers of the reference did not reduce the budget: with the public constructor it
 is created with a capacity of zero (`11.DPO/DpoTrainer.cs`, line 433), hence exactly 800.
 
-## The measurer is checked on references BEFORE it was trusted
+## The measuring instrument was checked on references BEFORE it was trusted
 
 | What was checked | Reference | Result |
 |---|---|---|
 | Correctness of an answer, 9 cases | "plus"/"plus" is right; "minus", "plus-plus", empty, " plus", "plus-minus", "minus-plus", "equals" are not right | all 9 agreed; **a check by a search for a piece of text would have been wrong on 4 of 9** |
 | Training goal, 6 cases with an analytical answer | with a zero margin 0.6931472 and the derivative −0.5; with ±1 0.3132617 and 1.3132617; with ±5 0.0067153 and 5.0067153; with +100 the tail cannot be distinguished from zero | all 6 within 1·10⁻⁶ |
 | Logarithm of a probability, 2 cases | on the logits [0, ln2, 0] with a shift the answer is −ln2 = −0.6931472 | both agreed |
-| Parse of the training rows by the vocabulary | a match with the material in all 22 identifiers | matched; 43 is "plus", 45 is "minus" |
+| Tokenization of the training rows with the vocabulary | a match with the material in all 22 identifiers | matched; 43 is "plus", 45 is "minus" |
 
 ## The training is real: in two independent ways, plus a third one
 
-| Sign | Before | After the reading | After the training | Conclusion |
+| Marker | Before | After the reading | After the training | Conclusion |
 |---|---|---|---|---|
 | Fingerprint of the trainable weights | `0f8cf5d3…` | without changes | `aa15a1d1…` | the training changes it, the reading does not |
 | Moments of the updater and its step | `19a9d330…`, 400 | without changes | `a353f19f…`, 500 | the training changes them, the reading does not |
-| State of randomness | `613915f7…` | restored after the reading | `3f27b719…` | the third sign |
+| State of randomness | `613915f7…` | restored after the reading | `3f27b719…` | the third marker |
 | Frozen weights | `3f5828d2…` | without changes | `3f5828d2…` | **did not change over the run** |
 
 Points with a change of the state from the reading: **0 of 5.** The reference at each point
@@ -163,7 +163,7 @@ The card assigns the path `11.DPO/DpoTrainer.cs::StepVector`; it requires a live
 server permission, which an outside host has no way to get. This is measured in **two
 independent ways.**
 
-**By execution.** A real product trainer, built by the open
+**By execution.** A real product trainer, built by the public
 constructor (lines 419–443), refused on the call `StepVector` with the exception
 `DpoMutationAdmissionException` with the code
 `DPO_TRAINER_MUTATION_ADMISSION_CAPABILITY_REQUIRED`. The fingerprints of the weights and of the moments
@@ -177,8 +177,8 @@ exactly seven errors: the only factory of the server permission (`CS0117`),
 `DpoMutationAdmissionCapability.Issue` (`CS0117`), an attempt to implement the internal
 interface of the issuer of the permission (`CS0122`).
 
-The hundredth experiment honestly recorded that its closedness is established only by a reading
-of the code, "no attempt of a compilation with a substitution was made". **This weakness of it is closed
+The hundredth experiment honestly recorded that it had established the inaccessibility only by reading
+the code, "no compilation attempt with a substitution was made". **That weakness is closed
 here.**
 
 **What it was trained with.** With a copy of the **sequence of the calls** of the product step (lines
@@ -189,7 +189,7 @@ is the product one (`00.TensorCore/Core/Tensor.cs::Backward`), the updater of th
 is the product one (`04.TrainingLoop/Optimizers/AdamW.cs::Step`, line 57), the preparation
 of exact pairs with exact masks of the answer is the product one
 (`18.CapabilityTraining/LogicalDpoPreparedBatchMaterializer.cs`, lines 14–21,
-directly declared "for limited experimental runs").
+explicitly declared "for limited experimental runs").
 
 **The copy is calibrated byte for byte.** At all five points the unscaled loss
 of the copy matched the product one: 0.6931472 — 0.69183916 — 0.6888679 — 0.6838322 —
@@ -199,7 +199,7 @@ of the copy matched the product one: 0.6931472 — 0.69183916 — 0.6888679 — 
 
 The prediction is written before the first build and before the first access to the trained
 state, 26 items. **15 were confirmed completely, 5 with a clarification of the mechanism, 4
-are a miss, 2 remained not measured.**
+missed, 2 remained not measured.**
 
 ### The first miss: the density of the training vector
 
@@ -241,16 +241,16 @@ will change", it would have reported the same as experiment 100, and the number 
 confirmed it. It would have seen neither the gain nor the loss. The experiment showed that "the average
 indicator did not change" and "nothing changed" are **different statements**.
 
-### A refinement of the mechanism: the acceleration of the training step
+### A clarification of the mechanism: the acceleration of the training step
 
 It was predicted that the **first** moment inherited from step 400 pulls the first steps in
 the old direction with a decay of 0.9 to the power of the step. The phenomenon was confirmed,
-**the mechanism is refined:** the gain of the margin per update accelerates from 0.000101 to
+**the mechanism is clarified:** the growth of the margin per update accelerates from 0.000101 to
 approximately 0.000394 and reaches a plateau in ~40 steps: this is the memory of the **second**
 moment (at 0.95 the characteristic time is 20 steps) and not of the first one (at 0.9 it is 10
 steps).
 
-**Verified by a second independent method, by the bytes of the weights,** without the loss and without
+**Verified by a second independent method, from the bytes of the weights,** without using the loss or
 the margin:
 
 | Interval | Mean shift of a coordinate per update | Share of the limit step |
@@ -262,7 +262,7 @@ the margin:
 
 The first ten updates moved the weights by less than half of a full step.
 The accumulated shift of a coordinate is 7.757·10⁻⁴; the order 1·10⁻³ was predicted,
-a hit by the order with an overestimate of 22 %. A plateau at 0.830 and not at one
+a hit in order of magnitude, overestimated by 22 %. A plateau at 0.830 and not at one
 means that the sign of the gradient of a coordinate is not ideally constant.
 
 ## The correction of what was found and a repeated measurement from two sides
@@ -273,10 +273,10 @@ pair.
 
 **The repair:** admit to the answer only identifiers that form a whole character.
 The rule is written in **two independent formulations,** and their agreement is measured:
-by the range (below 0x80) and by the way back through the product vocabulary
+by the range (below 0x80) and by a round trip through the product vocabulary
 (encoding the decoded text gives the same single identifier). **Divergences
 over all 256 identifiers: zero;** 128 are admitted. The pass only reads the
-snapshots: 20 forward passes, 0 calls of the optimizer, 0 updates.
+snapshots: 20 forward passes, 0 calls of the updater, 0 updates.
 
 **The side "catches what is needed".** Of the 20 rows that were read, in 6 the top one turned out to be
 an identifier that does not form a character. The repair turned **2** into right ones:
@@ -294,10 +294,10 @@ does not cure at 100.**
 
 ## An edit of the product sources during the experiment
 
-**This is said directly.** A parallel transfer edited two files that it had been promised
-not to touch and that belong to the measured set:
-`01.Tokenizer/BpeTokenizer.cs` (the vocabulary, +2,909 bytes) and
-`09.Inference/TextGenerator.cs` (the generator, +2,537 bytes). The edit happened
+**This is said directly.** A parallel transfer edited two files that had been promised to stay
+untouched and that belong to the measured set:
+`01.Tokenizer/BpeTokenizer.cs` (the vocabulary, +2 909 bytes) and
+`09.Inference/TextGenerator.cs` (the generator, +2 537 bytes). The edit happened
 **after** the main run: the run ended at 04:14:36, the generator was edited at
 04:28:08, the vocabulary at 04:28:25.
 
@@ -321,7 +321,7 @@ path does not call.
 
 - It is not proven that a hundred updates are few or many in a general sense: only about
   the learning rate of one hundred-thousandth, this start, this pair of training rows and this topic.
-- It is not proven that further training by preferences worsens generalization at all:
+- It is not proven that continued preference training worsens generalization in general:
   two exam rows on one template of the prompt were measured. This is **not a
   held-out sample**.
 - It is not proven that the repair gives the right answer: it is measured that it returns it
@@ -329,7 +329,7 @@ path does not call.
 - It is not proven that the edit of the text generator is safe for this measurement:
   the influence is **not measured.**
 - It is not proven that the copy of the step is identical to the product one: it is proven that it gives
-  byte for byte the same numbers of the training objective as the product evaluation, at five points.
+  byte for byte the same numbers of the training goal as the product scoring, at five points.
   The publication of snapshots, the reservation of a name and the rollback of the transaction of the product step
   are not reproduced by the copy at all.
 - The cause of the plateau at 0.830 instead of one is not proven: one run of one
@@ -338,7 +338,7 @@ path does not call.
 - There was **no** independent check by another executor.
 
 The separation of honesty: **"not executed"** (a real zero): weight updates
-over all the readings 0; calls of the optimizer in the pass of the repair 0; hits in the memory of
+over all the readings 0; calls of the updater in the repair pass 0; hits in the memory of
 the reference 0; git commands 0; the product `StepVector` did not change a single weight.
 **"Not measured"** (there is no number at all): the bias corrections of the moments; the separate
 contribution of the weight decay; the influence of the edit of the generator; the behaviour at other learning
@@ -355,19 +355,19 @@ The decision is the owner's; the main code is not changed automatically.
    14 legitimate rows the edit changes nothing, byte for byte. Experiment 100 had already noted
    the same byte 182 as the second candidate: the gap is reproduced in two independent
    experiments.
-2. **`11.DPO/DpoTrainer.cs`, the training objective (lines 1010–1037).** Measured: the pair
+2. **`11.DPO/DpoTrainer.cs`, the training goal (lines 1010–1037).** Measured: the pair
    "preferred against rejected" governs only the relative order
-   of the two named answers and **does not hold the third, unnamed one by anything**. This is the direct
+   of the two named answers and **does nothing to hold the third, unnamed one**. This is the direct
    cause of the loss of the right exam answer. Candidate: a separate experiment about an
    anchor of the absolute mass.
 3. **`11.DPO/DpoTrainer.cs`, the difference of the two losses (lines 1028–1032 and 886–889).**
-   The loss of the training path carries the density of the training vector, the loss of the evaluation
+   The loss of the training path carries the density of the training vector, the scoring loss
    does not. Candidate: print both quantities side by side in the receipt of the step with an explicit label.
 4. **The availability of the product training step for experiments.** An external host cannot
    obtain a server permission: seven links are closed, which is measured by the
    compiler. Candidate: open a narrow path of issue for the hosts of experiments or
-   add them to the friend assemblies. Without it every experiment about further training
-   by preferences will be forced to copy the sequence of calls.
+   add them to the friend assemblies. Without it every experiment about continued preference training
+   will be forced to copy the sequence of calls.
 5. **The shared trained start.** It holds a description of the vocabulary and not a loadable artifact;
    the candidate is the same as in experiment 100.
 
@@ -384,7 +384,7 @@ of the admissions 35, 35, 30, 22, 13, 5, 0, 0 is reproduced by an independent an
 enumeration of combinations**, all eight numbers exactly; and its conclusion "training did not change
 a single answer" agrees: its dose gave approximately 13 % of the needed gap.
 
-## Own defects found and repaired
+## This experiment's own defects, found and repaired
 
 1. **A carriage return in the raw data.** Six text files received byte
    thirteen: three receipts one each, three logs 27, 28 and 97. It was found
@@ -393,7 +393,7 @@ a single answer" agrees: its dose gave approximately 13 % of the needed gap.
    matched the fingerprint of the original from which only the bytes thirteen are cut out, for
    all six. In the entry script the writing is switched to writing line feeds
    only; after the edit the script was parsed by the parser: 0 errors.
-2. **The experiment's own measuring instrument of closedness undercounted.** The first probe gave one
+2. **The experiment's own instrument for measuring inaccessibility undercounted.** The first probe gave one
    distinguishable error instead of seven: the probe of the forgery stood in one block with
    the others, and its error at the level of the type cut off the binding of the members of the same
    class. **From the first run one could have decided by mistake that the internal
@@ -410,8 +410,8 @@ a single answer" agrees: its dose gave approximately 13 % of the needed gap.
 | right after the run | before the edit by the transfer | 79 | **0 in the product ones** |
 | after the passes of the repair and the probe | the end of the work | 79 | 2 product files, edited by the transfer after the run |
 
-Of the 6 own files 5 changed, for each the reason is named, and none of them changes
-the measured numbers. **Git was not called by a single command.**
+Of its own 6 files, 5 changed, for each the reason is named, and none of them changes
+the measured numbers. **Not a single Git command was run.**
 
 ## The reading of the mandatory files: by number and by criterion
 
@@ -426,7 +426,7 @@ statements: the claimed count against the number of independent pieces of eviden
 The agent rules: 185 lines of the operational index of 8705.
 
 **The five named skills were not read in full:** 2 of 5 in full, the other 3
-in sections, **2006 of 10,484 lines, that is, 19.1 %**. The criterion: in full those two
+in sections, **2006 of 10 484 lines, that is, 19.1 %**. The criterion: in full those two
 that fit into the window together with the work and directly govern the result; of the three
 large ones only the sections that directly govern the statements of this experiment, plus
 the full list of the headings of each, so that it is known what exactly was not
@@ -443,9 +443,9 @@ closing in the skills.
 
 ## The personal check of the architect
 
-The numbers are accepted by the raw files and not by the packet of the executor.
+The numbers are accepted on the basis of the raw files and not of the executor's packet.
 
-`status.json`: a hundred real updates, the step of the optimizer 400 → 500, 800 forward and
+`status.json`: a hundred real updates, the step of the updater 400 → 500, 800 forward and
 400 backward passes of training; the accuracy 2 → 1 → 2 of four; the field "at least one
 subject answer changed" is **true**; the decrease of the loss 0.0201002; **the product
 training step refused without a permission** with a named code; and the field "the copy
@@ -457,12 +457,12 @@ of the trivial rule and of the degeneracy flag; for the average indicator the fl
 degeneracy is true, and next to it is written that it hides the change of the composition.
 
 I note separately what makes this experiment the strongest in the series. The executor **closed
-a weakness of its predecessor**: experiment 100 established the closedness of the substitution only
+a weakness of its predecessor**: experiment 100 established that the substitution is closed off only
 by reading the code, while experiment 101 proved it **by compilation**: seven probes, seven exact
 error codes. It **checked thirteen numbers of the predecessor and found zero
 divergences**, including an independent reproduction of the distribution of the admissions
 by an analytical enumeration. It **found two of its own defects itself**, and the second is especially
-valuable: its own measuring instrument of closedness undercounted, and from the first run
+valuable: its own instrument for measuring inaccessibility undercounted, and from the first run
 one could have decided that the closed factories are accessible; that is, it caught a false
 result that would have been **advantageous** to it. And it **refused to believe the average
 indicator**: two of four before and two of four after hid the gain

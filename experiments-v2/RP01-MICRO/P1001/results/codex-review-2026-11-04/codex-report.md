@@ -4,7 +4,7 @@
 
 One checkpoint is restored with the exact LFS bytes of its own result27d296aaa155:320618→320620 bytes. The commit 187b54b8844 deleted CR at offsets36124/56972; the process of the normalisation is unknown. The other 26 previous files, including the 32-byte authority-salt and the old reports, are kept. The static parse of 16 arrays is completed to EOF: 12 frozen ones equal S0, 896/896 LoRA numbers are changed; the final fingerprint of the trainable arrays matched the raw one. This is not a native Load.
 
-Historically one StepVector on T1 is performed, a fresh AdamW0→1; the donor400SFT is a separate provenance. The analytical derivative is restored **after** the step from the first moment with a single removal of the vector signal1.0833334. The second moment checks the consistency and does not give a second independent finite difference. Six comparisons of two coordinates agree; the correction r29 has already established a reserve of 3.713018 instead of ≥4 and a half-sum of 0.000361317419447.
+Historically, one StepVector on T1 was performed, a fresh AdamW0→1; the donor400SFT is a separate provenance. The analytical derivative is restored **after** the step from the first moment with a single removal of the vector signal1.0833334. The second moment checks the consistency and does not give a second independent finite difference. Six comparisons of two coordinates agree; the correction r29 has already established a margin of 3.713018 instead of ≥4 and a half-sum of 0.000361317419447.
 
 | Coordinate B[0] | Analytical | FD at ε.001 / .003 / .01 | Maximum error |
 |---|---:|---|---:|

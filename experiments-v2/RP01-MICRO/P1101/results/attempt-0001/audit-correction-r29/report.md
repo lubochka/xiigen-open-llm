@@ -2,7 +2,7 @@
 
 Mandatory controls 7; not passed: none. The overall result of the acceptance: True. The outcome of the hypothesis: SUPPORTED_FOR_NAMED_METRIC.
 
-The main correction: the panel of the finite difference and the unchangeability of the answers of arm A now enter the overall result. Before, they were computed and printed but did not influence the verdict, therefore a failure of the brute-force control could stay inside the receipt with the overall "the hypothesis is confirmed".
+The main correction: the panel of the finite difference and the unchangeability of the answers of arm A are now part of the overall result. Before, they were computed and printed but did not influence the verdict, therefore a failure of the brute-force control could stay inside the receipt with the overall "the hypothesis is confirmed".
 
 The expenses of the run are counted together with the control phases: forward passes of the model 59 (40 main and 19 control), backward passes of the model 9, forward passes of the embedding layer 3, backward ones 1.
 

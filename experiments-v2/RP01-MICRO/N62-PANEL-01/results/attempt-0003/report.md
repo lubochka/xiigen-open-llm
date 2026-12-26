@@ -17,7 +17,7 @@ assumption is checked by a direct comparison of the files and not taken on trust
 | LF-03-01 (position 07) | `24511f71…` | none | `24511f71…` | none | another |
 
 All twelve files of weights of positions 04, 05 and 06 have exactly two different
-fingerprints for the whole three, and their file of the lessons is one and the same. So a reading of these
+fingerprints for the whole trio, and their file of the lessons is one and the same. So a reading of these
 weights on this material cannot give another result: these are the same bytes on
 both sides. To repeat the measurement would be not a check but a rewriting of the same
 number.
@@ -66,7 +66,7 @@ The panel does not explain why one update gave nothing. The resource conclusions
 of the original experiments, less allocated memory, remain right as mechanical
 observations inside runs that taught nothing.
 
-The comparison "one update against the qualified start" is one of different
+The comparison "one update against the qualified start" is a comparison of different
 budgets of training and not an A/B comparison of a factor.
 
 ## The files

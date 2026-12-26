@@ -1,8 +1,8 @@
-# Experiment 57: one outdated lesson is enough to demolish three quarters of the correction, two are enough to turn it over
+# Experiment 57: one outdated lesson is enough to demolish three quarters of the correction, two are enough to reverse it
 
-23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code. The trained
-unit is a real Transformer of the project with low-rank adapters; it is taught by the native training step
-with a teacher, the preferences by the native trainer of preferences.
+23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code. The trainable
+unit is a real Transformer of the project with low-rank adapters; it is trained by the native supervised training step
+and the preferences by the native preference trainer.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -25,9 +25,9 @@ outdated material at all; if closer to the twentieth, the correction has a margi
 
 ## What changed and what did not
 
-The only factor is the same as in experiment 12: **the source of the text of the lesson**. Arm A teaches
+The only factor is the same as in experiment 12: **the source of the text of the lesson**. Arm A trains
 with an outdated mistaken text equal byte for byte to the rejected side of the preference; arm B
-with the corrected one. The trained start, the correcting step of preferences, the number of lessons, the training rate,
+with the corrected one. The trained start, the correcting preference step, the number of lessons, the training rate,
 the order and the seed match.
 
 Exactly one thing is added: the advantage is read **after each lesson** and not only at the end. This is
@@ -52,11 +52,11 @@ Three conclusions, each right from the table:
    +0.220855. There is practically no margin of safety.
 2. **Zero is crossed at the second lesson**: −0.110045. After that the model prefers the mistaken
    text to the right one.
-3. **The destruction saturates**: by the thirteenth lesson the advantage comes to −0.60 and then almost does not
+3. **The destruction saturates**: by the thirteenth lesson the advantage comes to −0.60 and then shows almost no
    change (−0.612549 at the twentieth). That is, the harm is done by the first two or three lessons, the rest
    add little.
 
-The arm with the corrected text **remains positive over the whole curve** and does not once lose
+The arm with the corrected text **remains positive over the whole curve** and never loses
 right characters: 22 of 23 at each of the twenty lessons.
 
 ## Agreement with experiment 12
@@ -67,7 +67,7 @@ This is not a new proof of the hypothesis but a confirmation that the run is rep
 
 ## The deteriorations are next to it
 
-On the examination rows the picture is the same as in experiment 12, and it is inconvenient for a simple conclusion:
+On the exam rows the picture is the same as in experiment 12, and it is inconvenient for a simple conclusion:
 
 | Row | Acquired | A after the lessons | B after the lessons |
 |---|---|---|---|
@@ -75,7 +75,7 @@ On the examination rows the picture is the same as in experiment 12, and it is i
 | Q2 | 2 right, 6.4020 | 2 right, **6.0768** (better) | **1 right**, 6.7142 (worse) |
 
 The arm that destroyed the correction on the trained row improved the surprise on both
-examination ones; the arm that preserved the correction made both worse and lost one right character.
+exam ones; the arm that preserved the correction made both worse and lost one right character.
 Nobody has right characters on Q1.
 
 ## The limits

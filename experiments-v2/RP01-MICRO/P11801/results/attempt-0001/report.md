@@ -2,7 +2,7 @@
 
 Domain: orchestration, the order of actions of a flow. Executor: Opus 5, the mode of maximum effort
 (`requested_model=opus 5`, `requested_reasoning_effort=max`).
-Checker: the check was not performed, there was no independent check by another executor in this assignment.
+Checker: the check was not performed, there was no independent check by another executor in this task.
 execution_status: COMPLETED.
 learning_validity: VALID_FOR_NAMED_UNIT; the unit is the plan machine `OrchestrationPlanMachine`:
 its model of binding a request to a flow (`PromptFlowGroundingModel`) and its memory of nearest examples
@@ -74,8 +74,8 @@ which there is neither the learned text nor even a reference to the number of a 
 
 The budget: 8 presentations of lessons assigned (4 machines × 2 lessons) and 10 ordinary readings (2 cold
 plus 2 requests on each of the 4 trained machines); in fact 8 and 10, overspending 0. Training calls
-4, one batch per machine. Separately, outside the scientific budget: 8 assemblings of the answer on the copy
-(4 for the control of its exactness and 4 for the measurement of the edit); they give no new lessons and go on the already
+4, one batch per machine. Separately, outside the scientific budget: 8 answer assemblies on the copy
+(4 for the control of its exactness and 4 for the measurement of the edit); they give no new lessons and run on the already
 trained state, there are 0 accesses to the mechanism in them.
 
 ## What came out
@@ -129,10 +129,10 @@ of the request are restored rightly, otherwise it would not have matched.
 
 The edit on the copy. With the factor switched on, on the second request (an exact match of the request with the request
 of the lesson) the learned text of the plan gets into the body, the answer differs from the product one, and arms A and B
-begin to differ again. On the first request there is no exact match, and the answer stays the former one:
+begin to differ again. On the first request there is no exact match, and the answer stays as before:
 the edit is limited to exactly the case it is meant for, there is no deterioration on the other requests.
 
-The time, the processor and the memory are measured for the whole process and are not divided by the arms: 516 ms
+The time, the processor and the memory are measured for the whole process and are not split between the arms: 516 ms
 of total time, 609 ms of processor time, 3,771,680 bytes allocated, 45,654,016 bytes of the peak of the working
 set. This launch does not permit dividing the expense between the arms, therefore there is no difference of the cost between
 A and B here.
@@ -162,7 +162,7 @@ assigned inputs passed as intended; the fingerprints of the states of the arms a
 
 ## The gains and the deteriorations
 
-The gain, measured and the only one: the proposed edit brings the learned text of the plan to the body
+The only gain, and a measured one: the proposed edit brings the learned text of the plan to the body
 of the answer in the generalized mode, from 0 rows of 2 to 1 of 2, and the subject accuracy of arm A on this
 route from 0 of 2 to 1 of 2. This is a success exactly on this axis and exactly in this domain.
 
@@ -187,7 +187,7 @@ the chosen flow, the full body of the answer and the verdict of the blind evalua
 What the measurement did not measure and what must not be claimed.
 
 The first. Two modes of three were checked. The mode of a human explanation
-(`RenderHumanExplanation`, lines 64–82) is not touched by this panel, although by the code it names in the same way
+(`RenderHumanExplanation`, lines 64–82) is not touched by this panel, although, according to the code, it names in the same way
 the number of the lesson instead of its content. The conclusion must not be carried over to it.
 
 The second. The panel consists of two requests and two lessons. This experiment gives no generalization to other requests, other
@@ -198,10 +198,10 @@ because the lessons of this mode do not get into the model of binding at all (`P
 lines 17–24, silently exits for a pair that is not of the learned mode). This is the actual route and not
 a selected one.
 
-The fourth. The expense is not divided by the arms, therefore the experiment says nothing about the price of the factor by time and
+The fourth. The expense is not split between the arms, therefore the experiment says nothing about the price of the factor in time and
 memory.
 
-The fifth, a consequence by the code, NOT measured by a launch. The product evaluation of quality
+The fifth, a consequence derived from the code, NOT measured by a launch. The product evaluation of quality
 `OrchestrationPlanMachine.EvaluateAsync` (lines 252–295) counts a row if the body of the answer
 contains the expected answer (line 268), and compares the share with the threshold 0.75 (line 17). If
 the expected answer of a row of the evaluation is the content of the plan, then on the generalized route the body cannot
@@ -212,12 +212,12 @@ My own errors and deviations. The first count of the verdicts was defective thro
 the measuring instrument and not in the mechanism. The rubric read the answer as a whole, together with the template, therefore the common
 word of the assigned step "ledger" matched the service line `title=Approval ledger plan`,
 which stands ABOVE the plan itself, and the right answer "Validate approval before writing the ledger…"
-received the verdict «шаги есть, но порядок обратный» ("the steps are there, but the order is reversed"). The card directly requires checking the steps
+received the verdict «шаги есть, но порядок обратный» ("the steps are there, but the order is reversed"). The card explicitly requires checking the steps
 independently of the template, and my three calibration cases did not catch this, because all three
 used the reference of the second request, whose words do not occur in the template. What is corrected is
 the measuring instrument: the rubric evaluates only the free text of the plan, and the assignment lines "name=value"
 and the heading lines in upper case are excluded from the count. The reference, the threshold, the panel and the factor were
-not changed, the training was not repeated, accesses to the mechanism in the recount 0: the acting numbers
+not changed, the training was not repeated, accesses to the mechanism in the recount 0: the current numbers
 are counted over the same saved bodies of the answers. The first count is kept as a historical one,
 in the file `raw/blind-verdicts.json` and in the fields of the measurements with the mark historical. A fourth
 calibration case that reproduces exactly this defect is added, and the corrected rubric no longer
@@ -228,11 +228,11 @@ experiments 115, 116 and 117 were made.
 
 The divergences of the passport and the environment, named directly: the phrase of the card "a launch is now forbidden" relates
 to the documentary session of its author, while the live order of the owner assigns the execution: the live
-order of the owner was carried out; the card forbids commit/push from the fact of the success of the experiment, while the live order of the owner
+order of the owner was carried out; the card forbids commit/push on the grounds that the experiment succeeded, while the live order of the owner
 requires them: the live order of the owner was carried out; a direct call of the build from the shell is forbidden by the policy
-of the environment, therefore the experiment's own launcher file was used. The set of references is assembled by a FULL connection
+of the environment, therefore the experiment's own launcher file was used. The set of references is assembled with a FULL connection
 of the product project and not by a selection of files: this is a direct lesson of experiment 117, where an
-isolated build of nine files turned out to be not closed and failed. The closure was checked BEFORE
+isolated build of nine files turned out not to be self-contained and failed. Self-containment was checked BEFORE
 the launch by a separate preflight key: the build passed with exit code 0 the first time. It was checked
 separately that the breakage that had stopped experiment 117
 (`18.CapabilityTraining/LlmIngredientLogicalUnits.cs`, lines 183 and 208) is corrected on the current
@@ -243,7 +243,7 @@ the product `GeneratePlanAsync` (line 123), and the machine itself is declared a
 of the domain `ILearningMachine<OrchestrationPlanDomain>` (line 12). No transfer was made.
 
 The candidate for an edit, the exact address. The file `42.ProjectWikiDomain/TrainedRouteComposerUnit.cs`, the method
-`RenderMode2Plan`, after line 60. Now the assembling ends so:
+`RenderMode2Plan`, after line 60. Now the assembly ends like this:
 
 ```csharp
         lines.Add("mode=generalized_non_lookup");
@@ -262,7 +262,7 @@ the number of the lesson and the name of the mode in their places:
 ```
 
 The threshold of similarity, the cascade of neighbours, the search for the nearest example, the classifier of the boundary of the request and
-the training are not touched at that. The decision about the transfer is Luba's; the main code was not
+the training are not touched in the process. The decision about the transfer is Luba's; the main code was not
 changed by this experiment.
 
 A separate finding for the decision of the owner, not related to the factor: on an exact match of the request

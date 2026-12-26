@@ -10,7 +10,7 @@ Experiment 141 showed that on a medium effect the discrete yardstick is consiste
 at 56.2%. Experiment 142 checked both on a very large effect: both coped. Experiment 143 put
 one and the same question to both and got opposite answers. What remained was a case that the
 thread did not have: **an answer known in advance with a medium size of the effect**. In order to get it,
-the dose of the direct training of the row Sign was reduced six times, from sixty lessons to ten.
+the dose of the direct training of the row Sign was reduced sixfold, from sixty lessons to ten.
 
 The judging did not take place because the effect did not become medium. And exactly this turned out to be the finding.
 
@@ -32,7 +32,7 @@ The prediction of the card rested on the estimate "with a linear dependence ten 
 +0.04, with a fading one less", and the band 0.01…0.12 was taken as covering both possibilities.
 The reality turned out to be outside the band on the other side: not less but more than six times
 more than the linear estimate. The card itself warned that the dependences in this instrument are not linear
-and not monotonic, and that then the adjudication would turn out to be on the wrong scale. So it came out.
+and not monotonic, and that then the adjudication would turn out to be on the wrong scale. That is what happened.
 
 ## The built-in checks: all agreed
 
@@ -52,7 +52,7 @@ all 14 500 values**. This means that the computation was not disturbed by anythi
 The boundary of the second check, lesson 186, was derived from the arithmetic of the schedule before the run, as in
 experiment 143, and it agreed.
 
-## The dispute of the yardsticks: both coped, so they did not judge
+## The dispute of the yardsticks: both coped, so the dispute was not settled
 
 | Part of the main prediction | Required | Came out | Result |
 |---|---|---:|---|
@@ -62,7 +62,7 @@ experiment 143, and it agreed.
 
 **The main prediction is refuted.** Of the rival ones two came true: "both yardsticks cope"
 and "the effect is not medium". The instrument is not broken: all four built-in checks are clean, there are exactly ten
-lessons with the mark.
+lessons with the label.
 
 Both yardsticks put the arm "ten" higher at all 61 stopping points: the discrete one with an average
 difference of +0.272443, the advantage with an average one of +0.420786. At the last lesson the arm "zero" gives 14
@@ -104,11 +104,11 @@ All twelve pairs by the share of right tokens:
 | Twice | +0,010354 | 37,7% |
 
 The picture is the same as in experiment 143, and it is obtained with a dose six times smaller: at the top are the pairs with a name
-similar to the trained one, at the bottom the pairs of the rule of doubling, which no arm teaches. The pairs with
+similar to the trained one, at the bottom the pairs of the rule of doubling, which no arm is trained on. The pairs with
 a consistency of about a half are pairs where there is in fact no difference: the sign of the verdict there
 changes from point to point, and such a difference must not be considered an effect.
 
-`SignDouble` stands separately: the name is similar, the rule is foreign, and it is the fourth by size with
+`SignDouble` stands separately: the name is similar, the rule is a different one, and it is the fourth by size with
 a full consistency. This is one more observation in favour of the conclusion of experiment 143 about the weight of the name, but
 it is obtained on the same thread and with the same instrument, therefore it is not an independent confirmation.
 
@@ -116,18 +116,18 @@ it is obtained on the same thread and with the same instrument, therefore it is 
 
 Firm:
 
-1. The arm that taught Sign ten times is above the arm that did not teach it even once, at all 61 stopping
+1. The arm trained on Sign ten times is above the arm never trained on it, at all 61 stopping
    points by both yardsticks. The answer known in advance is confirmed.
 2. The effect of ten lessons is not smaller than the effect of sixty (+0.272 against +0.244).
 3. The computation is reproducible bit for bit: the arm "zero" matched arm A of experiment 143 completely.
 
-Not firm and directly not proved:
+Not firm and not directly proved:
 
 1. **Where exactly the saturation sets in.** There are no doses between zero and ten in the run. The statement
    "it saturates at ten" means only "between ten and sixty there is no growth".
 2. **Why ten gave slightly more than sixty.** The difference of +0.028 is small; I have no grounds
    to consider it real and not accidental. A plausible explanation: the arm "ten" got
-   fifty lessons of Abs against sixty of the arm "zero", that is, less foreign training
+   fifty lessons of Abs against sixty of the arm "zero", that is, less training on other material
    on top; the card declared this asymmetry in advance as one that cannot be removed. This
    run cannot check it.
 3. **The dispute of the yardsticks.** Not resolved. Both yardsticks passed the third known answer in a row identically.
@@ -136,7 +136,7 @@ Not firm and directly not proved:
 
 All limitations of the card remain in force: the known answer sets only the sign of the difference and not its
 size; there is one level of the dose; the arms differ not only in the dose of Sign but also in the number of lessons of Abs;
-one pair enters the adjudication; there are 61 stopping points; there is one grain size of the block; the state
+the adjudication includes one pair; there are 61 stopping points; there is one grain size of the block; the state
 of the optimizer is common to the two trainers.
 
 Additionally about this run:
@@ -159,13 +159,13 @@ Additionally about this run:
 | Peak of the working set of the process | — | 1 012 498 432 bytes |
 | Time | 100–160 minutes | **385 minutes** |
 
-**About the time I say directly.** The card declared an excess over 320 minutes as a sign of a fault, and
+**I speak plainly about the time.** The card declared an excess over 320 minutes as a sign of a fault, and
 385 minutes crossed this threshold. The cause is known to me, and it is external: all this time my own
 builds and test runs for the transfers of plans were going on the same machine, and also the work
 of a parallel session. Therefore the timing of this run is **unfit as a reading of the instrument**,
 neither for a confirmation that it is in order nor for a comparison with past experiments. The way of estimating "take
 a direct timing of a run with the same load", which worked four times in a row, is not checked here:
-the load of the machine was another one.
+the load of the machine was different.
 
 What did NOT suffer from this: the computations themselves. The arm "zero" reproduced arm A of experiment 143
 bit for bit on all 14 500 compared values: the outside load did not influence the result,

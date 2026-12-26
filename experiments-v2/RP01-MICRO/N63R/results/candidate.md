@@ -8,7 +8,7 @@ of the domain that has more than one record. So each domain keeps a place.
 Do not change `Sample`, the coefficient 0.3 and the filter by domain.
 
 **What is measured on a trained state** (the instrument `N63R-PROBE`): the lesson A07: 22
-right tokens of the answer before, **15 after** against 2 of the original FIFO and 4 of
+right tokens of the answer before, **15 after** against 2 for the original FIFO and 4 for
 the control with an equal number of updates; the examination EO02 kept 15 of 15.
 
 **Deteriorations.** The new lessons are weaker (N01 18 against 22 and 24); a row outside the buffer

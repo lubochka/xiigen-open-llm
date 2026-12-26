@@ -4,7 +4,7 @@ This is **a correction of the wording of the conclusion and not a new run**. No 
 new training step, not one new call of the model. The original report and the saved data are not
 changed and not rewritten: the correction lies next to them.
 
-## What was said too widely
+## What was said too broadly
 
 The final line of the original report says: "the comparison is valid, but there is no expected benefit in the price
 at the assigned size". Read as a general conclusion, this wording erases
@@ -27,7 +27,7 @@ matches 4/8 → 8/8, and arms A and B give an identical result.
 
 ## The corrected wording
 
-The right conclusion consists of two parts, and neither must be left out:
+The right conclusion consists of two parts, and neither may be left out:
 
 1. **On the training stretch the change helped**: the time and the processor time are measurably lower.
 2. **In memory and in the common phase the change did not pay off**: 8 200 bytes more are allocated,
@@ -38,7 +38,7 @@ size. It does not cancel the measured positive training axis.
 
 ## What this correction does not claim
 
-A stable percentage of a speed-up must not be declared from one measurement: this is one run and not
+A stable percentage of a speed-up cannot be declared from one measurement: this is one run and not
 a protocol for measuring time. There is no need to repeat 128 common batches for the sake of rewriting the heading,
 and it is not assigned.
 

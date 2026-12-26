@@ -5,7 +5,7 @@
 was written **before** the run and did not change.
 
 **All four built-in checks agreed. The main prediction is refuted in all four
-parts.** The first rival came true, and this is the heaviest of the declared outcomes: the non-smoothness is
+parts.** The first rival came true, and this is the most severe of the declared outcomes: the non-smoothness is
 a property of the instrument in general and not of the slowed interval. The even straight line on which the thread built
 its reasoning was a consequence of the fact that only lengths that are multiples of ten were measured.
 
@@ -26,8 +26,8 @@ experiment 131 is exactly one: the interval is not slowed down.
 2. **Lessons 1–85 of the arm "twenty five"** matched the arm "twenty five" of experiment 131:
    **1190 values, zero divergences**.
 3. **Lessons 1–75 of both new arms** matched each other: **1050 values, zero divergences**.
-4. **The composition by marks is exact:** 85 / 10 / 15 in the first arm and 75 / 10 / 25 in the second, 230
-   lessons each; there are **zero** marks of a slowed interval in both arms, that is, the factor is set correctly.
+4. **The composition by labels is exact:** 85 / 10 / 15 in the first arm and 75 / 10 / 25 in the second, 230
+   lessons each; there are **zero** labels of a slowed interval in both arms, that is, the factor is set correctly.
 
 Checks 1 and 2 are strong by construction: the rate of the interval cannot influence the lessons that go before
 it, therefore the match proves that exactly what was declared was changed.
@@ -52,7 +52,7 @@ the round tens (0.049926).
 
 ## The score of the predictions
 
-The main prediction was checked by four parts; **not one came true**:
+The main prediction was checked in four parts; **not one came true**:
 
 1. the length 15 in the band +0.120…+0.180: **no**, +0.081717, below the band by 0.038;
 2. the length 25 in the band +0.074…+0.134: **no**, −0.026379, below the band by 0.100;
@@ -76,12 +76,12 @@ a structure with a step of five. The two added points lay neither next to the st
 it: both went down.
 
 **All the interpolations of the thread are now not simply unchecked: they are refuted as a method.** Experiment 131
-already said that curves must not be built from rare points, but it left a hope that this is a property
+already said that curves must not be built from sparse points, but it left a hope that this is a property
 only of a slowed interval. There is no hope: at full rate it is the same.
 
-**This does not call in question a single measured value.** The instrument is deterministic: the length 30 at
+**This does not call into question a single measured value.** The instrument is deterministic: the length 30 at
 full rate was measured by four independent runs (experiments 125, 126, 127 and 128) and gave
-+0.078592 in all four. What is invalid is exactly the statements about the form between the measured
++0.078592 in all four. What is invalid are precisely the statements about the form between the measured
 points.
 
 ## The second consequence: the price of the slowing down is not a function of the length either
@@ -97,12 +97,12 @@ raggedly:
 | 25 | −0,026379 | +0,006636 | **+0,033015** |
 | 30 | +0,078592 | −0,019958 | **−0,098550** |
 
-At the lengths 15 and 25 slowing the interval down ten times **costs nothing** (0.0006) or even
+At the lengths 15 and 25 slowing the interval down tenfold **costs nothing** (0.0006) or even
 helps slightly (+0.033). At the lengths 10, 20 and 30 it costs from 0.099 to 0.290.
 
 This narrows the conclusion of experiment 130 "one and the same slowing down costs three times as much in the middle" even more.
 Experiment 131 already replaced "the middle of the range" with "a particular setting". Now more is visible: the price
-of the slowing down is not simply not smooth: at two lengths of five it is not there at all.
+of the slowing down is not simply not smooth: at two lengths out of five it is not there at all.
 
 ## An observation that must not be passed off as a conclusion
 
@@ -112,12 +112,12 @@ of the slowing down the tens are expensive and the fives are free.
 
 **This is an observation over six points, and it may be a coincidence.** Nothing in the schedule of the arms
 depends on the remainder of the division of the length of the interval by ten: the block before the window is always 110 lessons,
-the window always begins at lesson 110, the only difference is how many foreign lessons stand before the near
+the window always begins at lesson 110, the only difference is how many lessons of other rows stand before the near
 practice (90, 85, 80, 75, 70). Therefore I call this an observation and not a mechanism.
 
 It is checked directly: measure the length **35** at full rate (one more odd five) and
 one length that is not a multiple of five, for example **17** or **23**. If 35 goes down as well, and 17 and 23
-lie differently, the structure is connected with being a multiple of five. If 17 and 23 turn out to be low too, the matter is in
+lie differently, the structure is connected with being a multiple of five. If 17 and 23 turn out to be low too, the cause lies in
 the round tens themselves. This is the assignment for the next experiment and not a conclusion of this one.
 
 ## What is visible along the way
@@ -144,9 +144,9 @@ exceptions.
 
 ## The limitations of this run
 
-1. **Six points by the length at full rate are six points.** Between them, as before, nothing
+1. **Six points along the length at full rate are just six points.** Between them, as before, nothing
    is measured, and this report deliberately does not draw a curve. Exactly such a habit was the mistake.
-2. **One rate is checked.** The conclusion about the non-smoothness of the full-rate series is not carried over to
+2. **Only one rate was checked.** The conclusion about the non-smoothness of the full-rate series is not carried over to
    intermediate rates.
 3. **Together with the length of the interval, the number of lessons of other rows that stand before the near practice changes**,
    because the total length of the block before the window is pinned at 110 lessons. This limitation is common to
@@ -164,6 +164,6 @@ exceptions.
 ## The cost of the run
 
 The acquisition of the initial state is 60 updates (22 right characters of 23, as in the whole thread).
-Then two arms of 230 lessons each, one correcting step of preferences per arm, 3734
+Then two arms of 230 lessons each, one correcting preference step per arm, 3734
 measuring passes, 45 minutes (from 15:04:29 to 15:49:05). This is inside the budget of 30–50 minutes
 declared by the card.

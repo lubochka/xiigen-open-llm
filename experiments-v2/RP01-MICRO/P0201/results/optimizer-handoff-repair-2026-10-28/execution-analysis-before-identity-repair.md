@@ -1,6 +1,6 @@
 # P02: the transfer of AdamW into the DPO, the run of 28 October 2026
 
-**4 new SFT and 8 new DPO updates** are performed. In the new run A continued AdamW **400→404**, B performed four ordinary lessons **400→404** and then the DPO **404→408**. Both arms answer the same **2 of 4** tasks right before and after the training. This experiment did not show an improvement of the correctness and a speed-up of the training.
+**4 new SFT and 8 new DPO updates** are performed. In the new run A continued AdamW **400→404**, B performed four ordinary lessons **400→404** and then the DPO **404→408**. Both arms answer the same **2 of 4** tasks right before and after the training. This experiment showed neither an improvement of the correctness nor a speed-up of the training.
 
 The execution is completed with the code **0**, but the full conformity to the card is **not closed**. In passing the RNG the real streams, seeds and cursors are preserved, but the host replaced two container identifiers of the original bundle. This is an unnecessary deviation from the demand to preserve the identities. The raw `status.json` writes `VALID_FOR_NAMED_UNIT`; after the check it must not be read as a confirmation that the card is fully observed. A separate checked repair of passing the identifiers is needed, without a repetition of the training.
 
@@ -10,7 +10,7 @@ This report and [post-run-reader.json](post-run-reader.json) are a later reading
 
 The historical [attempt-0001](../attempt-0001/report.md) contained a real training but created a DPO trainer with a fresh AdamW: A began the DPO from 0, B after SFT400→404 also began the DPO from 0. Its negative result in the correctness is not an error of the run. The violation was the reset of the state of the optimizer contrary to the recipe. The old 4 SFT + 8 DPO remain a separate paid trajectory and are not renamed into the new result.
 
-In the executed code the weights, moments, step and RNG are saved and read back before the DPO. The native continuation proof is connected with the exact saved bytes; then `TryRestoreContinuationState` is called, the exported optimizer bytes are compared with the passed ones. The admission is obtained through the server authority and a live lease. The guard of the receiver of the parameters and of the unchanged reference is preserved. Both references are separate models of the original S0; B404 was not used as a reference.
+In the executed code the weights, moments, step and RNG are saved and read back before the DPO. The native continuation proof is connected with the exact saved bytes; then `TryRestoreContinuationState` is called, the exported optimizer bytes are compared with the passed ones. The admission is obtained through the server authority and a live lease. The guard of the recipient of the parameters and of the unchanged reference is preserved. Both references are separate models of the original S0; B404 was not used as a reference.
 
 The full `state-A400`, `state-B400` and `state-B401`…`state-B404` are written at the boundaries of the stages. B404 contains the weights, the portable optimizer and the RNG. Its parameter hash `60f543d08c8a42af5e3a3aaf80c1b06b634f962962da92ca8c47fcb29fddb829` matched the earlier saved hash after the four SFT of the old experiment. The common preparation of 800 SFT was not repeated. After each DPO its own policy/optimizer/random-state files with the absolute numbers A401–404 and B405–408 are saved.
 
@@ -27,7 +27,7 @@ The taking of the panel uses the ordinary `GenerateDetailed`: exactly one new to
 | E1 | EXAM | `C# result sign: 8-3 =` | `+` | `-` | `-` | `-` | `-` |
 | E2 | EXAM | `C# result sign: 3-8 =` | `-` | `-` | `-` | `-` | `-` |
 
-In each arm the training part remained 1/2, the held-out one 1/2, the whole panel 2/4. T1 is retained and the right answer E2 is retained; T2 and E1 are not corrected. The old reset trajectory had the same rows of answers and the same scores.
+In each arm the training part remained 1/2, the held-out one 1/2, the whole panel 2/4. T1 is retained and the right answer E2 is retained; T2 and E1 are not corrected. The old reset trajectory had the same rows of answers and the same counts.
 
 ## The probabilities and the sign of the preference
 
@@ -62,9 +62,9 @@ A comparison of the new final states with the old reset ends shows a changed tra
 | B/E1 | -3.0765360 | +0.0152805 | -0.5123933 | +0.0086063 |
 | B/E2 | -2.5366840 | +0.0063552 | +0.4197502 | -0.0086469 |
 
-The differences are computed by the saved numbers rounded by the JSON writer. The old and the new final states have a different history of AdamW; the old end is not a reference that the new one is obliged to surpass.
+The differences are computed from the saved numbers rounded by the JSON writer. The old and the new final states have a different history of AdamW; the old end is not a reference that the new one must surpass.
 
-## DPO: to which state the indicators refer
+## DPO: to which state the metrics refer
 
 The loss and the rewards are computed **before** the update. The native `Metrics.Step` denotes the number of the update being performed/of the output checkpoint, therefore below the input state is stated separately. `metrics.arm_a/arm_b.dpo_step_metrics.Step` is the old local index 1–4; this is not the absolute optimizer step. For the absolute states read `dpo_observations` or the separate `dpo-A-1.json`…`dpo-B-4.json`. The mask of the old files `dpo_step_00000*.json` is unsuitable for the new steps.
 
@@ -79,7 +79,7 @@ The loss and the rewards are computed **before** the update. The native `Metrics
 | B | 406→407 | 0.74926317 | 0.0022877932 | -0.00075381994 | 0.0030416134 | 2/2 |
 | B | 407→408 | 0.74914956 | 0.0023046494 | -0.0009470940 | 0.0032517435 | 2/2 |
 
-The share of the pairs here is the native indicator of reference-relative improvement and not the accuracy of ordinary answers. After the training both training pairs shifted relative to S0 in the right direction: 2/2 in A and B. But the policy itself prefers gold only in 1/2 of the training pairs, and the generation is right only in 1/2. The input B404 already differs from S0 by four SFT, therefore its first positive reward margin must not be attributed to the first DPO update.
+The share of the pairs here is the native metric of reference-relative improvement and not the accuracy of ordinary answers. After the training both training pairs shifted relative to S0 in the right direction: 2/2 in A and B. But the policy itself prefers gold only in 1/2 of the training pairs, and the generation is right only in 1/2. The input B404 already differs from S0 by four SFT, therefore its first positive reward margin must not be attributed to the first DPO update.
 
 The observed gain of the average reward margin between the first and the fourth inputs of the DPO: A **0.00046981574**, B **0.00047852425**; the difference is about **0.00000870851**. These are three intervals between input states and not a measurement of the full effect of all four updates. The old reset gains were about 0.0012550415 and 0.0012739184. The final panel is taken after the fourth update, but a separate post-update DPO loss/reward was not computed. There is no intermediate panel of generation of B404, therefore the full effect of the SFT separately from the DPO is not measured by ordinary answers. One sequential A/B does not prove a speed-up.
 
@@ -114,7 +114,7 @@ At A400/B400 and all SFT boundaries B401–404 Algorithm=`splitmix64/v1`, Format
 
 `DpoContinuationProof` connects the passed random snapshot and the bytes, and the restore uses callbacks. This API **does not require** a replacement of the donor identities with `ComputeTopologySha256`/`ComputeLoraConfigurationSha256`. Therefore the numerical preservation of the stream does not close the literal violation of the card. The correction of the optimizer handoff and the real updates are confirmed; a full observance of the RNG identity is not confirmed yet.
 
-The proposed next narrow step, **not performed** yet: after an independent review keep the original donor identities in the live Program/bridge and separately check a real native proof + `TryRestoreContinuationState` for the saved A400/B404 without `StepVector`, Forward, Backward and generation. Do not change the original payloads of this run and do not repeat the paid training. A separate proof of the readback will not become a new training run in hindsight.
+The proposed next narrow step, **not performed** yet: after an independent review keep the original donor identities in the live Program/bridge and separately check a real native proof + `TryRestoreContinuationState` for the saved A400/B404 without `StepVector`, Forward, Backward and generation. Do not change the original payloads of this run and do not repeat the paid training. A separate proof of the readback will not retroactively become a new training run.
 
 ## The run, the evidence and the remaining remarks
 
@@ -126,12 +126,12 @@ rtk proxy pwsh -NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MIC
 
 The provider session is **32805**, the last wait is cell103. After a part of the tool output was lost at an overflow of the context the provider had already answered `Unknown process id 32805` and `exec cell 103 not found`. Therefore the final exit is confirmed by the saved process receipts and not by an invented, supposedly successfully obtained final stdout.
 
-Build pid22920: 10:01:00.4099501→10:03:25.7947517 UTC, exit0, timeout=false; compiler summary: 33 warnings, 0 errors. The successful build and execution confirmed the availability of `SaveCheckpointToStream` and `DpoStepVectorTimingSnapshot` in the local Libs build. Runtime pid19312: 10:03:37.8550864→10:03:50.0043903 UTC, exit0, timeout=false. `entry-exit.json`: total170833.7867 ms, build_exit0, exit_code0. All the deadlines build600s/runtime1200s/total1800s are kept. `status.elapsed_ms=10328.9712` measures another, internal boundary and not the time of the external process.
+Build pid22920: 10:01:00.4099501→10:03:25.7947517 UTC, exit0, timeout=false; compiler summary: 33 warnings, 0 errors. The successful build and execution confirmed the availability of `SaveCheckpointToStream` and `DpoStepVectorTimingSnapshot` in the local Libs build. Runtime pid19312: 10:03:37.8550864→10:03:50.0043903 UTC, exit0, timeout=false. `entry-exit.json`: total170833.7867 ms, build_exit0, exit_code0. All the time limits build600s/runtime1200s/total1800s were met. `status.elapsed_ms=10328.9712` measures another, internal boundary and not the time of the external process.
 
 Before the first model call [source-manifest.json](source-manifest.json), `executed-source/`, [assembly-manifest.json](assembly-manifest.json), [recipe.json](recipe.json) and the assigned command are saved. The manifest covers the host and the listed direct native algorithms; this is not a statement about a copying of the whole repository. The protection of an existing result stands before the failure writer in Program and in the runner; a separate negative runtime for the sake of its check was not started.
 
 The main data: [before-A](before-A.json), [before-B](before-B.json), [after-A](after-A.json), [after-B](after-B.json), [arms](arms.json), [SFT steps](sft-steps.json), [metrics](metrics.json), [reader](post-run-reader.json), [build exit](build-1-exit.json), [run exit](run-exit.json), [entry exit](entry-exit.json). The full checkpoint files lie in `state-*` and `dpo-arm-A/B`; they are saved for a continuation without a retraining.
 
-Four remarks are open: the RNG container identities; outdated legacy cost fields; hard-wired references to `attempt-0001` in the text definitions of the new metrics; the encoding of stdout. `run.log` contains 1175 characters `?` and not one Cyrillic character: the Russian messages were lost at the redirection. This log must not be rewritten as if the text had been preserved. The numeric JSON and the full prompts/answers are available and used above. The generator of the report and the encoding were not corrected at this post-runtime stage.
+Four remarks are open: the RNG container identities; outdated legacy cost fields; hard-coded references to `attempt-0001` in the text definitions of the new metrics; the encoding of stdout. `run.log` contains 1175 characters `?` and not one Cyrillic character: the Russian messages were lost at the redirection. This log must not be rewritten as if the text had been preserved. The numeric JSON and the full prompts/answers are available and used above. The generator of the report and the encoding were not corrected at this post-runtime stage.
 
 Changed are only the live Program.cs, Run-Experiment.ps1, src/Bridge/P0201DpoAdmissionBridge.cs and the new directory of the result P0201. The card, the production source/tests, other experiments, attempt-0001 and the learning-sets were not changed by this worker. The worker did not perform Git add/commit/push. The reading and the arithmetic after the terminal added no model calls. The full obligatory reading was completed before this experiment was chosen; a new full reload between the stages of P02 was not made.

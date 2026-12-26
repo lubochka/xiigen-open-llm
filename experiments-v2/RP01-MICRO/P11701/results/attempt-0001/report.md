@@ -2,7 +2,7 @@
 
 Domain: translation, the direction Russian → English. Executor: Opus 5, the mode of maximum effort
 (`requested_model=opus 5`, `requested_reasoning_effort=max`).
-Checker: the check was not performed, there was no independent check by another executor in this assignment.
+Checker: the check was not performed, there was no independent check by another executor in this task.
 execution_status: COMPLETED.
 learning_validity: VALID_FOR_NAMED_UNIT; the unit is the executor of the direction Russian→English
 (`ExecutorUnit` for `RU_EN`): its memory of nearest examples and the maps of words and phrases.
@@ -13,7 +13,7 @@ The raw state after: records in the memory 9, the fingerprint
 Steps on the weights 0: the passport does not assign them; the trainable unit here is not a neural network but the memory
 and the maps of the executor, and the assigned training is the writing of lessons into this memory.
 hypothesis_status: SUPPORTED_FOR_NAMED_METRIC, by the indicator "whether an ordinary
-Russian-English request reaches the learned memory". By the subject accuracy of the translation the hypothesis
+Russian-English request reaches the learned memory". On the subject accuracy of the translation the hypothesis
 is NOT supported: the accuracy did not change.
 Sources: the passport of the card
 `docs/plans/replanning-possible-diffs/experimets/cards/P117-translation-direction-memory.md`;
@@ -22,7 +22,7 @@ the raw data in this same folder (`raw/`, `state/`, `before.json`, `arms.json`, 
 
 ## What was changed
 
-One factor. The translator has a learned memory of ready examples, and a gate stands before the entrance into
+One factor. The translator has a learned memory of ready examples, and a gate stands at the entry to
 it. The gate looks at whether the parsing of the text found at least one known technical concept. If it did,
 the request is let into the memory with any similarity of the source. If it did not (an ordinary everyday phrase), only
 requests of the direction English→Russian are let into the memory, with a threshold of the similarity of the source 0.60 and
@@ -30,7 +30,7 @@ not fewer than two common significant words. For the direction Russian→English
 enter the memory at all.
 
 The source code: `27.TranslationDomain/TranslationTrainedUnits.cs`, the method `ExecutorUnit.Execute`,
-lines 317–331; the threshold is declared by line 257, the minimum of common words by line 258; the search itself is
+lines 317–331; the threshold is declared in line 257, the minimum of common words in line 258; the search itself is
 `TrySelectKnnCandidate`, lines 370–418. The fingerprint of the source file
 `71e113af65f6c5e6a8cc12d6f9164da951a5cb8c59a3bff2e614b603c1907585`.
 
@@ -59,7 +59,7 @@ empty, as assigned by the passport:
 
 A panel of five rows: three exact training controls, the exam «фиолетовый фонарь сейчас светится»
 (reference "the violet lantern glows now") and an extraneous request «бирюзовый поезд едет» ("a turquoise train is going"), for which
-the legitimate behaviour is a refusal.
+the lawful behaviour is a refusal.
 
 The initial state: both arms begin from an equal empty memory, 0 records.
 
@@ -108,7 +108,7 @@ of the log of the addresses matches byte for byte
 (`6717a693258166118d2e3eeb49334921cb37737fd83640fefa8ec78b7e879de2` in both). The factor neither adds
 nor removes a single training record: it changes only whether this memory is read.
 
-The time, the processor and the memory are measured for the whole process and are not divided by the arms: 647 ms
+The time, the processor and the memory are measured for the whole process and are not split between the arms: 647 ms
 of total time, 671 ms of processor time, 4,469,368 bytes allocated, 45,162,496 bytes of the peak of
 the working set. This launch does not permit dividing the expense between the arms, therefore there is no difference
 of the cost between A and B here.
@@ -130,7 +130,7 @@ of the restored state matched the live one.
 
 ## The gains and the deteriorations
 
-The gain, measured and the only one: the reachability of the learned memory by an ordinary Russian-English
+The only gain, and a measured one: the reachability of the learned memory by an ordinary Russian-English
 request grew from 0 to 1 row of 5. This is a success exactly on this axis and exactly in this domain.
 
 No deteriorations were found. Checked separately: there are no false hits on the extraneous request in
@@ -165,8 +165,8 @@ experiment with the reverse order of the lessons.
 
 The fourth. The extraneous request received a refusal, but the cause of the refusal is not the one that might be thought of.
 Not one of its three addresses matched the addresses of the lessons: its full signature
-`SVO|RU:SUBJECT:MASC|RU:TENSE:PAST` differs from the training one `SVO|RU:SUBJECT:MASC` by the mark
-of the past tense, and the structural signature differs by the composition of the parts of speech. So the cascade simply
+`SVO|RU:SUBJECT:MASC|RU:TENSE:PAST` differs from the training one `SVO|RU:SUBJECT:MASC` in the mark
+of the past tense, and the structural signature differs in the composition of the parts of speech. So the cascade simply
 did not find the cell, and the threshold of the similarity of the source was not checked on this row. It must not be claimed that
 the threshold protected from a false hit.
 
@@ -176,7 +176,7 @@ text with the confidence 0.49. The fallback answer (lines 364–367) is returned
 the fitness of the target for the direction, therefore Cyrillic gets into the English answer. The passport expected a refusal on
 this row; in fact there is no refusal in either arm.
 
-The sixth. The expense is not divided by the arms, therefore this experiment says nothing about the price of the factor by time and memory
+The sixth. The expense is not split between the arms, therefore this experiment says nothing about the price of the factor in time and memory
 at all.
 
 The seventh. The build. The experimental build does not refer to the project of the translation domain, because on
@@ -196,8 +196,8 @@ call of the model and the training, and their evidence is kept whole in the fold
 `build-failure-physical-run-1` and `build-failure-physical-run-2`.
 
 My own errors and deviations. The first version of the experimental build referred to the project of the domain and failed on
-a foreign breakage: this is my shortcoming of the preparation, repaired without an edit of the product. In the input of the blind
-evaluator I had at first a field "the refusal is legitimate", which in essence told the evaluator the expected
+a breakage that was not mine: this is a shortcoming of my preparation, repaired without an edit of the product. In the input of the blind
+evaluator I had at first a field "the refusal is lawful", which in essence told the evaluator the expected
 outcome on the extraneous request; the field was removed before the launch, and the evaluator now derives this from
 the absence of a reference in the record itself.
 
@@ -222,13 +222,13 @@ was not changed by this experiment.
 A separate finding for the decision of the owner, not related to the factor: the fallback answer
 `ExecutorUnit.Execute`, lines 364–367, is returned without a check of the fitness of the target for the direction,
 therefore on a request without a learned translation the mechanism outputs a copy of the original text instead of a refusal.
-The eighth, about the format of the evidence. Seven evidence files were born with a carriage return before the
+The eighth, about the format of the evidence. Seven evidence files were created with a carriage return before the
 line feed and therefore did not pass the check of spaces: three logs of the build and the log of the run
-are written by a redirection of the output of foreign processes, and the input of the blind evaluator and two exports of the state
+are written by a redirection of the output of other processes, and the input of the blind evaluator and two exports of the state
 I wrote directly, bypassing my own normalizer. The cause is repaired in the experiment itself: no writing that bypasses the normalization
 is left in the program, and the runner brings the logs into order right after every
 stage and goes over all the evidence at the end. The already written files are brought into order by the same
-corrected logic, by the key `-NormalizeOnly`; the training that took place was not repeated, because
+corrected logic, with the key `-NormalizeOnly`; the training that took place was not repeated, because
 a repetition for the sake of the format is forbidden by the rules. A consequence that must be known when reading the numbers: the
 length of the input of the blind evaluator recorded in `raw/blind-leak-check.json`, 2222 characters, relates to the text before
 the line ends were normalized, while the file on disk contains the very same content 2144 characters long;
@@ -236,11 +236,11 @@ the difference is exactly the 78 removed carriage returns. The verdict of the co
 checks the content and not the line ends, and there are 0 leaks in it. In the code this mismatch is closed
 too: now the text is normalized before the check.
 The ninth, about the publication. This experiment is published by two commits, and not by my choice. While I
-was preparing the report, a neighbouring line of work was committing in the same tree and by the order in force here
+was preparing the report, a neighbouring line of work was committing in the same tree and under the procedure in force here
 took the whole tree entirely: its commit `ff1f9fee2c4` about the transfer of the result of experiment 115 into
 the product carried away, together with its own work, 34 files of this experiment. It excluded seven of my evidence files
 from its commit, because the check of trailing spaces failed on them, and it did rightly:
 the format of the evidence belongs to the session that produced it. These seven files, the report, the log
 of the physical attempts, the corrected program and runner and the row of the register are published by my commit.
-I did not take foreign uncommitted edits in the neighbouring files of the register of corrections into my commit and
-left them to the owner: a commit about an experiment must not carry away foreign unfinished work.
+I did not take someone else's uncommitted edits in the neighbouring files of the register of corrections into my commit and
+left them to the owner: a commit about an experiment must not carry away someone else's unfinished work.

@@ -9,7 +9,7 @@ the training.** The main prediction is refuted in one part of three.
 
 The substantive result is harsh: **the mechanism is confirmed, and the mending does not work.** The pairs
 are really independent, but averaging over five pairs lowers the spread only to 0.137 and 0.318 with
-0.0216 needed. In order to measure what the thread wants to measure, pairs of the order of a thousand would be needed. This
+0.0216 needed. In order to measure what the thread wants to measure, about a thousand pairs would be needed. This
 path is closed.
 
 ## The built-in checks: all agreed
@@ -20,12 +20,12 @@ path is closed.
 
    These two checks were the main ones in meaning, and they prove an important thing: **eight additional
    readings at each lesson did not change the training by a single bit.** A measurement in this instrument
-   really only reads. The heaviest of the declared outcomes, "the measurement disturbs
-   the training", which called all the runs of the thread in question, is refuted.
+   really only reads. The most severe of the declared outcomes, "the measurement disturbs
+   the training", which called all the runs of the thread into question, is refuted.
 3. **The first of the five pairs reproduced the previous reading** at each lesson of both arms: **820
    values, zero divergences**. The new harness is assembled correctly.
 4. **The composition of the stretch is the previous one:** 240 lessons of the stretch each, 120 repair lessons and 120 lessons of other rows each, blocks of
-   five and of twenty, 48 and 12 blocks, the end of the stretch is a repair one, five readings at each lesson.
+   five and of twenty, 48 and 12 blocks, the stretch ends with a repair lesson, five readings at each lesson.
 
 ## The mechanism is confirmed: the pairs move separately
 
@@ -38,9 +38,9 @@ This **directly confirms the conclusion of experiment 139**: the wandering is a 
 of the model. Five pairs of one and the same ability move relative to each other almost as
 independently as three different rows in experiment 139 (there it was up to 0.108).
 
-The wandering is proper to each pair and not only to the one that the thread used: the spread over
+The wandering is inherent in each pair and not only in the one that the thread used: the spread over
 the stopping points exceeded 0.10 in both arms for **all five of the five** pairs. The previous pair
-did not turn out to be atypical here: its spread is 0.74 and 1.04 of the median of the others.
+did not turn out to be atypical here: its spread is 0.74 and 1.04 times the median of the others.
 
 ## But the mending does not work
 
@@ -65,7 +65,7 @@ six times more than needed; with a grain size of twenty it is **0.318**, fifteen
 
 ## How many pairs would be needed
 
-If the spread fell as the root of the number of pairs, and with independent pairs this is the expected law,
+If the spread fell as the square root of the number of pairs, and with independent pairs this is the expected law,
 then for the needed precision one would need:
 
 - with a grain size of five: 5 × (0.137 / 0.0216)² ≈ **200 pairs**;
@@ -100,7 +100,7 @@ five independent pairs gives 0.137. And the thread chases differences of 0.02–
 
 **Only very large effects are resolvable.** With the best of the available yardsticks only what is larger than
 approximately **0.32** can be distinguished reliably. Of everything that the thread has claimed, only the difference on the third row
-between the finest alternation and the solid block (0.434) passes under this threshold and, at
+between the finest alternation and the solid block (0.434) clears this threshold and, at
 the very boundary, the difference on the neighbouring row (0.338). Everything else, 0.02…0.14, is not measurable
 by the available instrument.
 
@@ -120,11 +120,11 @@ assignment for the next experiment and not a conclusion of this one.
 
 ## The score of the predictions
 
-The main prediction was checked by three parts: the first came true (all five pairs wander), the third
+The main prediction was checked in three parts: the first came true (all five pairs wander), the third
 came true (the pairs are independent), **the second did not come true** (the averaging did not give the required lowering with
 a grain size of twenty). By the rule of the card the prediction is refuted.
 
-The rivals: the first (the pairs move together) is refuted; the second (it helps, but there is no yardstick) by its letter
+The rivals: the first (the pairs move together) is refuted; the second (it helps, but there is no yardstick) as literally worded
 did not come true, because its condition was the fulfilment of the second part of the prediction, but **in meaning
 it is exactly the one that came true**: the direction is right, five pairs are too few; the third (the previous pair is atypical)
 is refuted; the fourth (the instrument is broken or the measurement disturbs the training) is refuted.
@@ -135,12 +135,12 @@ The count of the thread by the main predictions: 131, zero of five; 132, 134, 13
 
 ## The limitations of this run
 
-1. **Five pairs are five pairs.** The estimate "about a thousand are needed" was obtained by an extrapolation by the law
-   of the root, and the measured series by the number of pairs is not monotonic, therefore the estimate is unreliable and serves only
+1. **Five pairs are just five pairs.** The estimate "about a thousand are needed" was obtained by an extrapolation with the law
+   of the square root, and the measured series by the number of pairs is not monotonic, therefore the estimate is unreliable and serves only
    as an argument against this way.
 2. **The five pairs were written by me and differ only in the names of the function and the variable.** Pairs
    that differ more strongly could give another result.
-3. **One ability is checked**, the rule of the sign.
+3. **Only one ability was checked**, the rule of the sign.
 4. **The stopping points are 290…410.**
 5. **Two grain sizes: five and twenty.**
 6. **The conclusion about the fitness of the threshold 0.32 rests on the spreads in these two arms** and was not
@@ -157,10 +157,10 @@ The count of the thread by the main predictions: 131, zero of five; 132, 134, 13
 ## The cost of the run
 
 The acquisition is 60 updates. Two arms of 410 lessons each (820 training updates), 2 correcting
-steps of preferences, **14 814 measuring passes** against 6614 in experiment 139.
+preference steps, **14 814 measuring passes** against 6614 in experiment 139.
 
 **The time is 2 hours 7 minutes 20 seconds (from 22:22:53 to 00:30:13) with a declared budget of 60–110
-minutes. This exceeds the upper boundary by 17 minutes.** The fourth miss in the budget out of six
+minutes. This exceeds the upper boundary by 17 minutes.** The fourth budget miss out of six
 attempts. The cause is named exactly: there are now 2.24 times more measuring passes, and the time
 grew 2.6 times; so the measuring takes a larger share of the time than I assumed, and
 the recalculation "only a part of the work is doubled" was wrong. For the next card with a measurement

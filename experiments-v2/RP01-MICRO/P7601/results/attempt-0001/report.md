@@ -133,7 +133,7 @@ The contract of preservation is kept: on `FF 61` arm B deleted **0** bytes, and 
 3. The contract of preservation is not violated: a damage inside the answer (`FF 61`) remained visible in arm B, 0 bytes are deleted.
 4. A separate training gain that does not belong to the arms: the model really acquired the Russian label «плюс» (plus) on the training row T1: 0 of 2 training rows before the training against 1 of 2 after.
 
-**The deteriorations and the price, side by side.**
+**The deteriorations and the price, right next to the gain.**
 1. A loss of data: arm B deleted 3 bytes and 3 characters of 10. An unfinished letter is not restored but thrown out.
 2. On the axis "rightness of the sign" arm B improves almost nothing: 1 row of 4 against 0 became a non-empty beginning of its own label, and equal to the whole label 0 against 0. In the row T2 the validity became full with a wrong sign.
 3. On the examination rows (E1, E2) the cut gave no validity at all: in E1 1 byte is deleted, but the damage `D0 3D` remained inside; in E2 0 bytes are deleted. That is, the gain in validity is obtained only where the output **ended** with an unfinished letter.

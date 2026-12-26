@@ -12,7 +12,7 @@ the logs of the run (`run.log`, `build.log`, `host.log`) did not change.
 
 The conclusion of the run does not change: the consumer is really executed, all eight outputs
 agreed, the trained state did not shift. The result
-`CONSUMER_ROUTE_EXECUTED_AND_MATCHED` remains in force. Corrected is not the conclusion but
+`CONSUMER_ROUTE_EXECUTED_AND_MATCHED` remains in force. What is corrected is not the conclusion but
 which numbers exactly have the right to be called a proof of this conclusion.
 
 ## 1. What exactly is corrected and why it matters
@@ -30,7 +30,7 @@ nobody assigns anything, or from a literal written directly into the source.
 Such a zero carries no information about the run at all: it would have been exactly the same if
 the run had broken, if it had trained a model, if it had not been started at all.
 
-The danger is in the neighbourhood. In the section of the calls of the receipt (`calls`) the structural zeros
+The danger is in the neighbourhood. In the calls section of the receipt (`calls`) the structural zeros
 stand in one list with real counters, in the same form. The reader
 honestly concludes that all these numbers were counted by observation, and considers
 the proof "there were no updates" stronger than it really is. This is the same
@@ -43,7 +43,7 @@ evidence, listed in section 5 of this correction, and not by these zeros.
 
 ## 2. The exact list of the fields that are a structural zero and not a measurement
 
-The common source for most of the rows below is the field of the count of the updates of the optimizer
+The common source for most of the rows below is the optimizer's update-count field
 `_updates`, declared in `consumer-completion/Program.cs` at line 108. To this
 field **no value is assigned anywhere**: in the whole file it is only compared
 and substituted into a text. This was confirmed by the compiler itself at the build: the log of
@@ -56,10 +56,10 @@ to, and will always have its default value 0
 
 | What is recorded | Where this is seen | Where the value comes from | File and line of the source |
 | --- | --- | --- | --- |
-| The count of the updates of the optimizer in the section of the calls of the receipt (`calls.optimizer_updates`) | `receipt.json` | the never assigned field `_updates` | `Program.cs`, line 509 (the declaration of the field is at line 108) |
-| The count of the updates of the optimizer in the acceptance document (`actual_counts.optimizer_updates`) | `status.json` | the same never assigned field `_updates` | `Program.cs`, line 848 |
-| The added updates in the section of the origin (`parent_lineage.additional_updates_here`) | `receipt.json` | the same never assigned field `_updates` | `Program.cs`, line 453 |
-| The backward passes in the section of the calls of the receipt (`calls.backward_calls`) | `receipt.json` | the literal `0` written directly into the source | `Program.cs`, line 510 |
+| The optimizer update count in the calls section of the receipt (`calls.optimizer_updates`) | `receipt.json` | the never assigned field `_updates` | `Program.cs`, line 509 (the declaration of the field is at line 108) |
+| The optimizer update count in the acceptance document (`actual_counts.optimizer_updates`) | `status.json` | the same never assigned field `_updates` | `Program.cs`, line 848 |
+| The added updates in the provenance section (`parent_lineage.additional_updates_here`) | `receipt.json` | the same never assigned field `_updates` | `Program.cs`, line 453 |
+| The backward passes in the calls section of the receipt (`calls.backward_calls`) | `receipt.json` | the literal `0` written directly into the source | `Program.cs`, line 510 |
 | The backward passes in the acceptance document (`actual_counts.backward_calls`) | `status.json` | the literal `0` written directly into the source | `Program.cs`, line 848 |
 | The phrase of the report about the actual dose: "…random choices 8, updates 0" | `report.md`, line 67 | a substitution of the never assigned field `_updates` | `Program.cs`, line 778 |
 | The phrase of the report about the step counter: "additional updates zero, backward passes zero" | `report.md`, line 27 | prose written directly into the source, without a substitution of any counter | `Program.cs`, line 732 |
@@ -77,8 +77,8 @@ What is **not in this list and must not be in it**:
   (`Program.cs`, lines 524 and 525). These are transferred measurements of the parent and not
   zeros of the additional check.
 
-An additional observation of the same class found in this check: the equality
-to zero of the count of the updates also takes part in the computation of the result of the run itself:
+An additional observation of the same class found in this check: the test that the update count
+equals zero also takes part in the computation of the result of the run itself:
 `Program.cs`, line 437, the term `_updates == 0` in a long condition that
 chooses between `CONSUMER_ROUTE_EXECUTED_AND_MATCHED` and
 `CONSUMER_ROUTE_NEEDS_FIX`. This term is always true and therefore adds no distinguishing
@@ -132,7 +132,7 @@ Here the left part is obtained by unloading the state of the optimizer after the
 (line 402). It could have turned out different, and then the run would have failed. It is exactly this
 check, and not the tautology at line 417, that carries the evidential load.
 
-## 5. By what the conclusion "the state did not change" is really proved
+## 5. What really proves the conclusion "the state did not change"
 
 Below are listed exactly those quantities that were really observed, with their
 values from the receipt.
@@ -141,7 +141,7 @@ values from the receipt.
 is loaded and the step counter is checked for equality to 404 (`Program.cs`, lines
 306–307). After the whole work the moments are unloaded anew (line 402) and the counter
 is checked again by a hard check (lines 415–416): it remained **404**. In the receipt
-this is the section of the origin: `optimizer_step_before` 400, `optimizer_step_after`
+this is the provenance section: `optimizer_step_before` 400, `optimizer_step_after`
 404, `optimizer_step_after_completion` 404.
 
 **The fingerprint of the trainable arrays before and after.** It is computed over the arrays themselves
@@ -189,7 +189,7 @@ was checked separately: first the declared fingerprint was compared with the act
 These five groups of observations are enough. If a training had taken place, the step
 counter would have shifted, or the fingerprints of the trainable arrays would have diverged, or the
 bytes of the checkpoint would have diverged. Not one of these observations depends on the never assigned
-field of the count of the updates.
+update-count field.
 
 ## 6. Which counters of the receipt remain honest measurements
 
@@ -207,10 +207,10 @@ deviation would have been seen in them.
 The count of the forward passes of the continuation should be noted separately: it also equals zero, but
 this is a **zero of the first kind, a counted one**. It is summed from eight real
 observations, each of which returned zero, and if even one had returned more,
-the number would have become nonzero. This is exactly how a conscientious zero in
+the number would have become nonzero. This is exactly how an honest zero in
 a receipt must look; the difference from the zeros of section 2 is best seen here.
 
-## 7. A candidate of an improvement for the future, not applied now
+## 7. A candidate improvement for the future, not applied now
 
 Two corrections of the source are possible, both equivalent in essence:
 
@@ -225,13 +225,13 @@ Two corrections of the source are possible, both equivalent in essence:
    passing itself off as a measurement.
 
 **Why neither of them is applied now.** An edit of the source without a rebuild
-would have separated the text `Program.cs` and the binary file that really produced
+would have made the text `Program.cs` diverge from the binary file that really produced
 this receipt: the reader would see a source that the run did not execute, and this
 would be a defect of honesty worse than the one being corrected. And a rebuild with a restart
 would have required a second run beyond the assigned dose of eight generations, that
 is, an expense that is not allotted to this work. Therefore the only
-way that breaks nothing is chosen: to leave the historical bytes untouched and by a separate
-document to narrow what these numbers prove.
+way that breaks nothing is chosen: to leave the historical bytes untouched and, in a separate
+document, to narrow what these numbers prove.
 
 ## What was not changed by this correction
 
@@ -240,4 +240,4 @@ document to narrow what these numbers prove.
   the logs `run.log`, `build.log`, `host.log` did not change.
 - The run was not restarted, the build was not repeated.
 - The product, the historical files of the eighth experiment and the card of the experiment were not touched.
-- No records were made into the version control system by this work.
+- This work made no writes to the version control system.

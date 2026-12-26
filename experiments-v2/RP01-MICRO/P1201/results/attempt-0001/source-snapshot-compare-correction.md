@@ -8,7 +8,7 @@ changed and not relaunched.
 `source-hashes.json` report `differing_count = 5` with `compared_count = 17` and
 `same_count = 16`. These numbers contradict each other.
 
-**Why it came out so:** in the launcher the counter was computed by the expression
+**Why it happened:** in the launcher the counter was computed by the expression
 `($rows | Where-Object { -not $_.same_as_snapshot }).Count`. When the filter
 leaves exactly one row, PowerShell returns not an array of one row but
 the dictionary of this row itself, and its `.Count` gives the number of the FIELDS of the dictionary, and there are exactly

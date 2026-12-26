@@ -16,8 +16,8 @@ are in place.
 
 ## Why it came out this way
 
-The host of the experiment wrote the log by the ordinary `Console.WriteLine`, and the launcher took
-this stream by a redirection (`2>&1 | Tee-Object`). On Windows the output of the console
+The host of the experiment wrote the log with the ordinary `Console.WriteLine`, and the launcher captured
+this stream with a redirection (`2>&1 | Tee-Object`). On Windows the output of the console
 goes through its code page, and it is not UTF-8 here. The child process `dotnet`
 re-encoded the lines into the code page of the console even before PowerShell
 saw them: there is no Cyrillic in this page, and every such letter was replaced
@@ -35,9 +35,9 @@ the cause and proves that the text of the log is known verbatim.
 
 The log is a human transcript of the course of the run. It is not a source of
 a single number of the experiment: the host of the experiment wrote every number separately into the machine
-files of the readings, and all of them are whole, in UTF-8, with LF line ends.
+files of the readings, and all of them are intact, in UTF-8, with LF line ends.
 
-| What was in the line of the log | Where this number is kept whole |
+| What was in the line of the log | Where this number is kept intact |
 |---|---|
 | 16 matched, 5 diverged | `source-snapshot-compare.json`: `same_count`, `differing_count`, the array `files` (17 rows); the correction to the counter is `source-snapshot-compare-correction.md` |
 | the numbers of the characters "+"=43, "-"=45 | the shared start `_shared-learned-starts/h64-rms-row/v1/data.material.json`: `answerTokenId` of both training rows |
@@ -57,7 +57,7 @@ the Russian explanations of the numbers and not the numbers themselves.
 ## What is done and what is NOT done
 
 - `run.log` itself is left as it is: it is an actual artifact of the run, and
-  it must not be substituted by a "repaired" one.
+  it must not be replaced with a "repaired" one.
 - The lost text is not invented. Next to it lies `run-log-readable.md`: it is
   **a redrawing** of the same log from the literals `Program.cs` and the numbers already saved in
   the readings, with a proof of the match; it is marked as a redrawing
@@ -74,4 +74,4 @@ the Russian explanations of the numbers and not the numbers themselves.
 - A reservation: a build of the corrected host of the experiment was not performed in this turn:
   the command `dotnet build` is forbidden by the permissions in the current environment. The edit
   concerns only the writing of the log of the experiment and does not touch a single measurement;
-  its check by a build stays for the next launch.
+  checking it with a build is left to the next launch.

@@ -20,8 +20,8 @@ Sources: the passport `<!-- BEGIN PRIMARY-2026-10-27:P12 -->` of the card
 `gold-oracle.json`, `source-hashes.json`, `source-snapshot-compare.json`,
 `build.log`, `run.log`, `timing.json`; the command is
 `pwsh -NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P1201/Run-Experiment.ps1`.
-The completed updates are counted separately from the errors of writing; there were no errors
-of writing. There are no arms left undone.
+The completed updates are counted separately from the write errors; there were no write
+errors. There are no arms left undone.
 
 ## What was changed
 
@@ -42,18 +42,18 @@ of the answer `09.Inference/TextGenerator.cs::GenerateDetailed`.
   output 0. One attempt of lesson T1, a bypass of the refusal by calling the next step was not
   performed.
 - **Arm B is an edit of only the experimental copy, and only of the zero step.**
-  For the time of one call the private field of the schedule inside `Trainer` holds a second
+  For the duration of one call the private field of the schedule inside `Trainer` holds a second
   explicit schedule whose value at step 0 equals `top/4 = .00025`; right
   after the step the product schedule returns to its place, and steps 1, 2, 3 take
   the ordinary product .00025, .0005, .00075.
 
-An important correction to the set-up of the work order: `TrainSupervisedNextTokenStep` **does not
+An important correction to how the work order was set: `TrainSupervisedNextTokenStep` **does not
 accept the learning rate as an argument**; its signature is
 `(LlmModel model, AdamW optimizer, IReadOnlyList<int> tokenIds, float weight)`,
 and the rate is taken inside from the private `_scheduler` (`Trainer.cs:128`). Therefore
 another number at the zero step is set by a narrow reflection adapter to this
 private field (`src/NativeAccess.cs`, `src/FirstStepRateSchedules.cs`).
-The product sources were not edited at that, and the product ban on
+The product sources were not edited in the process, and the product ban on
 a nonpositive rate was not disabled in either arm: in arm A it fired
 for real.
 
@@ -90,7 +90,7 @@ character, temperature 0, the cut-offs by the number of candidates and by the su
 switched off. The end marker is in fact not set: in the detailed mode the generator
 takes it only from the passed value (`TextGenerator.cs:213`), therefore
 the fallback `tokenizer.EosToken = 255` does not take part in this reading; all 16 readings
-stopped by the length limit. Next to it, on the same request, the logarithmic probabilities of "+" and "-"
+stopped at the length limit. Next to it, on the same request, the logarithmic probabilities of "+" and "-"
 were read by a separate forward pass.
 
 **The budget: the planned and the actual one matched exactly.**
@@ -105,13 +105,13 @@ were read by a separate forward pass.
 | Evaluating forward passes | 16 | 16 |
 | Presentations of characters in the lessons | — | 105 |
 
-The mandatory guards of the passport are counted **separately** and do not enter the training
+The mandatory guards of the passport are counted **separately** and are not part of the training
 dose: 23 requests to the schedule, 12 snapshots of the state, **zero** additional
 forward and backward passes over the model. The independent recomputation of the dose did not cost a
 single extra pass, because it restores the gradient from the already
 exported moments of the optimizer. There were no extra operations beyond the budget.
 
-The time limits: the build 259.5 s (limit 600), the run 4.4 s (limit 1200), in total 263.9 s
+Timing: the build 259.5 s (limit 600), the run 4.4 s (limit 1200), in total 263.9 s
 (limit 1800). All limits are kept.
 
 ## What came out
@@ -120,9 +120,9 @@ The time limits: the build 259.5 s (limit 600), the run 4.4 s (limit 1200), in t
 |---|---:|---:|---:|---:|---|
 | Updates of the optimizer per arm, pcs | 0 | 0 | 0 | 4 | A: a product refusal before the optimizer; B: four real updates |
 | Changed numbers of the trainable arrays, of 896 | 0 | 0 | 0 | 896 | A did not shift by a single number; B shifted all the permitted ones |
-| Step counter of the optimizer | 400 | 400 | 400 | 404 | A did not touch the counter; B passed four steps |
+| Step counter of the optimizer | 400 | 400 | 400 | 404 | A did not touch the counter; B took four steps |
 | Step counter of the schedule | 0 | 0 | 0 | 4 | A did not credit the step even as a used one |
-| Changed numbers of the moments of the optimizer | 0 | 0 | 0 | all four arrays | A: the moments are whole; B: the moments are updated |
+| Changed numbers of the moments of the optimizer | 0 | 0 | 0 | all four arrays | A: the moments are intact; B: the moments are updated |
 | Length of the vector of the change of the weights | 0 | 0 | 0 | 0.017472 | A measure of how far the lesson reached the weights |
 | The largest change of one number | 0 | 0 | 0 | 0.0019078 | The same |
 | Right answers of the panel, of 4 | 2 | 2 | 2 | 2 | The accuracy did not change in either arm |
@@ -152,15 +152,15 @@ the generator did not change. The panel of arm A after the attempt matched the p
 character for character and number for number.
 
 **Arm B: an independent check of the dose.** It is checked not by the word of the product but
-by own arithmetic under the rule of AdamW pinned in advance. The gradient
+by the experiment's own arithmetic, following the AdamW rule pinned in advance. The gradient
 is restored from the exported moments as `g = (m' − b1·m)/(1 − b1)`;
-the second moment serves as an independent comparison (`v' = b2·v + (1 − b2)·g²`) and agreed
+the second moment serves as an independent reconciliation (`v' = b2·v + (1 − b2)·g²`) and agreed
 in all 896 numbers. Then the expected weight is computed by the rule. With the named
 rate .00025 the divergences are **zero** of 896 with the tolerance declared in advance
 (absolute 1e-5, relative 1e-4 outside the near-zero zone 1e-6); the actual
 largest divergence over the arrays is 7.3e-09…2.9e-08, that is, two to three orders
 smaller than the tolerance. The inverse problem gives a derived rate in the range
-0.00024706…0.00025262 with the named 0.00025.
+0.00024706…0.00025262 against the named 0.00025.
 
 The decisive check of the candidates at the zero step: the observed shift of the weights
 is explained **only** by the rate .00025.
@@ -173,12 +173,12 @@ is explained **only** by the rate .00025.
 | .001 | 832 | no |
 
 Steps 1, 2, 3 of arm B are checked by the same method: divergences 0, the derived
-rates 0.000246…0.000253, 0.000498…0.000502, 0.000746…0.000751 with
-the product .00025, .0005, .00075. The substitution of the schedule lived exactly one step: at
-every following step it is checked that inside `Trainer` its
-own product schedule object stands again.
+rates 0.000246…0.000253, 0.000498…0.000502, 0.000746…0.000751 against
+the product rates .00025, .0005, .00075. The substitution of the schedule lived exactly one step: at
+every later step it was checked that `Trainer` again holds its
+own product schedule object.
 
-**Arm B: the loss and the panel.** The loss by steps: T1 1.1465623 → (the second pass of
+**Arm B: the loss and the panel.** The loss per step: T1 1.1465623 → (the second pass of
 the same lesson) 1.1454793, that is, −0.0010830; T2 1.2088256 → 1.2075834, that is,
 −0.0012422. The answers of the panel and the logarithmic probabilities:
 
@@ -199,8 +199,8 @@ four updates, 896 changed numbers. The difference B − A: +4 updates,
 +896 changed numbers, +3 forward and +3 backward passes (by the set-up: A is one
 attempt, B is four lessons), the length of the vector of the change +0.017472.
 
-The time, the processor and the memory were measured for the whole run and not by the arms,
-therefore they are not divided by the arms: the time of the run of the host of the experiment 1823.7 ms,
+The time, the processor and the memory were measured for the whole run and not per arm,
+therefore they are not split by arm: the run time of the host of the experiment 1823.7 ms,
 the processor time 1187.5 ms, the peak of the working set of the process 59,990,016 bytes,
 the total allocations 87,557,024 bytes, the managed heap at the end 10,951,192 bytes.
 The build took 259.5 s.
@@ -214,7 +214,7 @@ the preparation effort was not measured separately.
 **The gain on the axis "the lesson reaches the trainable state".** It is measured, and it is
 the main one: with the present product schedule the first lesson is lost entirely:
 zero updates, zero changed numbers of 896, the counters and the generator are untouched,
-and at the same time the forward and the backward pass are performed all the same and thrown away. One edit
+although the forward and the backward pass are still performed and thrown away. One edit
 of the zero step is enough for the very same lesson to reach the weights: 4 updates,
 896 changed numbers, and the dose of exactly .00025 is confirmed by an independent recomputation.
 
@@ -224,10 +224,10 @@ fact: after the refusal the weights, the moments, both counters and the generato
 bitwise the former ones, so a repeated attempt with a corrected rate starts
 from exactly the same state, without a hidden partial mutation.
 
-**A small gain by the confidence on three rows of four.** The margin of the reference
+**A small gain in confidence on three rows of four.** The margin of the reference
 grew on T1 (+0.002071), T2 (+0.019349) and E2 (+0.015101).
 
-**The deteriorations are side by side, they must not be hidden.**
+**The deteriorations stand right next to the gains; they must not be hidden.**
 1. The accuracy did not grow: 2 right ones of 4 both before and after, in both arms. Four
    lessons are too small a dose to flip the wrong answers; nobody promised
    this.
@@ -251,7 +251,7 @@ of the schedule (warm-up 4, total 8, top .001, bottom .0001) and this training s
 the zero step really gives exactly 0; the product training step really
 rejects such a rate from its own code on line `Trainer.cs:132`; the refusal
 happens AFTER the forward and the backward pass and BEFORE the optimizer; the state
-is preserved completely at that; a replacement of exactly one number of the zero step by
+is preserved completely in the process; a replacement of exactly one number of the zero step by
 .00025 leads to a real update of exactly the permitted weights with a dose
 confirmed by an independent recomputation.
 
@@ -270,7 +270,7 @@ confirmed by an independent recomputation.
   the cause of the differences in time was not established, nothing is asserted about the JIT and
   noise.
 - An independent check by another worker was not performed. The check of the dose is
-  independent by its method (own arithmetic under a pinned rule instead of the words of
+  independent by its method (its own arithmetic under a pinned rule instead of the words of
   the product), but it was performed by the same executor.
 
 **A divergence of the sources from the snapshot of the design.** Of the seventeen product files

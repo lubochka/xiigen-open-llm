@@ -123,7 +123,7 @@ A snapshot of the inventory after the writing of the card/report and the address
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/Program.cs` | 9886 / 172 | full semantic reading | `416622677e641ce8c3752abe0a62385f016895741e3356ac70a5ad7cc4a4267d` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/Runner.csproj` | 1149 / 26 | full semantic reading | `61fa47e8dbbb0a94bb9740a5fb763f67df46a5fd931566c250bf656c2b165588` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/Run-Probe.ps1` | 705 / 11 | full semantic reading | `661d1fa882b8b6842d41dc48726083d52f1e64ec233ea211e87efe4cfaacc23c` |
-| `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/report.md` | 8467 / 54 | full semantic reading | `b2092be25c2a0c3e9a5d63bc44134692727db2392a579b2794ccb4237f9d3578` |
+| `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/report.md` | 8467 / 54 | full semantic reading | `577e873c8c61f6a60d6023e5a6467ead4dfe66d02a5db53a0cfab88e9ee39144` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/probe-result.json` | 16741 / 706 | full JSON:5 checkpoints,20 answers,400 losses,verdict; JSON OK | `6b53fdd7b10ab91ba7f0fb8b82b59028083d75c7e49a53448dd87c11bc01ad71` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/build.log` | 292 / 10 | full semantic reading | `e2032bed177cc17d0e94be87972daab06b35519fccbff12d468c0b85613ce415` |
 | `C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/LEARN-SANITY-PROBE/run.log` | 0 / 1 | full semantic reading | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |

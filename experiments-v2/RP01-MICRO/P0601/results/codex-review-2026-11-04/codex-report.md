@@ -1,8 +1,8 @@
 # Q007 / P06-PRIMARY-01: a check of 4 November 2026
 
-Two original checkpoints are restored from the LFS of the commit `b6e688bf383`: four CR bytes deleted in `187b54b8844` are returned. The process of the normalisation is unknown. The other 22 previous files of P0601 are not changed. PRIMARY was not repeated.
+Two original checkpoints were restored from the LFS of the commit `b6e688bf383`: the four CR bytes deleted in `187b54b8844` were returned. The process of the normalisation is unknown. The other 22 previous files of P0601 are not changed. PRIMARY was not repeated.
 
-Historically two real updates are performed: the optimizer 400→401 in each arm. The sources, the receipts and the final states agree: all 896 coordinates of LoRA and both sets of moments changed; 12 frozen arrays match S0. The final weights, moments, RNG and panels of A/B are identical. The formula counts the occupied cells of the vector, therefore a permutation of the signs with the same density does not change the multiplier. This confirms a narrow mechanism but not an acquisition of a skill and not an equality of the gradient arrays, which were not saved.
+Historically, two real updates were performed: the optimizer 400→401 in each arm. The sources, the receipts and the final states agree: all 896 coordinates of LoRA and both sets of moments changed; 12 frozen arrays match S0. The final weights, moments, RNG and panels of A/B are identical. The formula counts the occupied cells of the vector, therefore a permutation of the signs with the same density does not change the multiplier. This confirms a narrow mechanism but not an acquisition of a skill and not an equality of the gradient arrays, which were not saved.
 
 | Row | Section; gold | Before → after A/B | Gold NLL before → after |
 |---|---|---|---|
@@ -11,11 +11,11 @@ Historically two real updates are performed: the optimizer 400→401 in each arm
 | E1 | EXAM; + | − → − | 3.0501600 → 3.0517914 |
 | E2 | EXAM; − | − → − | 2.5475590 → 2.5480332 |
 
-Both arms keep 2/4: TRAIN 1/2, EXAM 1/2; acquired/lost answers 0. Of the donor only T1 is qualified. The NLL gets worse on T2/E1/E2, although three margins gold/other grow. The loss of the step 0.7162521 is measured **before** the update; the row-by-row unscaled loss from the saved pairs is 0.6931472. The accuracy of the answers, chosen>rejected and the improvement relative to the reference are different indicators. The current UnscaledLoss and its two consumers are checked by the sources, without a new training.
+Both arms keep 2/4: TRAIN 1/2, EXAM 1/2; acquired/lost answers 0. In the donor, only T1 is qualified. The NLL gets worse on T2/E1/E2, although three margins gold/other grow. The loss of the step 0.7162521 is measured **before** the update; the row-by-row unscaled loss from the saved pairs is 0.6931472. The accuracy of the answers, chosen>rejected and the improvement relative to the reference are different indicators. The current UnscaledLoss and its two consumers were checked against the sources, without a new training.
 
 A fresh isolated reader loaded both states and compared all 16 arrays, four pairs of moments, step 401 and the RNG with the independently parsed originals. Seven negative cases distinguish a refusal of the format, the native guard and a separate full check. **The product import accepts empty and NaN moments**; the guard of the new reader rejects them before the application. The product was not corrected.
 
-The first reader stopped after one Load because of an error in matching the v1/v2 keys; the refusal is saved. After an addressed correction: 9/9 cases, exit0; in total 1+18 calls of loading/parsing of 20. New Train/Step/Forward/Generate: 0. The answers of the model after the repeated load were not checked anew; the historical generated IDs, the full logits and the gradients are absent. Two logit controls of the derivative do not cover all the parameters.
+The first reader stopped after one Load because of an error in matching the v1/v2 keys; the refusal is saved. After a targeted correction: 9/9 cases, exit0; in total 1+18 load/parse calls out of 20. New Train/Step/Forward/Generate: 0. The answers of the model after the repeated load were not checked anew; the historical generated IDs, the full logits and the gradients are absent. Two logit controls of the derivative do not cover all the parameters.
 
 | Measurement | Historical PRIMARY | Fresh technical check |
 |---|---|---|

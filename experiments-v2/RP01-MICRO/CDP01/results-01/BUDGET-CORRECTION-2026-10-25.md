@@ -1,4 +1,4 @@
-# A correction of the accounting of the expense of 25 October 2026: experiment 72 (COLLISION-PREVENTION-01)
+# A correction of the expense accounting, 25 October 2026: experiment 72 (COLLISION-PREVENTION-01)
 
 This is **a correction of the accounting and not a new run**. Training was not launched: not a single new
 training step, not a single new call of the model. The original records of this experiment are not changed and not
@@ -16,7 +16,7 @@ In the passport of the experiment (`n63c-probe.json`) `armSftUpdates = 200` and 
 the original state are performed once. They are common for both arms and are not doubled. Therefore in total there are
 **260** training lessons in this experiment.
 
-**Preference steps.** **7 preference steps** and not 2: one initial in the arm without prevention, one initial plus five preventive ones in the arm with prevention. The five preventive steps are missed in the previous accounting.
+**Preference steps.** **7 preference steps** and not 2: one initial in the arm without prevention, one initial plus five preventive ones in the arm with prevention. The five preventive steps were missing from the previous accounting.
 
 ## How this is checked
 

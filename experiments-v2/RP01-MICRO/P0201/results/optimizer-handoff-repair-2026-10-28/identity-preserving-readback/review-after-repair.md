@@ -8,7 +8,7 @@ Confirmed by a direct reading of the code and of the saved results:
 
 — The training and the recovery use the common WithRestoredTrainer (src/Bridge/P0201DpoAdmissionBridge.cs:487): a real admission/lease → recipient/profile → exact-byte proof → native trainer → TryRestoreContinuationState. The guard of the training entry updateCount≥1 is kept; the recovery passes a separate ReadbackOnly.
 
-— The expected identities come from the checked donor (bridge:779): the hashes of the RNG and of the generation recipe are pinned, the identities are additionally checked by the original RD01 recipe. There is no circular check of the snapshot being repaired.
+— The expected identities come from the checked donor (bridge:779): the hashes of the RNG and of the generation recipe are pinned, the identities are additionally checked against the original RD01 recipe. There is no circular check of the snapshot being repaired.
 
 — For A400, B404, A404-final, B408-final I independently compared the original and the derived files: weights/optimizer match byte for byte; the typed RNG differs in exactly two identity fields. The version, algorithm, entries and absolute step are preserved. The native XRGN is read by the standard reader, the result is honestly saved as a typed JSON (IdentityRecovery.cs:170).
 
@@ -16,11 +16,11 @@ Confirmed by a direct reading of the code and of the saved results:
 
 — The absence of new Forward/Backward/generation/scoring is based on the real call chain, which ends with a readback without RunUpdates/StepVector; it is not presented as measured telemetry. The zero delta step and the empty step receipts are observed separately.
 
-— UTF-8 is confirmed by a real Russian string in recovery.log. The Cost/source/step writer are corrected. Six live sources/configs match byte for byte the snapshot of the executed recovery; the previous three training source snapshots match the hashes of the previous review. The recovery writes the derived states separately; it does not replace the original payloads.
+— UTF-8 is confirmed by a real Russian string in recovery.log. The Cost/source/step writers are corrected. Six live sources/configs match byte for byte the snapshot of the executed recovery; the previous three training source snapshots match the hashes of the previous review. The recovery writes the derived states separately; it does not replace the original payloads.
 
 The limit of the acceptance: the corrected handoff and the import of the four states, including the final A404/B408, are confirmed. A new training step from these states was not performed and is not required for this repair. The numerical quality 2/4→2/4 was obtained before the identity repair; the recovery is not a new measurement of the quality. The current report distinguishes these facts. The old post-run-reader.json is explicitly attributed by the report to the state of the check before the repair.
 
-By the checked conditions no needed additional live delta remains. This is a permission to recommend the publication of the particular P02 candidate from the recovery source-manifest, not a whole-project PASS and not a confirmation of an already performed publication.
+Under the checked conditions no further live delta is needed. This is a permission to recommend the publication of the particular P02 candidate from the recovery source-manifest, not a whole-project PASS and not a confirmation of an already performed publication.
 
 ```text
 claim_scope: the final scoped review of the repair of P02
@@ -31,4 +31,4 @@ subagent_id_or_NONE:/root/p02_review
 downgrade_needed: none in the stated narrow scope
 ```
 
-IdentityRecovery is read entirely; the other files by the places that concern the repair and by the diff. I do not claim a full new reload. I did not change files; I did not start builds, tests, the runtime and git writes.
+IdentityRecovery is read entirely; the other files in the parts that concern the repair and through the diff. I do not claim a full new reload. I did not change files; I did not start any builds, tests, runtime or git writes.
