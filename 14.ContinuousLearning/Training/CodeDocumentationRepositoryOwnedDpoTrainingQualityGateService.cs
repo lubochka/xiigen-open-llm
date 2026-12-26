@@ -227,7 +227,7 @@ public sealed class CodeDocumentationRepositoryOwnedDpoTrainingQualityGateServic
 
         // Stopping automatic creation of a new lesson directly compares
         // the measured mean correct-answer fraction with the target fraction; it does not require
-        // proven excess over the target beyond measurement noise. Owner decisions (originals with English glosses):
+        // proven excess over the target beyond measurement noise. Owner decisions (in English translation):
         // "The target is 95% or higher against the frozen reference" and
         // "If 95% or higher is already reached before a new pair, we do not create a new pair automatically".
         // The rule "the gain exceeds the noise of both estimates"
