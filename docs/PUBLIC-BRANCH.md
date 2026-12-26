@@ -1,8 +1,8 @@
 # What the branch mainV3 contains
 
 `mainV3` is the public copy of the development branch `codex/dpo-implementation`.
-It was taken from the commit `829fdbba056fa84c2e797f494e9a7e767936bebc`
-(tree `8c148ffd3aa4cd1403b5bdabab520840891cc95b`). The development history is not published:
+It was taken from the commit `73d9253f8f9e47cf06854d1a11f47de7ec9c0f50`
+(tree `1b3961d2d25503f72220fb08f3572a5f486497b0`). The development history is not published:
 the branch starts from the public `main` and replaces its content.
 
 ## What was prepared before the publication
@@ -30,7 +30,7 @@ the branch starts from the public `main` and replaces its content.
 |---|---:|---:|---|
 | Checkpoints of the experiments | 2,667 | 74.5 GB (31.9 GB of different content) | Too large for this repository. The list with sizes and SHA-256 is in [left-out-checkpoints.tsv](public-branch/left-out-checkpoints.tsv). |
 | Raw work evidence: logs and receipts of the development | 78,556 | 4.0 GB | Not published in the first portion, see the table below. The files that a test or a tool names in its code are included. |
-| Documents whose translation is not finished | 2,745 | 153.2 MB | Work plans and journals. They are added when they are in English. |
+| Documents whose translation is not finished | 2,704 | 151.6 MB | Work plans and journals. They are added when they are in English. |
 | Work notes and run records in Russian | 709 | 10.9 MB | The same reason. |
 | Old versions of sources with Russian comments | 253 | 20.5 MB | Copies and patches kept as evidence. The current sources are here. |
 | Packed and binary records | 50 | 273.3 MB | Their content cannot be checked as text. |

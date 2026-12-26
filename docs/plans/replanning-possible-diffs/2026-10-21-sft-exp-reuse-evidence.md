@@ -89,7 +89,7 @@ Below is the SHA256 of the full read text byte content; the semantic scope separ
 | C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/reconciliation/sc01-source-contract.json | Full JSON parse; targeted6TrainingLoop entries | 426b404d341a991e5ac87d010aae4b4a2eb12299314d35a69b80fba83f0567c4 |
 | C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/cards/PARENT-ADOPTION-01.md | Full bytes; semantic ownership/module/profile/restore; truncated initial output recovered55–137 | 74d20910541ac884a15cd3501177cbdb98f9211b5ff8b5661226032fa297c4db |
 | C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/cards/E-SFT-RESPONSE-MASK.md | Full bytes; semantic75–105 | b3cfd9b2fc44e17ca57f3c1cd3d2b8fe957df318f78727b9319900d1436376fb |
-| C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/results/2026-10-20/N62-R2-01/report.md | Full bytes; semantic1–18 and search73/75 | 2a886c8b76c8e89f085bc6ed709ac48470d5888f8dc95b50bd63f0bcea812943 |
+| C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/results/2026-10-20/N62-R2-01/report.md | Full bytes; semantic1–18 and search73/75 | 0d99d8076542485f7ffd0754c5f09c4ae5c4eb33f30dc42d9afd0d719ec8cc2b |
 | C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/29-learned-start-and-parent-continuation.md | Full semantic text1–53 | f35e2c7c6892241d14064ecaf8e9f3260e51877478c1975ddb86fbfb9d1996d8 |
 
 ## The final targeted readback
