@@ -8,6 +8,6 @@
 
 **The exact change.** The counter `selfEdges` inside a chunk: a pair with identical identifiers is credited on every odd occurrence in a row, otherwise the counter is reset. Other pairs are not affected.
 
-**The limitation.** It is measured only with a vocabulary of 257 and one merge. The use with vocab320, the influence on the KNN chain and on the accuracy were not checked.
+**The limitation.** It is measured only with a vocabulary of 257 and one merge. The benefit with vocab320, the influence on the KNN chain and on the accuracy were not checked.
 
 **The decision about a transfer to the product is made by Luba.** There is no automatic transfer.

@@ -145,13 +145,13 @@ experiment and not a conclusion of this one.
 3. **The conclusion about the repair rests on four arms**, of which only two pairs are comparable by
    the state at the entry into the repair. This is a strong indication and not a proved mechanism.
 4. **One rate is checked**, the full one; nothing is carried over to a tenth.
-5. **Together with the length of the interval the number of foreign lessons before the near practice changes**,
+5. **Together with the length of the interval, the number of lessons of other rows that stand before the near practice changes**,
    because the block before the window is pinned at 110 lessons.
 6. **The gain is counted from different lessons:** with the length 35 the practice ends at lesson 75, with the length
    23 at lesson 87.
 7. **The state of the optimizer is common to the two trainers**, as in all arms of the thread beginning with experiment 119.
 8. **The row Magnitude is not a clean held-out yardstick**: it is taught directly in the block before the window.
-9. All readings were taken with a forced feed of the right prefix; free generation was not
+9. All readings were taken with a forced feeding of the right prefix; free generation was not
    measured.
 10. This is a diagnostic instrument. The product code did not change, the cards and the results of other
     experiments did not change.

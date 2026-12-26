@@ -1,7 +1,7 @@
 # Experiment 95: ten preference steps won back +0.073 against +0.985 for ten lessons, but the steps do not weaken, they **strengthen**, and this is the only good news for the mechanism of preferences
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -14,7 +14,7 @@ hypothesis_status: `SUPPORTED_FOR_NAMED_METRIC`: the prediction was declared in 
 The raw files: [the summary](n63c-probe.json),
 [ten lessons](A_ten_lessons/dose-curve.json),
 [ten preference steps](B_ten_dpo_steps/dose-curve.json),
-[the readings of all ten steps](B_ten_dpo_steps/recovery-dpo.json), [the course of the work](progress.log),
+[the readings of all ten steps](B_ten_dpo_steps/recovery-dpo.json), [the work log](progress.log),
 the card: [COLLISION-TEN-DPO-STEPS-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-TEN-DPO-STEPS-01.md).
 
 ## Both built-in checks are passed
@@ -61,17 +61,17 @@ more than linear.
 
 I supposed the opposite: that the steps would weaken as they come closer. They strengthen.
 
-**A probable explanation is the acceleration of the optimizer.** All ten steps pull to one side, and
+**A probable explanation is the acceleration of the optimizer.** All ten steps pull in one direction, and
 the accumulated moments grow. This is **an interpretation and not a measurement**: the advantage of the rewards over the same
-ten steps moved to the opposite side (from −1.619 to −1.471), and so the
+ten steps moved in the opposite direction (from −1.619 to −1.471), and so the
 multiplier of the preference gradient itself slightly **decreased**. The strengthening does not come from it.
 
 ## How many steps would be needed
 
-If the gain comes to a shelf of about 0.0085–0.010 per step, then from −0.4031 to +0.5087
+If the gain reaches a plateau of about 0.0085–0.010 per step, then from −0.4031 to +0.5087
 about **a hundred steps** are needed, an order of magnitude more applications than lessons. This is **a rough
-estimate by the tail of the measured curve** and not a measurement: the gains still grow, and the curve was not
-taken so far.
+estimate from the tail of the measured curve** and not a measurement: the gains still grow, and the curve was not
+measured that far.
 
 ## What follows from here for the product
 
@@ -81,27 +81,27 @@ taken so far.
    the sum of single ones, by 46 % in this measurement. So when this means is estimated,
    the effect of one step must not be multiplied by their number.
 3. **To catch up with ten lessons, about a hundred preference steps are needed** with the present
-   settings. This is a question of agreeing the learning rates and not of choosing a mechanism.
+   settings. This is a question of aligning the learning rates and not of choosing a mechanism.
 4. **For a quick recovery after an incident the lessons stay the only practical
    means** of the two checked.
 
 ## The limits
 
 1. **One run per arm.**
-2. **The comparison is equal by the number of applications but not by the cost**: a preference step computes
-   the reference model too. And not by the learning rate: the lessons go at `3e-3`, the preferences at `1e-5`.
+2. **The comparison is equal in the number of applications but not in cost**: a preference step computes
+   the reference model too. Nor in the learning rate: the lessons go at `3e-3`, the preferences at `1e-5`.
 3. **The learning rate of the preferences was not equalized**, and it cannot be equalized here:
-   `CreateForProjectLora` rigidly puts in `DefaultLearningRate`, there is no overload with
-   a rate, the constructor with a rate is closed, and the rules of the thread
+   `CreateForProjectLora` hard-codes `DefaultLearningRate`, there is no overload with
+   a rate, the constructor with a rate is private, and the rules of the thread
    forbid editing the common product code. The question "a weakness from the rate or from the mechanism" stays **open** and
    requires either a separate decision of Luba about an edit of the code or another approach.
-4. **The estimate "about a hundred steps" is an estimate by the tail** and not a measurement.
+4. **The estimate "about a hundred steps" is an estimate from the tail** and not a measurement.
 5. **The explanation through the acceleration of the optimizer is an interpretation** and not a measurement.
 6. **There is one affected row**, `Abs`. Experiment 87 showed that the numbers depend on the row.
 7. **The advantage is measured** and not the overall quality of the model.
 8. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-9. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+9. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 
@@ -110,11 +110,11 @@ steps, 190 lessons of the arms, 60 lessons of acquisition; generations and calls
 teacher: zero.
 
 > A note of 24.10.2026 (the executor), after experiment 96: the finding of this report, "the steps do not
-> weaken, they strengthen", **is true only for the first fifteen steps**. Experiment 96 took
+> weaken, they strengthen", **is true only for the first fifteen steps**. Experiment 96 measured
 > the curve up to fifty steps: the gain grows to **+0.0087 at the fifteenth step**, then
 > **falls** and settles at **+0.0065**, that is below the value of +0.0085 by which I
 > judged here. The right wording: the preference steps have a short **warm-up**
 > of about fifteen steps and not a constant acceleration. The estimate "about a hundred steps" from this
-> report turned out optimistic too: by the measured shelf **about 145** are needed. Meanwhile
+> report turned out optimistic too: from the measured plateau **about 145** are needed. Meanwhile
 > the ratio "one lesson ≈ 14 steps" agreed with the difference of 13.5 times measured here
 > within seven per cent. The original text is kept.

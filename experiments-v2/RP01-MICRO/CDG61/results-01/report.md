@@ -161,7 +161,7 @@ This is the assignment for the next experiment and not a conclusion of this one.
 10. **The row Magnitude is not a clean held-out yardstick**: it is taught directly in the block before
     the window, therefore its fall in the dense arm is a forgetting of what was learned and not a spoiling of something untouched.
     The third row has no such reservation, and on it the gap is even larger.
-11. All readings were taken with a forced feed of the right prefix; free generation was not
+11. All readings were taken with a forced feeding of the right prefix; free generation was not
     measured.
 12. This is a diagnostic instrument. The product code did not change, the cards and the results of other
     experiments did not change.

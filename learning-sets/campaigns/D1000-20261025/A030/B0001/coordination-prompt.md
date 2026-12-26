@@ -341,8 +341,8 @@ chosen and rejected must be full answers to the same visible prompt; preserve al
     "chosen": "Value: ticket",
     "rejected": "Value: fryhx",
     "error_tag": "missed_layout_restoration",
-    "rationale": "The visible context declares an accidental layout error in an ordinary word. The restoration by the given map gives a word about a travel document; its untranslated sequence of keys does not convey the meaning.",
-    "simple_check": "The visible context declares an accidental layout error in an ordinary word. The restoration by the given map gives a word about a travel document; its untranslated sequence of keys does not convey the meaning.",
+    "rationale": "The visible context declares an accidental layout error in an ordinary word. The restoration according to the given map gives a word about a travel document; its untranslated sequence of keys does not convey the meaning.",
+    "simple_check": "The visible context declares an accidental layout error in an ordinary word. The restoration according to the given map gives a word about a travel document; its untranslated sequence of keys does not convey the meaning.",
     "counterexample": "The same source line with the opposite explicitly given type of the value requires another answer. If the type is not given and both readings are plausible, this is TR10-CONDITIONAL and not a guess here.",
     "status": "PUBLIC_REFERENCE_NOT_GENERATED",
     "metadata": {

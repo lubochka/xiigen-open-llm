@@ -3,15 +3,15 @@
 ## Why this file exists and why these checks sleep
 
 We are building a **nondeterministic learning mechanism**. The output of such a mechanism changes from
-training: the number of the loss, the accuracy, the text of an answer, the order of units, the fingerprint of the state, the choice of a
+training: the loss value, the accuracy, the text of an answer, the order of units, the fingerprint of the state, the choice of a
 unit: all of this lawfully becomes different after the next training. A check that
-fixed such an output as an expected value reddens in time not because the product
+pinned such an output as an expected value reddens in time not because the product
 broke but because the mechanism learned.
 
 Hence the live instruction of Luba of 13 November 2026, verbatim (translated from Russian):
 
-> "since we are building a nondeterministic mechanism, the priority is failing tests, especially if
-> they are based on the output of a learning nondeterministic mechanism, to switch them off and put them into
+> "since we are building a nondeterministic mechanism, the priority: failing tests, especially if
+> they are based on the output of a learning nondeterministic mechanism, switch them off and put them into
 > the history for future checks: how relevant they will still be after training. This we will
 > decide later".
 
@@ -27,7 +27,7 @@ to the new output: this would turn the check into an agreement of the code with 
 
 **The second kind: the check caught a real defect in the deterministic part.** The honest
 path of admission, of issuing a capability, of the register of owners, of the scope, of saving or loading is broken.
-Such a check is **repaired by the reason and not by the expectation**, and it must not be switched off: it works exactly
+Such a check is **repaired at its cause and not by changing the expectation**, and it must not be switched off: it works exactly
 as intended.
 
 **If the kind cannot be honestly determined**, the check is not touched but is put before Luba for a decision with a description of
@@ -40,7 +40,7 @@ Until her decision the record stays open, and a sleeping check counts neither as
 cancelled.
 
 **How to read a record.** Every record names the full name of the check and the file; what the check
-states in human words; why it is switched off and on which exact output of the learning
+states in plain words; why it is switched off and on which exact output of the learning
 mechanism it rests; what was observed, the expected and the obtained; the date and whose instruction it is; the question
 for the future.
 
@@ -54,7 +54,7 @@ from zero. The records below are added by the names of the checks and not by the
 ## Open foreign redness put before Luba for a decision — a record of 13 November 2026
 
 **These are NOT silenced checks.** None of the six checks below is switched off, and they must not be
-switched off: Luba's rule orders to silence the redness that rests on the output of a learning
+switched off: Luba's rule orders silencing the redness that rests on the output of a learning
 nondeterministic mechanism, while these six are about the structure of the code and about reading environment
 variables, that is, about the deterministic part that has nothing to do with training. Therefore the section of the
 silenced ones above stays with zero records, and these six are recorded separately as **found
@@ -65,14 +65,14 @@ All six live in one class of checks, `Tests/ContinuousLearningModelServerComposi
 
 ### What each of the six states
 
-| Name of the check | What it states in human words |
+| Name of the check | What it states in plain words |
 |---|---|
 | `RetainedDpoPolicyComposition_IsInternalAndProgramActivationUsesOnlyTheHostedGateway` | The composition of the retained preference training policy is internal, and it is switched on from the program only through the hosted gateway and through nothing else |
-| `RetainedDpoPolicyActivation_ValidReturnsExactContinuationGatewayWithoutModelExecution` | A correct switch-on of the retained policy returns exactly the continuation gateway and does not launch the model at that |
+| `RetainedDpoPolicyActivation_ValidReturnsExactContinuationGatewayWithoutModelExecution` | A correct switch-on of the retained policy returns exactly the continuation gateway and at the same time does not launch the model |
 | `RetainedDpoPolicyActivation_DisabledIsSuccessfulWithoutLease` | With the setting switched off, the switch-on ends successfully and without a lease of the right to change the domain |
 | `DisabledConfiguration_DoesNotReadLegalEvidenceVariables` | With the setting switched off, the product does not read the environment variables that concern the proofs of the teacher's lawfulness |
 | `ProductionTeacherClientAndModelServerOptions_HaveNoPublicCallerSurface` | The public surface of the model server does not expose the teacher client, the interface of its inference and the setting of preference training |
-| `LegalTeacherAdmissionCapability_IsOpaqueAndUnavailableStartupFailsClosed` | The capability of admitting a lawful teacher is opaque, and an unavailable launch refuses closed after reading only its own single switch |
+| `LegalTeacherAdmissionCapability_IsOpaqueAndUnavailableStartupFailsClosed` | The capability of admitting a lawful teacher is opaque, and an unavailable launch fails closed after reading only its own single switch |
 
 ### Three families of reasons
 
@@ -90,7 +90,7 @@ preference training in the model server,
 
 **The second family: with the setting switched off the product reads extra environment variables.**
 It concerns the third, the fourth and the sixth checks of the table. The check replaces the reading of the environment by
-its own stub, which throws a refusal for ANY name except the own switches of the
+its own stub, which throws a refusal for ANY name except the switches that belong to the
 checked piece: thereby it states that a switched-off product reads nothing more.
 The observed reason is exactly this refusal: for two checks with a human text about reading outside
 their switches, for the sixth a refusal without a text, because its stub throws
@@ -113,8 +113,8 @@ change the signature of a method in an unchanged file. The number of arguments d
 eight are published. The catalogue of the outputs of one lesson was edited by a foreign commit of 11 October 2026, and the
 file of the checks itself on 4 September 2026. And the main thing: the results file of the run of this class has **zero
 mentions** of any of the places changed by us: neither of the register of owners, nor of the capability of changing
-weights, nor of the table of identifiers of live parameters, nor of the fingerprint of the changed weights, nor of both issues
-of the trainer's capability.
+weights, nor of the table of identifiers of live parameters, nor of the fingerprint of the changed weights, nor of either way of issuing
+the trainer's capability.
 
 **What this proof does not give:** it is not confirmed by a run on the code without our edit.
 Such a run would require mutating commands of the version control system, which are forbidden to the executor of this
@@ -133,7 +133,7 @@ change of a method signature and a foreign extra reading of an environment varia
 
 ### What is required from Luba
 
-To decide for each of the three families one of two: either to repair the reason by a separate card (return the
+To decide for each of the three families one of two: either to repair the cause under a separate card (return the
 signature of the method to the expected one or update the expectation to eight arguments; remove the extra reading of
 environment variables with the setting switched off; remove the forbidden setting from the public
 surface of the routes), or to recognize the checks themselves as outdated after foreign edits and assign
@@ -153,7 +153,7 @@ that is, **469 did not pass**.
 
 **Why the verdict is read by names and not by the summary.** The summary field of the environment in the same results file
 contradicts itself: it shows zero not executed with eighteen records of exactly this
-outcome. So the summary must not be believed, and the count goes by the lines with the names of the checks.
+outcome. So the summary cannot be trusted, and the count goes by the lines with the names of the checks.
 
 **Why the run was interrupted, I name the reason directly.** The run was stopped by the architect: the architect ended the
 host process of the checks (process identifier 21168), because the run was proving anew code that was
@@ -179,7 +179,7 @@ boundary.
 of the bridge of the translation trainer. The architect's search did **not find** this class in the results
 file, therefore the number is recorded as **reported and not confirmed**.
 
-**A link of the failures with the owner edit: there is none.** Of the 469 checks that did not pass **zero** mention
+**The link between the failures and the owner edit: there is none.** Of the 469 checks that did not pass **zero** mention
 any changed place: neither the register of owners, nor the capability of changing weights, nor the table of
 identifiers of live parameters, nor the fingerprint of the changed weights, nor the live identity of parameters, nor the
 server admission of a lawful teacher, nor any of the named refusal codes. This was checked by the names
@@ -190,7 +190,7 @@ of the checks, the names of the classes and the texts of the refusals.
 These 469 checks that did not pass are **not classified by kind and not silenced**. The reason is named
 directly: an expectation that rests on the output of a learning mechanism can be told from an ordinary
 structural error only by an analysis of every family in substance, and such a work order was not
-issued. Silencing blindly is not allowed: Luba's rule orders to silence only the redness that rests on
+issued. Silencing blindly is not allowed: Luba's rule orders silencing only the redness that rests on
 the output of a learning nondeterministic mechanism.
 
 The largest families by the first ninety characters of the refusal text:
@@ -245,12 +245,12 @@ and do not hide it behind a green target class.
 
 **The kind of the redness is not determined, the decision is the owner's.** The files of these checks lie outside the list
 of files permitted to this transfer, therefore I am not entitled either to switch them off with a human reason or to repair them
-by the reason. The record stays **open**: 212 red checks are not silenced, not
+at their cause. The record stays **open**: 212 red checks are not silenced, not
 repaired and not declared unimportant.
 
-## 13 November 2026 — foreign redness of neighbouring sets at the transfer "lawful explicit joint ownership of an overlay"
+## 13 November 2026 — foreign redness of neighbouring sets during the transfer "lawful explicit joint ownership of an overlay"
 
-The record was added by the architect at the acceptance of the row of work "Lawful explicit joint ownership of
+The record was added by the architect at the acceptance of the work item "Lawful explicit joint ownership of
 an overlay" (number 120 in the single registry of transfers), the code commit is `e21e46c8e4c`. Nothing above was
 overwritten.
 
@@ -265,7 +265,7 @@ matched completely between the two runs. The only divergence is
 `RepositoryOwnedDpoDatasetManifestTests.Resolver_ActivePartialSealWaitIsBoundedAndExistingOnlyNeverCreates(sync: False, existingOnly: False, cancel: True)`:
 red in the first run (`Assert.False`, `False` was expected, `True` was observed), **green in the
 second** on the same data set. This removes the former uncertainty about this line: it is
-**unstable in time** (a race of a limited wait with a cancellation) and was not broken by the edit. Before,
+**timing-unstable** (a race between a bounded wait and a cancellation) and was not broken by the edit. Before,
 by its message, this was only a supposition; now it is an observation of two runs.
 
 **Six of the fifteen are already recorded above**: the very red ones of the class of the composition of the model server of three
@@ -292,4 +292,4 @@ change.
 **The kind of the redness of these nine is not determined, the decision is the owner's.** Their files lie outside the list
 of files permitted to this transfer. The record stays **open**: none of the nine is silenced,
 repaired or declared unimportant. The sixteenth line (the resolver) is reclassified as
-unstable in time and is not silenced either.
+timing-unstable and is not silenced either.

@@ -129,6 +129,6 @@ What it **did not measure and does not prove**: nothing about the subject qualit
 
 A candidate for a change, for the decision of Luba (the main code is not changed automatically): **no edit of the product is required**; the link being checked in `00.TensorCore/Layers/Embedding.cs:59-79` works rightly, and the experiment confirms this. The useful candidate is not an edit of the code but the setting of the next experiment: the observation "after four lessons the model answers with one and the same sign on all rows" asks for a separate control of a constant answer in the panel (now this control is counted by hand from the table of the answers) and/or a lesson with a mask of the answer. The assignment of such an experiment is the work of the author of the card and not of the executor.
 
-No new runs were performed for the sake of composing this report.
+No new runs were performed for the sake of writing this report.
 
 > A note of 28.10.2026 (the executor): the report is refined: the pinning of the sources is extended from five files to all twelve recorded ones, the only divergence from the snapshot (`TensorOps.cs`) and its consequence are named; the field of the file-by-file comparison `snapshot_comparison` is added to the raw data. The data and the experiment were not changed, no new runs and updates were performed.

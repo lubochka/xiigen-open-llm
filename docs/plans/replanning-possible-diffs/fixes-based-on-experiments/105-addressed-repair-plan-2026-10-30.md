@@ -7,11 +7,11 @@
 
 **Area:** this entry relates to each FIX/TEST/R/RF/C chosen below and to its own acceptance, and does not turn the whole file into one order. Do not reopen the already accepted parts; first reconcile the current source and the saved receipts of exactly the chosen owner.
 
-**Applicable risks STATE/ATOMIC/RUN/LEARN/ROUTE:** Check the full typed learned payload and the applicable RNG/tokenizer/index/maps, the state directly after the intervention and a separate fresh-load only through the assigned API. The positive old answer is kept; an external mutation/a foreign identity must be detected. Count/hash by themselves do not prove a restoration. For the assigned mutable owner a late refusal is checked before the restore: the old state and the right answer are whole; a lawful batch is visible as a whole new version. The concrete typed/held-out/barrier cases of RF01 are applicable to TranslationMachine, they are not added to other owners. Bind source/config/inputs to the actually consumed child bytes and effective MSBuild instances; late mutation against unchanged are different controls. Parent terminal/exit is not replaced by child Passed. Such a structural guard does not require an invented model Train. Keep the assigned lesson/RowId and before→factor→after by the independent gold; margin/hash/update do not replace the correct answer. The positive control holds the earlier correct answer, the negative one shows a lost/unacquired row; gained/lost TRAIN and EXAM separately. On the named router/catalogue check writer→trained memory→ordinary route/payload and the own positive/negative rows; a label without the chosen payload does not close the route. Exact recall, a simple baseline and the subject topic separately. An additional dynamic same-functions factor is admissible only if assigned by the passport and if it checks the speed of the native Train.
+**Applicable risks STATE/ATOMIC/RUN/LEARN/ROUTE:** Check the full typed learned payload and the applicable RNG/tokenizer/index/maps, the state directly after the intervention and a separate fresh-load only through the assigned API. The positive old answer is kept; an external mutation/a foreign identity must be detected. Count/hash by themselves do not prove a restoration. For the assigned mutable owner a late refusal is checked before the restore: the old state and the right answer are intact; a lawful batch is visible as a whole new version. The specific typed/held-out/barrier cases of RF01 are applicable to TranslationMachine and are not added to other owners. Bind source/config/inputs to the actually consumed child bytes and the effective MSBuild instances; late mutation versus unchanged: these are different controls. Parent terminal/exit is not replaced by child Passed. Such a structural guard does not require an invented model Train. Keep the assigned lesson/RowId and before→factor→after against the independent gold; margin/hash/update do not replace the correct answer. The positive control holds the earlier correct answer, the negative one shows a lost/unacquired row; gained/lost TRAIN and EXAM separately. On the named router/catalogue check writer→trained memory→ordinary route/payload and the card's own positive/negative rows; a label without the chosen payload does not close the route. Exact recall, a simple baseline and the subject topic separately. An additional dynamic same-functions factor is admissible only if assigned by the passport and if it checks the speed of the native Train.
 
 **What is expected from the tests:** this card's own data/positive/negative and the named ordinary caller have priority over the examples of 120. An example of another family does not add a fixture, Train or a new API. The full set of outer/nested Train/BPE/Grammar, readouts, restore and stages stays within the existing budget. A structural guard with Train0 is not declared new training.
 
-**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value by an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Pass to the author unavailable source data, a disputed contract or the need of a new API/scientific experiment; do not replace them with a convenient analogue. With the current assignment for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
+**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value according to an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Hand over to the author any unavailable source data, a disputed contract or the need for a new API/scientific experiment; do not replace them with a convenient analogue. With the current task for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
 <!-- EXECUTOR-CONTEXT-120:END -->
 
 
@@ -28,7 +28,7 @@ All earlier slices below remain history at their dates. This block does not assi
 
 ### How to read the former C01–C10 after the new commits
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** RUN by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** RUN by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 | Work | The current limit |
 |---|---|
@@ -72,7 +72,7 @@ C02–C04/C06/C09 admit independent development in separate branches. This is a 
 
 ## C01. Single ownership of the launch and a real correspondence of bytes
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** RUN by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** RUN by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 **What is corrected.** R6a–e and the new bypasses of P50/P52. The owners: `experiments-v2/_runners/run-binding/New-RunBinding.ps1`, the existing contract tests of this runner; P2001/reachability-control and P2101/shape-preflight-acceptance: their real PS1 and Program.cs; P5001/P5201: `Run-Experiment.ps1`.
 
@@ -112,7 +112,7 @@ P50/P52 use this same admission before their build/Train. `ContinueAfterIncomple
 
 ## C03. Correct the neighbouring RouteClassifier before the learned path is extended
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** ROUTE by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** ROUTE by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 **Owner:** `29.SemanticCompiler/Routing/RouteClassifier.cs`; the compatibility wrapper `12.SemanticCompiler/Routing/RouteClassifier.cs`; the caller `23.SemanticCompilerAdapter/DomainClassifierUnit.cs`. The repair of 22.PredicateDatasetRouter is already completed and serves as a checked sample, but not as the only source of tests.
 
@@ -124,7 +124,7 @@ P50/P52 use this same admission before their build/Train. `ContinueAfterIncomple
 
 ### C03b. An atomic batch of the translation machine — new evidence P53
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** ATOMIC by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** ATOMIC by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 Owner: `27.TranslationDomain/TranslationMachine.cs::TrainStructuredBatchAsync`, the trainable units and their full checkpoint. The positive effect of clone-then-commit in P5301 so far exists in an experimental copy. The native path records the first lawful lesson, then fails on the broken JSON of the second row, leaving 5 new live records with unchanged version/history.
 
@@ -134,7 +134,7 @@ Acceptance: the initial keep→«сохрани» (keep); the batch open file→
 
 ## C04. Correct the whole backward of ProbeNN
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** LEARN by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** LEARN by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 **Owner:** `35.ExperimentsV2/Core/ProbeNeuralNetwork.cs`; the new addressed test owner is proposed as `Tests/ExperimentFixes/ProbeNeuralNetworkGradientTests.cs`: the presence of this file at the checked SHA is not claimed.
 
@@ -173,7 +173,7 @@ Do not create optimizer/RNG placeholders for a table that does not need them. If
 
 ## C06. The remainder of the evaluator and the full budget without new training
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** METRIC by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** METRIC by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 **The current implementation is taken into account.** R8/P31 is already DONE; the requirements for it below are saved regression criteria. The P30/P40 evaluators already exist. Do not create them again. The new open defect of P30: `rows.Count - crossoverFree` is treated as the number of proven crossings. A constant tie of two equal affine scores and an unchanged tie-break violate this conclusion.
 
@@ -194,7 +194,7 @@ Do not create optimizer/RNG placeholders for a table that does not need them. If
 
 ## C07. Prove a learned consumer on an ordinary request
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** FLOW by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** FLOW by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 **The source of the problem.** `29.SemanticCompilerPipeline.Compile` calls the string overload before the extraction; the trained int overload is separate. At the same time **another real path exists**: `23.DomainClassifierUnit` → wrapper12 → canonical29.RouteClassifier, where `_trained` and non-empty Predicates lead into the learned Classify. The whole product must not be declared as not using learning by one facade.
 
@@ -210,7 +210,7 @@ Do not create optimizer/RNG placeholders for a table that does not need them. If
 
 ## C08. Transfer the context without a leak of the answer and without a loss of the memory
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** FEATURE by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** FEATURE by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 **Owners:** `27.TranslationDomain/TranslationTrainedUnits.cs`, `TranslationCheckpointContracts.cs`, `TranslationStructuredBatchBuilder.cs`, the real query producer in `TranslationRoutingFlow`; for P47 the actual address owner named by its source/consumer trace. The experimental copies of P47/P51 do not replace a native commit.
 

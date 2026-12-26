@@ -7,7 +7,7 @@ labels. The template itself does not prove the behaviour of the product or final
 
 A filled-in template does not prove readability yet. For examples of a work
 order, explanations in diagrams, code blocks and tables, and for large
-rewrites the central two-layer contract acts,
+rewrites the central two-layer contract applies,
 `docs/skills/output-readability-gate-SKILL.md`: first the human meaning and a
 checkable fragment, then the technical fields as evidence.
 
@@ -43,7 +43,7 @@ What the user can do now:
 <the behaviour of the product and one example of an input/output or a scenario>
 
 How the algorithm works without code:
-<the domain goal, the steps in order, where the logic passes>
+<the domain goal, the steps in order, where the logic runs>
 
 What this does NOT mix up with training:
 <what is a check, a saving and a reopening; what changes the trained state; whether there was a real launch of training with metrics>
@@ -76,7 +76,7 @@ checked fact without proof: "The previous weights of the task parsing model
 were loaded. The checker model found an error on a separate task. The permitted
 open Chinese model received the old DPO pairs only as examples of a good
 and a bad answer, without the held-out exam tasks/answers, and proposed
-a corrected new DPO pair of the best and the worst plan; the answer of the paid model
+a corrected new DPO pair from the best and the worst plan; the answer of the paid model
 stays only an external anchor of quality, not a side of the DPO pair and not a training
 row. The new pair is saved with its history before training. The existing weights were trained further only with the new pair
 and not retrained anew on the whole base. The checker model evaluated
@@ -192,8 +192,8 @@ Every progress/status/review/final/worker packet visible to Luba must pass this
 human gate before any machine block, raw packet, JSON, ledger row, STATE path,
 validator label, or other opaque status. `STATUS_FORMAT_CHALLENGE_REPAIR` is a
 special case of the same gate: when Luba challenges the status format, including
-`The format of the work status does not meet the requirements` or the misspelled `The work
-status format does not meet the requirements`, `not readable`, `unreadable`,
+`Формат статуса работы не соответствует требованиям` or the misspelled `Формат статуса работы не соответсвует требованиям`
+(both: the format of the work status does not meet the requirements), `не читабельно` (not readable), `нечитабельно` (unreadable),
 or `format lost`, answer first, classify `status_format_governance_gap` or
 `STATUS_FORMAT_HUMAN_GATE_FAILED`, patch or verify the governing rule, and only
 then continue execution. A returned sub-agent packet is not user-visible status
@@ -211,7 +211,7 @@ Remaining:
 2. <a remaining step and its meaning>.
 Review found: <what the check found, or "not checked yet">.
 What was fixed: <what was changed, or "nothing fixed yet">.
-Next action: <the next bounded action or "none": the human name of every step, the number of the row of work only in parentheses after the name; a list of bare numbers is forbidden>.
+Next action: <the next bounded action or "none": the human name of every step, the number of the work item only in parentheses after the name; a list of bare numbers is forbidden>.
 If work still remains: this is an interim status and not a stop; the next bounded step is named above.
 Evidence: <optional one short support sentence or 1-2 compact evidence lines for routine progress>.
 ```
@@ -376,7 +376,7 @@ final readiness.
 
 A rule for any status, heartbeat, commit message and "Next
 action" line from the executor, the reviewer and the parent architect: any internal
-number or code (a row of work W-NNN, a gap G-NN, a decision D-NN, a scenario S-NN,
+number or code (a work item W-NNN, a gap G-NN, a decision D-NN, a scenario S-NN,
 an item №NN, a phase P0..P6, a gate QSG, a hash, a full test name FQN, a results file
 TRX, a class name) is permitted ONLY in parentheses right after the full human
 name and purpose, every time and not only at the first mention. A bare number, a
@@ -405,6 +405,6 @@ W-203 full run on HEAD → re-review of 2 suspicious commits (W-169) → W-197/W
 Good:
 
 ```text
-Next, the executor: (1) runs all tests of the project on the published code to see the real breakages (row of work 203); (2) checks again two commits where the expectations of tests may have been adjusted to the code instead of repairing the code (row 169); (3) clears garbage from the working folder: stops tracking the folder of test results, cleans the temporary folder of tests, deletes the temporary working copy (rows 197, 200, 201).
+Next, the executor: (1) runs all tests of the project on the published code to see the real breakages (work item 203); (2) checks again two commits where the expectations of tests may have been adjusted to the code instead of repairing the code (row 169); (3) clears garbage from the working folder: stops tracking the folder of test results, cleans the temporary folder of tests, deletes the temporary working copy (rows 197, 200, 201).
 Where this is recorded: the plan of the remaining work, the section of code changes (rows 169, 197, 200, 201, 203 in the file 23.08.26WorkLeft-01-code-changes.md).
 ```

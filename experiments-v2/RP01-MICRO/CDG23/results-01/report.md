@@ -1,7 +1,7 @@
-# Experiment 97: at a rate ten times lower the row **does not go into minus at all**: the crossing of zero turned out to be a property of an overstated rate and not of the collision of versions
+# Experiment 97: at a rate ten times lower the row **does not go into minus at all**: the crossing of zero turned out to be a property of an excessive rate and not of the collision of versions
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -14,7 +14,7 @@ reservation to the whole thread.
 
 The raw files: [the summary](n63c-probe.json),
 [the lessons at 3e-3](A_rate_high/dose-curve.json),
-[the lessons at 3e-4](B_rate_low/dose-curve.json), [the course of the work](progress.log),
+[the lessons at 3e-4](B_rate_low/dose-curve.json), [the work log](progress.log),
 the card: [COLLISION-LESSON-RATE-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-LESSON-RATE-01.md).
 
 ## The built-in check is passed
@@ -43,7 +43,7 @@ I predicted that the row would still go into minus. **This is refuted.**
 |---|---:|---:|---:|
 | the depth of the pit from the level before the portion | 1.4316 | 0.7623 | **1.9** |
 
-The rate fell ten times, and the damage only 1.9 times. I predicted "less than
+The rate fell by a factor of ten, and the damage only by a factor of 1.9. I predicted "less than
 ten times", and this is right: the damage is **sharply sublinear** in the rate.
 
 It is exactly this sublinearity that makes the conclusion not obvious: the damage only halved, but
@@ -68,7 +68,7 @@ At the lowered rate ten lessons of recovery gave **nothing**, the advantage even
 went down slightly. So the symmetry "three lessons down, three lessons up" from experiment 92 is **also
 a property of a high rate** and not a general rule.
 
-The picture comes together so: a low rate spoils more slowly **and** repairs more slowly, but
+The picture is as follows: a low rate spoils more slowly **and** repairs more slowly, but
 it slows the spoiling down more strongly than the repair, and therefore does not bring it to the crossing of zero.
 
 ## What this changes in the conclusions of the whole thread
@@ -85,7 +85,7 @@ Forty experiments, from the 57th to the 96th, went at the rate `3e-3`. What stay
 | **the symmetry "three down, three up"** | **is narrowed to the rate 3e-3** |
 
 All numeric quantities of the thread stay true **for their rate** and comparable with
-each other, because the rate was one in all experiments. But they must not be carried over to another rate,
+each other, because the rate was the same in all experiments. But they must not be carried over to another rate,
 exactly as experiment 87 showed that they must not be carried over to another row.
 
 ## What follows from here for the product
@@ -96,7 +96,7 @@ exactly as experiment 87 showed that they must not be carried over to another ro
 2. **But it also slows the recovery down more strongly** than the spoiling relative to the budget: at
    a low rate ten lessons repaired nothing. The protection is bought at the price of the speed
    of reaction.
-3. **The most alarming wordings of the thread refer to an overstated rate.** If in a product
+3. **The most alarming wordings of the thread refer to an excessive rate.** If in a product
    the training goes at rates closer to the `1e-5` of the card, the picture will be milder than the measured one.
 4. **One must check at one's own rate.** This is the second parameter after the row that
    changes the numbers completely.
@@ -116,7 +116,7 @@ exactly as experiment 87 showed that they must not be carried over to another ro
 6. **The advantage is measured** and not the overall quality of the model.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 
@@ -130,7 +130,7 @@ teacher: zero.
 > 3e-3, that is 42 times less than in the thread. But the main thing is different: at 1e-5 **not a thing
 > happened, nothing at all**: eighty lessons of correction before the portion changed the advantage by minus
 > one thousandth, and ten lessons of recovery by minus 0.027. Therefore the right conclusion is not
-> "it is safe at the working rate" but "at this rate and this number of lessons neither a
-> spoiling nor a training is visible". Recomputed per lesson: 0.143 at 3e-3, 0.076 at 3e-4, 0.0034 at 1e-5;
+> "it is safe at the working rate" but "at this rate and this number of lessons neither
+> spoiling nor training is visible". Recomputed per lesson: 0.143 at 3e-3, 0.076 at 3e-4, 0.0034 at 1e-5;
 > to get the same pit at the rate of the card about 420 spoiled
 > lessons would be needed. The original text is kept.

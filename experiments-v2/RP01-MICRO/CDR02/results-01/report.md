@@ -1,7 +1,7 @@
 # Experiment 70: the fading is not cured by preference steps, and a model gone deaf responds to them three times more weakly than a damaged one
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is a real Transformer of the project with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 

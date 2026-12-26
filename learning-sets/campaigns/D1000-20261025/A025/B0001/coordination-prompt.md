@@ -165,8 +165,8 @@ chosen and rejected must be full answers to the same visible prompt; preserve al
     "chosen": "Dina spoke with Vera. Then Vera closed the door.",
     "rejected": "Dina spoke with Vera. Then Dina closed the door.",
     "error_tag": "wrong_coreference",
-    "rationale": "In this counterfactual version Dina left; Vera stayed inside. The grammatical gender, the order of the participants and the source sentences are the former ones, but the right referent of the second phrase changes.",
-    "simple_check": "In this counterfactual version Dina left; Vera stayed inside. The grammatical gender, the order of the participants and the source sentences are the former ones, but the right referent of the second phrase changes.",
+    "rationale": "In this counterfactual version Dina left; Vera stayed inside. The grammatical gender, the order of the participants and the source sentences stay the same, but the right referent of the second phrase changes.",
+    "simple_check": "In this counterfactual version Dina left; Vera stayed inside. The grammatical gender, the order of the participants and the source sentences stay the same, but the right referent of the second phrase changes.",
     "counterexample": "Without an explicitly sufficient context both referents can be possible; then one of them must not be declared negative. The name of the first or last participant by itself does not solve the task.",
     "status": "PUBLIC_REFERENCE_NOT_GENERATED",
     "metadata": {

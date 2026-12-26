@@ -2,7 +2,7 @@
 
 24 October 2026, the run `results-02` (the corrected one; the first run `results-01` failed
 the built-in check and is kept as a proof of a defect). The topic of the training is the documentation
-of C# code. The trained unit is a real Transformer of the project with low-rank adapters.
+of C# code. The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -15,18 +15,18 @@ the recommendation from experiment 82 is refuted.
 The raw files: [the summary](n63c-probe.json),
 [the arm where the whole repair goes to one row](A_late_repair_target_only/dose-curve.json),
 [the arm where the repair goes to the whole set](B_late_repair_full_set/dose-curve.json),
-[the course of the work](progress.log),
+[the work log](progress.log),
 the first, defective run: [results-01](../results-01/),
 the card: [COLLISION-LATE-REGRESSION-SET-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-LATE-REGRESSION-SET-01.md).
 
 ## First about my mistake
 
 The first run **failed the second built-in check: 651 divergences** in the first eighty
-lessons. The cause is a defect in my code: the distribution of the repair in a circle was applied to **all** lessons
+lessons. The cause is a defect in my code: the round-robin distribution of the repair was applied to **all** lessons
 of repair, including those that go inside the cycles **before** the source is switched off. Arm B was treated
 with the check set from the eleventh lesson instead of the eighty-first, and the arms came to
 the moment of the switching off in different states: the sum of the set at the 80th lesson is +1.3353 against −0.2066.
-They must not have been compared on the question of the card.
+They could not be compared on the question of the card.
 
 The correction: the distribution over the set is switched on only when the source is already silent. After it both
 checks are clean (see below). The first run is kept whole: it is a proof of a defect and
@@ -55,7 +55,7 @@ who gets the repair differs.
 **The share of the reference point: −6.5 % against +119.5 %.** The difference is **+1.339** with the same budget,
 the same moment of the switching off and the same first eighty lessons.
 
-My prediction was +0.3…+0.6. The fact is **+1.270**, twice as high as the upper bound.
+My prediction was +0.3…+0.6. The actual result is **+1.270**, twice as high as the upper bound.
 
 ## My recommendation from experiment 82 is refuted
 
@@ -63,7 +63,7 @@ In experiment 82 I wrote: "a spoiling detected late must be rolled back to a sav
 and not treated", and entered this into the list of edits. **This is wrong.** A late damage is curable, just not
 in the way I treated it.
 
-The cause is visible in the exchange. From lesson 80 to lesson 200:
+The cause is visible in the trade-off. From lesson 80 to lesson 200:
 
 | Row | A: everything to one | B: to the whole set |
 |---|---:|---:|
@@ -78,11 +78,11 @@ gives to all the others. The zero sum that I took for a law after experiment 78 
 a law**: it describes only the case when one row is repaired. When the whole set is repaired,
 the sum is sharply positive.
 
-## What this specifies in the former conclusions
+## What this clarifies in the former conclusions
 
 | The former conclusion | What remains |
 |---|---|
-| Experiment 78: the repair is almost a zero-sum game | **Only at a replacement of the partner** with a fixed narrow sharing. A widening of the set of the repair breaks the zero sum. |
+| Experiment 78: the repair is almost a zero-sum game | **Only when the partner is swapped** with a fixed narrow sharing. A widening of the set of the repair breaks the zero sum. |
 | Experiment 82: a late damage is not cured by the budget | **Stays true**: a budget six times larger given to one row gave a worse result. What decides is not the budget but the width of the set of the repair. |
 | Experiment 82: roll back and do not treat | **Refuted.** It is curable. |
 
@@ -100,7 +100,7 @@ Whether a late wide treatment surpasses a timely narrow one **with an equal budg
 experiment does not say. This is a separate question and a separate experiment.
 
 Separately: the sum above the reference point (119.5 %) is not an "over-recovery". The three outside rows
-are **trained for the first time** here, including the far one, which started in minus. This is a growth from
+are **trained for the first time** here, including the far one, which started below zero. This is a growth from
 training and not a return of what was lost.
 
 ## The course of the recovery
@@ -110,7 +110,7 @@ training and not a return of what was lost.
 | the sum of the set | −0.207 | **+1.202** | +1.254 | +1.125 | +1.257 | +1.234 | +1.270 |
 
 Almost the whole recovery happens over **the first twenty lessons** after the switching off: from
-−0.207 to +1.202. Further the set swings near the reached level. This is important for
+−0.207 to +1.202. After that the set swings around the level reached. This is important for
 planning: a wide repair acts quickly, and a long tail of lessons adds almost
 nothing.
 
@@ -125,7 +125,7 @@ of repair while the source **works**:
 | the sum of the set | −0.2066 | **+1.3353** |
 
 That is, a wide repair holds the set **above the reference point even with the source not switched off**.
-This confirms and widens experiment 75 (there was a sharing between three there and 0.9025). The observation
+This confirms and widens experiment 75 (there the repair was shared between three rows, with 0.9025). The observation
 is unintended, its comparison arm was not planned, and there is no separate card for it;
 I record it as it is.
 
@@ -138,12 +138,12 @@ I record it as it is.
 3. **The comparison with a timely detection is not with equal budgets**, see the reservation above.
 4. **There is one moment of the switching off**, after the eightieth lesson.
 5. **The sum above the reference point is a growth from training** and not a return of what was lost.
-6. **The side observation is unintended** and received from a run with a defect; that it has one
-   factor is checked, but it was not planned by the card.
+6. **The side observation is unintended** and received from a run with a defect; its single-factor nature
+   is checked, but it was not planned by the card.
 7. **The advantage is measured** and not the overall quality of the model.
 8. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-9. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+9. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 

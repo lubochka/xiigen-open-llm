@@ -171,6 +171,6 @@ The candidate for a change: to add to `Retrieve` an optional parameter with the 
 
 What must be checked before a transfer and what this experiment did not check: the behaviour on the full catalogue of 48 skills instead of two; the joint action with the threshold 0.40 and with the fallback to the full category; the influence on the mandatory skills (profile 08, subcase 32.3); the calibration: the trained score reached 1.0000 here and would outweigh any Jaccard measure, and on the full catalogue this can push out a right skill found by the condition.
 
-No new runs were performed for the sake of composing this report; all the numbers are taken from the saved files of the only run.
+No new runs were performed for the sake of writing this report; all the numbers are taken from the saved files of the only run.
 
 The return code of the run is 0. The build 70.2 s (the limit 600 s), the run 4.9 s (the limit 900 s), 75.1 s in all (the limit 1800 s). Build errors 0, warnings 11, all from product projects, they do not belong to the files of the experiment.

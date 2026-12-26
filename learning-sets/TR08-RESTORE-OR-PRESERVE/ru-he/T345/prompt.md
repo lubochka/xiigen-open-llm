@@ -325,7 +325,7 @@ For every family_id create one line of each class in metadata.span_treatment: re
       "chosen": "ערך: כרטיס",
       "rejected": "ערך: ,bktn",
       "error_tag": "missed_layout_restoration",
-      "rationale": "The visible context declares an accidental layout error in an ordinary word. The restoration by the given map gives a word about a travel document; its untranslated sequence of keys does not convey the meaning.",
+      "rationale": "The visible context declares an accidental layout error in an ordinary word. The restoration according to the given map gives a word about a travel document; its untranslated sequence of keys does not convey the meaning.",
       "counterexample": "The same source line with the opposite explicitly given type of the value requires another answer. If the type is not given and both readings are plausible, this is TR10-CONDITIONAL and not a guess here.",
       "source_refs": [
         "RAG-024",

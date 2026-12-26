@@ -1,6 +1,6 @@
 # Check of the execution of rows 01–36 of the experiment queue: by commits and by measurements
 
-23 October 2026. Checker: Claude Opus 5 in Claude Code, the default session model.
+23 October 2026. Checker: Claude Opus 5 in Claude Code, the default model of the session.
 A continuation of [the check of rows 37–56](execution-verification-37-56.md).
 
 The check is double, as the order of work requires: **by the commit history** — with which commit

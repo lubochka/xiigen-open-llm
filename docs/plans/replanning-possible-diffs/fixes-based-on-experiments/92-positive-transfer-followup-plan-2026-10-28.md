@@ -11,7 +11,7 @@
 
 **What is expected from the tests:** this card's own data/positive/negative and the named ordinary caller have priority over the examples of 120. An example of another family does not add a fixture, Train or a new API. The full set of outer/nested Train/BPE/Grammar, readouts, restore and stages stays within the existing budget. A structural guard with Train0 is not declared new training.
 
-**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value by an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Pass to the author unavailable source data, a disputed contract or the need of a new API/scientific experiment; do not replace them with a convenient analogue. With the current assignment for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
+**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value according to an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Hand over to the author any unavailable source data, a disputed contract or the need for a new API/scientific experiment; do not replace them with a convenient analogue. With the current task for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
 <!-- EXECUTOR-CONTEXT-120:END -->
 
 
@@ -44,7 +44,7 @@ After the future implementation, one build≤600s and one addressed runtime≤12
 
 ## R30-C1 — learned S1 through three consecutive cache windows
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** TOK/STATE/METRIC by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** TOK/STATE/METRIC by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 **Edit the existing** `Tests/CacheAwareForwardTests.cs::RestoredTrainedStateOfTheReadingExperiment_EmptyCachePrefillMatchesOrdinaryForward`. Add chunked assertions inside its four row cases, using the one model already restored and the ordinary Forward already obtained for every row. Keep the old TinyConfig checks, the learned empty-prefill and the check of 21504 numbers. Do not change the native `LlmModel` until a concrete defect is found.
 
@@ -58,7 +58,7 @@ After the future implementation: `dotnet test Tests/LlmFromScratch.Tests.csproj 
 
 ## R30-S0 — an independent oracle of strict intervals
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** TOK/STATE/METRIC by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** TOK/STATE/METRIC by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 **Edit:** `Tests/TextGeneratorSeededSamplingTests.cs::UniformToken`, lines 252–262. On a uniform of four positive probabilities the oracle must choose `floor(4r)` for an admissible 0≤r<1, or an independent equivalent half-open construction. Do not copy the CDF implementation from the product. Check the literal r=0/0.25/0.5/0.75 and the neighbouring representable values on both sides of the inner boundaries; the expected ids0/1/2/3 at the boundaries themselves. The existing seeded expectations are kept if their draws do not lie on a boundary.
 
@@ -66,7 +66,7 @@ This is a supplement to the strict-CDF repair 9a199e5 and its learned T1 source,
 
 ## R30-R1 — separate an observation from a structural zero
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** TOK/STATE/METRIC by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** TOK/STATE/METRIC by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 **Edit only the future writer** `P0801/consumer-completion/Program.cs` and add an append-only derived receipt under `P0801/results/attempt-0001/consumer-completion-0001/report-corrections/r30/`. The original Program snapshot/receipt/source hashes remain historical evidence; the changed source has a new hash and does not replace the authorship of the former launch.
 
@@ -76,7 +76,7 @@ The corrected interpretation of the existing record requires 0model calls/0updat
 
 ## R30-E1 — qualification of E51 without a fictitious comparison
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** TOK/STATE/METRIC by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** TOK/STATE/METRIC by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 The ground and the primary raw/branches are in the [independent package](reviews/2026-10-28-positive-candidate-delta-source-audit.md), sections 3–4. This is an addressed repair of a known defect of the diagnostics; the causal owner15 is not duplicated, there is no new algorithmic FIX. The old May11 files are not to be rewritten.
 

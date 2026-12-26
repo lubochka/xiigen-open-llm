@@ -25,7 +25,7 @@ place; only the learning rate on them differs.
    zero divergences**.
 2. Lessons 1–80 of both new arms matched each other bitwise: **1120 values, zero
    divergences**. Lesson 81 in both arms has the label `pre-far-tail-slow`, as declared.
-3. The composition of the arms by the labels matched the declared one character for character: in every arm exactly 70 `pre-far`,
+3. The composition of the arms according to the labels matched the declared one character for character: in every arm exactly 70 `pre-far`,
    10 `pre-near`, 30 `pre-far-tail-slow`, 15 `stale`, 15 `stale-second`, 15 `corrected-second`,
    75 `corrected`, 230 in total. Not a single `filler-far`, `pre-far-tail` and `pre-gap-own`.
 
@@ -158,13 +158,13 @@ whether this point matches the top by the length of the interval.
    these four, and they are not in the table above.
 4. **Not only the movement changes.** Together with the rate the whole entry into the window changes. The run
    measures the form of the dependence inside the family and not the cause.
-5. **The optimizer state is common for the two trainers**, as in experiments 119 and 128.
+5. **The optimizer state is common to the two trainers**, as in experiments 119 and 128.
 6. **The row `Magnitude` is not a clean held-out measure**: it is taught directly in the block
    before the window; here it was used as a measure of how well the practice is kept.
-7. **One run per arm.** A difference of less than about 0.03 by the final level is not
+7. **One run per arm.** A difference of less than about 0.03 in the final level is not
    interpreted; therefore the saturation between a third and the full rate (0.012) is stated as
    "indistinguishable" and not as a decrease.
-8. All indicators are taken with a forced feeding of the right prefix; free generation was not
+8. All indicators were taken with a forced feeding of the right prefix; free generation was not
    measured.
 9. This is a diagnostic instrument. The product code was not changed, the cards of other experiments were not changed.
 

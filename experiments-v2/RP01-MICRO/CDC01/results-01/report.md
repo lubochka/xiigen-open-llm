@@ -1,7 +1,7 @@
 # Experiment 68: the resistance to spoiling grows every cycle, but at the third one the repair loses almost half of its force
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is a real Transformer of the project with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -11,7 +11,7 @@ learning_validity: `VALID_FOR_NAMED_UNIT`: the "before" is trained: from zero ri
 hypothesis_status: `PARTIALLY_SUPPORTED`: the resistance really grows, as experiment 67
 supposed, but a limit of the scheme was found from the other side: the repair weakens.
 
-The raw files: [the summary](n63c-probe.json), [the curve of continuous spoiling](A_all_stale_60/dose-curve.json),
+The raw files: [the summary](n63c-probe.json), [the curve of continuous corruption](A_all_stale_60/dose-curve.json),
 [the curve of three cycles](B_three_cycles/dose-curve.json), [the course of the work](progress.log),
 the card: [COLLISION-CYCLES-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-CYCLES-01.md).
 
@@ -41,7 +41,7 @@ of experiment 67 is confirmed and strengthened.
 | second | −0.486940 | **+0.576129** | **1.063070** |
 | third | −0.403089 | **+0.203914** | **0.607003** |
 
-The first two repairs raise the advantage by about one and the same size. **The third raises it
+The first two repairs raise the advantage by about the same amount. **The third raises it
 by 43 % less.** And this despite the fact that it got the shallowest bottom of the three.
 
 From here comes the main number of the experiment: **the top after the repair went down: 0.463, then 0.576, then
@@ -64,13 +64,13 @@ but noticeably better than doing nothing.
 
 ## What this means and what the experiment does not say
 
-The scheme stands three cycles: the answer is restored completely, the advantage stays
+The scheme withstands three cycles: the answer is restored completely, the advantage stays
 positive, the resistance to spoiling grows.
 
 But its limit is visible, and it is not where I looked for it. The danger is not that the model becomes
 fragile, on the contrary. The danger is that **the repair loses force**: the third one raised the advantage almost
 twice as weakly as the first two. If this goes on, at some cycle the repair will stop pulling
-the advantage into plus. **At which one exactly this experiment does not answer**, and I will not invent: three
+the advantage into plus. **This experiment does not answer at which cycle exactly**, and I will not invent one: three
 points do not set a law.
 
 ## The examination rows
@@ -88,7 +88,7 @@ is tiny, and I make no conclusions from it.
 
 1. **One run per arm.** The direction is confirmed by the monotonicity of three quantities and by the exact
    match of the first thirty lessons with experiment 67.
-2. **Three cycles are three points and not a law.** The behaviour at the fourth and further is not measured.
+2. **Three cycles are three points and not a law.** The behaviour at the fourth cycle and later is not measured.
 3. **The blocks of ten lessons** are inherited from experiments 59 and 67 for the sake of the comparability of the curves. With
    another length of the block the picture may be different.
 4. **The retention of one pinned row is measured** and not the overall quality of the model.
@@ -96,4 +96,4 @@ is tiny, and I make no conclusions from it.
    were only read.
 
 The expense: 282 diagnostic forward passes, 2 preference steps, 120 lessons of the arms, 60 lessons
-of acquisition; generations and calls of the external teacher: zero. The whole run is 305.6 s.
+of acquisition; generations and calls of the external teacher: zero. The whole run took 305.6 s.

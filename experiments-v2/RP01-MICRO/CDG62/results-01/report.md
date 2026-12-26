@@ -171,15 +171,15 @@ and not a conclusion of this one.
    gaps (0.338 and 0.434) are noticeably larger than the internal fluctuations of the repaired row, therefore
    they are considered fit. The stability of these rows to the stopping point was not checked.
 4. **One length of the interval, 23.**
-5. **One filler**, a foreign distant row.
+5. **One filler**, another, distant row.
 6. **The ratio of the number of lessons is one to one** at all four points; the share of the repair did not change.
 7. **The age of the last repair lesson is made equal, the age of the last foreign one is not.**
-8. **One training rate is checked**, the full one.
+8. **One learning rate is checked**, the full one.
 9. **The state of the optimizer is common to the two trainers**, as in all arms of the thread beginning with experiment 119.
 10. **The row Magnitude is not a clean held-out yardstick**: it is taught directly in the block before
     the window, therefore its fall with a solid block is a forgetting of what was learned. The third row has no such
     reservation, and on it the series is monotonic.
-11. All readings were taken with a forced feed of the right prefix; free generation was not
+11. All readings were taken with a forced feeding of the right prefix; free generation was not
     measured.
 12. This is a diagnostic instrument. The product code did not change, the cards and the results of other
     experiments did not change.

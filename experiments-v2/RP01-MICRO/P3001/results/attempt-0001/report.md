@@ -101,7 +101,7 @@ value:      0.1  0.2  0.30000000000000004  0.4  0.5  0.6  0.7  0.799999999999999
 hits:        2    2    2                    2    2    2    2    2                   2
 ```
 
-The reference is not put into the answer once: the answer always comes from the mixing of two computed components, and the reference takes part only in counting the answers already received.
+The reference is never put into the answer: the answer always comes from the mixing of two computed components, and the reference takes part only in counting the answers already received.
 
 ## What came out
 
@@ -239,7 +239,7 @@ The raw data: [fingerprints of the files of the experiment](source-hashes.json),
 
 ## The binding of the launch and waiting tool
 
-The launch tool was chosen before the command was issued by the schema of the available tools of the current environment: a synchronous launch of the PowerShell shell (PowerShell 7.6.7) with a documented limit of 600,000 ms for one call. This limit is sufficient with a margin: the assigned limits of the experiment are 600 s for the build and 900 s for the run, actually 47.5 s and 2.2 s. The command was issued once, there are no repeats; the exit code was read from the same call (`0`). The claim for exclusive execution was created before the first fit of the corpus and before the first reading (`execution.claim`) and was kept.
+The launch tool was chosen before the command was issued, according to the schema of the available tools of the current environment: a synchronous launch of the PowerShell shell (PowerShell 7.6.7) with a documented limit of 600,000 ms for one call. This limit is sufficient with a margin: the assigned limits of the experiment are 600 s for the build and 900 s for the run, actually 47.5 s and 2.2 s. The command was issued once, there are no repeats; the exit code was read from the same call (`0`). The claim for exclusive execution was created before the first fit of the corpus and before the first reading (`execution.claim`) and was kept.
 
 ## Note of 8 November 2026: two lines at the start of this report are cancelled by corrections
 

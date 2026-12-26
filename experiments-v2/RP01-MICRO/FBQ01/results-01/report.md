@@ -1,7 +1,7 @@
 # Experiment 60: on a trained start the gain turned out to be not in the memory but in the time: a quarter of the training time
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is the Transformer of the project with low-rank adapters, preference training.
+The trainable unit is the Transformer of the project with low-rank adapters, preference training.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 

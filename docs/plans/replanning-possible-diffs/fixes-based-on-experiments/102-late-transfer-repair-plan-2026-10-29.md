@@ -9,11 +9,11 @@
 
 **Area:** this entry relates to each FIX/TEST/R/RF/C chosen below and to its own acceptance, and does not turn the whole file into one order. Do not reopen the already accepted parts; first reconcile the current source and the saved receipts of exactly the chosen owner.
 
-**Applicable risks STATE/RUN/LEARN:** Check the full typed learned payload and the applicable RNG/tokenizer/index/maps, the state directly after the intervention and a separate fresh-load only through the assigned API. The positive old answer is kept; an external mutation/a foreign identity must be detected. Count/hash by themselves do not prove a restoration. Bind source/config/inputs to the actually consumed child bytes and the effective MSBuild instances; a late mutation against unchanged are different controls. The parent terminal/exit is not replaced by a child Passed. Such a structural guard does not require an invented model Train. Keep the assigned lesson/RowId and before→factor→after by the independent gold; margin/hash/update do not replace the correct answer. The positive control holds the earlier correct answer, the negative one shows a lost/unacquired row; gained/lost TRAIN and EXAM separately.
+**Applicable risks STATE/RUN/LEARN:** Check the full typed learned payload and the applicable RNG/tokenizer/index/maps, the state directly after the intervention and a separate fresh-load only through the assigned API. The positive old answer is kept; an external mutation/a foreign identity must be detected. Count/hash by themselves do not prove a restoration. Bind source/config/inputs to the actually consumed child bytes and the effective MSBuild instances; late mutation versus unchanged: these are different controls. The parent terminal/exit is not replaced by a child Passed. Such a structural guard does not require an invented model Train. Keep the assigned lesson/RowId and before→factor→after against the independent gold; margin/hash/update do not replace the correct answer. The positive control holds the earlier correct answer, the negative one shows a lost/unacquired row; gained/lost TRAIN and EXAM separately.
 
 **What is expected from the tests:** this card's own data/positive/negative and the named ordinary caller have priority over the examples of 120. An example of another family does not add a fixture, Train or a new API. The full set of outer/nested Train/BPE/Grammar, readouts, restore and stages stays within the existing budget. A structural guard with Train0 is not declared new training.
 
-**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value by an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Pass to the author unavailable source data, a disputed contract or the need of a new API/scientific experiment; do not replace them with a convenient analogue. With the current assignment for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
+**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value according to an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Hand over to the author any unavailable source data, a disputed contract or the need for a new API/scientific experiment; do not replace them with a convenient analogue. With the current task for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
 <!-- EXECUTOR-CONTEXT-120:END -->
 
 
@@ -178,7 +178,7 @@ To claim an equality of the consumed stochastic trajectory, a separately assigne
 
 ## R6. Close the real consumer and the single-use launch after 72b
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** RUN by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** RUN by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 **A historical record of the author of the plan:** implemented are a commit SHA instead of a branch name, create-new reservation/terminal, required missing/LFS/data-drift guards, recursive Compile/ProjectReference, an evaluated TargetPath, exact argv and two updated PS1 callers; the saved 9/9 controls and the separation of exit0/1/9 were read. On 30.10 the package `experiments-v2/_audits/2026-10-29-transfer-audit/delta-72b/run-binding-review.md` is absent together with its parent directory, therefore this is not a 9/9 that was verified here again. The saved address is given as a historical link, not as a file that can be opened. [95§9](95-experiment-transfers-repair-plan-2026-10-29.md#9-bind-the-next-results-to-the-bytes-really-launched) and the map of commits 103 limit the repair; the unavailability of the old package does not permit rewriting the helper from scratch or repeating the training.
 
@@ -224,7 +224,7 @@ Gate: the new cheap controls R6a–f plus the existing 9 and the exit guard fixt
 
 ## R7. The verdict must be a function of the observations
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** METRIC by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** METRIC by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 Change the owners P3001/P4001 only in a new explicitly assigned correcting work; do not rewrite the historical Program/raw receipts as if these were the former executed bytes. A new evaluator file that reads the saved observations is admissible, with a separate correction/version record.
 
@@ -236,7 +236,7 @@ Three evaluator controls, Train=0: the present raw give exactly these separate c
 
 ## R8. A correction of a result must be read unambiguously
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** METRIC by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** METRIC by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 In P3101 the right numbers are already in `metrics-budget-correction.json`: lessons6, queries-in-budget21, extra queries4, total queries25. The wrong 27 and `budget_matches_plan=false` are historical fields of the writer.
 
@@ -246,7 +246,7 @@ Acceptance: without the correction the historical fields are visible with a note
 
 ## R9. Check one ordinary path instead of two different overloads
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** FLOW by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** FLOW by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 At the initial SHA `SemanticCompilerPipeline.Compile` calls `RouteClassifier.Classify(string[])` on raw tokens before the extractor. This overload does not read `_train`; the trained `Classify(int[])` is another path. P33 diagnoses this, but by itself does not set a ready architecture for replacing the product routing.
 
@@ -258,7 +258,7 @@ This is a concrete limit of admission to a new default, and not a permission to 
 
 ## R10. New measurements only for the remaining questions
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** STATE/RUN/LEARN by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** STATE/RUN/LEARN by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 | Question | The next sufficient recipe | What must not be counted as a solution |
 |---|---|---|

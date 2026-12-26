@@ -1,7 +1,7 @@
-# Experiment 65: 164 902 bytes per update, and the prediction by the structure of the code agreed with the measurement to 1.3 %
+# Experiment 65: 164 902 bytes per update, and the prediction from the structure of the code agreed with the measurement to 1.3 %
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is the Transformer of the project with low-rank adapters, preference training.
+The trainable unit is the Transformer of the project with low-rank adapters, preference training.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -9,7 +9,7 @@ execution_status: `COMPLETED`.
 learning_validity: `VALID_FOR_NAMED_UNIT`: the training matched byte for byte in all six runs;
 the trained start is confirmed: both lessons are answered completely right, 33 characters of 33.
 hypothesis_status: `SUPPORTED_FOR_NAMED_METRIC`, the axis: allocated bytes per update.
-The sign declared in advance is fulfilled: the ranges of three repetitions **do not overlap**.
+The criterion declared in advance is met: the ranges of three repetitions **do not overlap**.
 
 The raw files: [the summary](verdict.json), six directories `run-NN-X`,
 the card: [BACKWARD-SCRATCH-QUALIFIED-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/BACKWARD-SCRATCH-QUALIFIED-01.md).
@@ -33,11 +33,11 @@ is remeasured by experiment 60, the factor of experiment 06 by experiment 64.
 
 The ranges do not overlap, the gap is 155 595 bytes with a spread inside a setting of about five thousand.
 
-**The saving: 164 902 bytes per every update**, 0.0088 % of the whole training.
+**The saving: 164 902 bytes per update**, 0.0088 % of the whole training.
 
-## The prediction by the structure of the code agreed
+## The prediction from the structure of the code agreed
 
-The card required to compare the measured with what follows from the structure. We count:
+The card required comparing what was measured with what follows from the structure. We count:
 
 | Quantity | Value | Where from |
 |---|---:|---|
@@ -50,7 +50,7 @@ The card required to compare the measured with what follows from the structure. 
 | **Measured** | **164 902 bytes** | the medians of three repetitions |
 | The divergence | **1.3 %** | — |
 
-One and a half per cent fall on the headers of objects and small things of the accounting. For me this is the main
+The one and a half per cent comes from the object headers and small accounting items. For me this is the main
 check of the experiment: the measured number is not just "some number", it is derived from the size of the vocabulary,
 the length of the answer and the number of backward passes. Exactly what was intended was measured.
 
@@ -76,7 +76,7 @@ of the factor of experiment 06 depends on the optimizer state, which is differen
 
 ## The limits
 
-1. **Three repetitions are three points.** For allocations this is enough: the own noise of the counter is
+1. **Three repetitions are three points.** For allocations this is enough: the counter's own noise is
    thirty times smaller than the effect.
 2. **The saving is proportional to the size of the vocabulary and the length of the answer.** On other data the size
    will be different; the formula above lets one recompute it.

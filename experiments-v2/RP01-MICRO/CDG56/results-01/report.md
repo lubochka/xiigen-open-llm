@@ -33,7 +33,7 @@ only the length of the interval differed.
 3. Lessons 1–80 of both new arms matched each other bitwise: **1120 values, zero
    divergences**.
 
-The composition of the arms by marks matched the declared one character for character: arm A has 90 `pre-far`, 10 `pre-near`,
+The composition of the arms according to the labels matched the declared one character for character: arm A has 90 `pre-far`, 10 `pre-near`,
 10 `pre-far-tail-slow`, 15 `stale`, 15 `stale-second`, 15 `corrected-second`, 75 `corrected`,
 230 in all; arm B has 80 `pre-far`, 10 `pre-near`, 20 `pre-far-tail-slow` and the same
 marks of the window and the repair, 230 in all. Not one `filler-far`, `pre-far-tail` or `pre-gap-own`.
@@ -190,9 +190,9 @@ the instrument, and not only of its settings.
    separate the littering of the moments from the movement of the weights.
 7. **The row `Magnitude` is not a clean held-out measure**: it is taught directly in the block
    before the window; here it was used as a measure of how well the practice is kept.
-8. **One run per arm.** A difference of less than about 0.03 by the final level is not
+8. **One run per arm.** A difference of less than about 0.03 in the final level is not
    interpreted.
-9. All indicators are taken with a forced feeding of the right prefix; free generation was not
+9. All indicators were taken with a forced feeding of the right prefix; free generation was not
    measured.
 10. This is a diagnostic instrument. The product code did not change, the cards of other experiments did not
     change.

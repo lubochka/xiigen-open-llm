@@ -117,8 +117,8 @@ chosen and rejected must be full answers to the same visible prompt; preserve al
     "chosen": "Do you mean a leaf or a sheet of paper?",
     "rejected": "leaf",
     "error_tag": "unsupported_disambiguation",
-    "rationale": "The meaning chosen in the rejected is possible, but the source without a context does not make it the only one; the given contract requires a clarification.",
-    "simple_check": "The meaning chosen in the rejected is possible, but the source without a context does not make it the only one; the given contract requires a clarification.",
+    "rationale": "The meaning chosen in rejected is possible, but without context the source does not make it the only one; the given contract requires a clarification.",
+    "simple_check": "The meaning chosen in rejected is possible, but without context the source does not make it the only one; the given contract requires a clarification.",
     "counterexample": "If the prompt already reports a botanical/professional/zoological context, the same question becomes superfluous and cannot be the chosen.",
     "status": "PUBLIC_REFERENCE_NOT_GENERATED",
     "metadata": {

@@ -31,5 +31,5 @@ two different final digits, happened: zero of two before and zero after.
 show that two hundred updates are enough for the acquisition of the rule, and it does not measure
 a transfer to examples that were not shown.
 
-**The decision about a transfer into the product is taken by Luba.** The details are in the neighbouring
+**The decision about a transfer to the product is made by Luba.** The details are in the neighbouring
 [report.ru.md](report.ru.md).

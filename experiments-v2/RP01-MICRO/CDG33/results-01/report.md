@@ -1,7 +1,7 @@
 # Experiment 107: there is no asymptote. Over a hundred and fifty preference steps the model returned to **+0.9358**, 98 per cent of the former level. My recomputation was wrong
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -19,7 +19,7 @@ the card: [COLLISION-DPO-ASYMPTOTE-01](../../../../docs/plans/replanning-possibl
 
 ## Both built-in checks are passed
 
-**The first.** The short chain matched the arm "a late transition" of experiment 106 whole: 1680
+**The first.** The short chain matched the arm "a late transition" of experiment 106 entirely: 1680
 values over the lessons and 360 over forty steps, zero divergences. The fortieth exact
 reproduction in a row.
 
@@ -28,20 +28,20 @@ steps: 1680 plus 360 values, zero divergences. The forty-first in a row.
 
 ## The main thing: the straight line broke, and the model returned almost to the original level
 
-| Step | Fact | My straight line | A constant pace |
+| Step | Actual | My straight line | A constant pace |
 |---:|---:|---:|---:|
 | 40 | +0,491539 | +0,5701 | +0,5795 |
 | 80 | +0,629599 | +0,6325 | +0,6674 |
 | 120 | **+0,821737** | +0,6820 | +0,7554 |
 | 150 | **+0,935786** | +0,7124 | +0,8213 |
 
-At the eightieth step the straight line still held: the prediction +0.6325 against the fact +0.6296,
-a divergence of half a per cent. And then it fell apart. By the hundred and fiftieth step the fact outran it by
+At the eightieth step the straight line still held: the prediction +0.6325 against the actual +0.6296,
+a divergence of half a per cent. And then it fell apart. By the hundred and fiftieth step the actual value outran it by
 **0.22**, and the constant pace by 0.11.
 
-The pace of the last ten is **0.00382 per step**. The straight line predicted 0.00093, that is a miss of
-four times. The declared condition of a refutation ("the advantage above +0.80 or the pace above 0.0018")
-is fulfilled on both items at once.
+The pace of the last ten is **0.00382 per step**. The straight line predicted 0.00093, that is a miss by a factor of
+four. The declared condition of a refutation ("the advantage above +0.80 or the pace above 0.0018")
+is met on both counts at once.
 
 **There is no asymptote at about +0.87.** The advantage passed this mark at about the 128th step and
 did not slow down.
@@ -56,7 +56,7 @@ did not slow down.
 | the pace at the end | 0.00382 per step, does not fade |
 
 The model returned practically to where it was knocked from. With the pace kept, it would pass the remaining 0.02
-over five more steps.
+in five more steps.
 
 This completely changes the conclusion of experiment 106. There I wrote that the preference steps "will asymptotically
 stop at about +0.87" and "will not bring it to the former ceiling". **This is wrong.** The steps do bring it.
@@ -72,7 +72,7 @@ Inside **one continuous chain** the pace behaves differently: steps 41–80 gave
 steps 81–120 **0.00480**, steps 121–150 0.00380. It does not fall as it rises; it
 swings and even speeds up in the middle.
 
-A lesson for the future, and it is methodical: **an average over a short window is a bad estimate of the instantaneous
+A lesson for the future, and it is methodological: **an average over a short window is a bad estimate of the instantaneous
 speed, and three such averages can be joined by a straight line that means nothing.** Three points
 that lay on a line with a divergence of three per cent looked convincing exactly because there were
 three of them.
@@ -93,15 +93,15 @@ steps in a row without a single spoiling of the answer**. The second prediction 
 
 The third prediction, "the loss will not begin to grow", is **weakly refuted**: it went down to
 0.6122 and then grew to 0.6566. The growth is small and did not touch the answer, but it exists, and
-the direction is the same as at a long repair by lessons in experiment 103. So this is a property of a long
+the direction is the same as during a long repair by lessons in experiment 103. So this is a property of a long
 repair in general and not only of lessons.
 
 ## My predictions
 
-| What I predicted | The declared bound | Fact | Outcome |
+| What I predicted | The declared bound | Actual | Outcome |
 |---|---|---:|---|
 | the advantage after 150 steps | +0.66…+0.76 | **+0.935786** | **a miss by 0.22** |
-| the pace of the last ten | below 0.0013 | **0.00382** | a miss of four times |
+| the pace of the last ten | below 0.0013 | **0.00382** | a miss by a factor of four |
 | the answer will stay full | 22 of 23 at all steps | **22 at all 150** | a hit |
 | the loss on the right text will not grow | — | **grew from 0.6122 to 0.6566** | a weak miss |
 
@@ -115,7 +115,7 @@ forecast.
 1. **The preference steps repair the damage completely.** They have no ceiling: over a hundred and fifty
    steps 97.9 per cent of the original level is restored, and the pace does not fade. The conclusion of experiment 106 about
    a ceiling of +0.87 is withdrawn, the corresponding reports are marked.
-2. **The price is known.** About a hundred and fifty preference steps per one damage, about
+2. **The price is known.** About a hundred and fifty preference steps per damage, about
    forty minutes of machine time in this setup. Expensive but predictable and without a risk for
    the answer.
 3. **The best known recipe of a repair is now this:** twenty lessons of a repetition removing
@@ -123,8 +123,8 @@ forecast.
    the completeness.
 4. **Not a single spoiling of the answer over more than three hundred preference steps** in four experiments in a row.
    This is the safest of the mechanisms of repair found by the thread.
-5. **More caution with short measurements of speed.** Three averages over different short windows
-   added up to a convincing straight line that turned out wrong by three times. The speed of a repair must be
+5. **Be careful with short measurements of speed.** Three averages over different short windows
+   added up to a convincing straight line that turned out wrong by a factor of three. The speed of a repair must be
    measured along one long chain.
 
 ## The limits
@@ -132,7 +132,7 @@ forecast.
 1. **One run per arm.**
 2. **A hundred and fifty steps are one horizon.** The conclusion "there is no ceiling" is proven up to +0.9358; what
    happens above the original level the experiment does not say.
-3. **The pace inside the chain is not constant** (0.00345, 0.00480, 0.00380 by forties). This experiment does not propose
+3. **The pace inside the chain is not constant** (0.00345, 0.00480, 0.00380 in blocks of forty). This experiment does not propose
    any simple model of the pace and does not undertake to, exactly because
    the previous attempt of this kind turned out wrong.
 4. **The three former points of the pace are not cancelled as measurements**, only their reading
@@ -140,11 +140,11 @@ forecast.
 5. **The run lasted 3881 seconds**, the longest in the thread.
 6. **The rate of the preference steps is `1e-5`**; there is one affected row, `Abs`; one rate of the lessons,
    `3e-3`. Experiments 87 and 97–99 showed that the numbers are tied to the row and to the rate.
-7. **The right characters of the answer are counted with a hinted continuation** and not at a free
+7. **The right characters of the answer are counted with a hinted continuation**, not with a free
    generation.
 8. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-9. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+9. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 

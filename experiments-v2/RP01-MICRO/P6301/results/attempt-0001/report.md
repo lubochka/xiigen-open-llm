@@ -18,7 +18,7 @@ What is checked is the reading of the trained memory of translations by the simi
 
 The same in both arms: the threshold of the similarity of the source (0.35 at the broad and structural levels, 0.25 at the prefix one), the set of words of the source and its stop list (the word `not` was not touched: this is a separate subcase P63.2), the law of the compatibility of the sources (`TranslationMemorySourceLaw`), the set of candidates, the order of the cascade, the tokenizer, the data and the lessons. The check of the similarity on the side of the translator itself (`SourceTokenSimilarity`, line 962 of the same file) is also left without changes in both arms: it works on another set of words (`SourceContentTokens` with an extended stop list), and an edit of it would have been a second factor.
 
-Where the lesson writes the skill and who reads it: the product path of the training `TranslationMachine.TrainStructuredBatchAsync` → `ExecutorUnit.TrainOnExample` writes the pair "source text → translation" into the memory of learned pairs and into the exact memory of the source sentences; they are read by the ordinary path of execution `ExecutorUnit.Execute` and by the controlled reading of the memory. The reference was not substituted into the answer: both arms received only the source text and the restored trained state.
+Where a lesson writes the skill and who reads it: the product path of the training `TranslationMachine.TrainStructuredBatchAsync` → `ExecutorUnit.TrainOnExample` writes the pair "source text → translation" into the memory of learned pairs and into the exact memory of the source sentences; they are read by the ordinary path of execution `ExecutorUnit.Execute` and by the controlled reading of the memory. The reference was not substituted into the answer: both arms received only the source text and the restored trained state.
 
 ## What it was checked on
 
@@ -116,11 +116,11 @@ The layers of the model: there are no neural layers, what is trained is the memo
 | p63-e01 | before the training | `delete records after backup is verified by administrator` | fallback | the long translation | an error |
 | p63-e02 | before the training | `delete records` | fallback | without somebody else's reservation | a translation honestly not given out |
 | p63-e03 | before the training | `open file` | fallback | `открой файл` ("open the file") | an error |
-| p63-e01 | A, ordinary flow | `удали записи после проверки резервной копии администратором` | exact-source | the long translation | correct |
-| p63-e02 | A, ordinary flow | `удали записи после проверки резервной копии администратором` | ordinary-source-knn | without somebody else's reservation | **an error: somebody else's reservation** |
+| p63-e01 | A, ordinary flow | `удали записи после проверки резервной копии администратором` ("delete the records after the backup has been checked by the administrator") | exact-source | the long translation | correct |
+| p63-e02 | A, ordinary flow | `удали записи после проверки резервной копии администратором` ("delete the records after the backup has been checked by the administrator") | ordinary-source-knn | without somebody else's reservation | **an error: somebody else's reservation** |
 | p63-e03 | A, ordinary flow | `открой файл` | exact-source | `открой файл` | correct |
-| p63-e01 | B, ordinary flow | `удали записи после проверки резервной копии администратором` | exact-source | the long translation | correct |
-| p63-e02 | B, ordinary flow | `удали записи после проверки резервной копии администратором` | ordinary-source-knn | without somebody else's reservation | **an error: somebody else's reservation** |
+| p63-e01 | B, ordinary flow | `удали записи после проверки резервной копии администратором` ("delete the records after the backup has been checked by the administrator") | exact-source | the long translation | correct |
+| p63-e02 | B, ordinary flow | `удали записи после проверки резервной копии администратором` ("delete the records after the backup has been checked by the administrator") | ordinary-source-knn | without somebody else's reservation | **an error: somebody else's reservation** |
 | p63-e03 | B, ordinary flow | `открой файл` | exact-source | `открой файл` | correct |
 | p63-e01 | A, controlled reading | the long translation, the full level answered | — | the long translation | correct |
 | p63-e02 | A, controlled reading | the long translation, the full level answered, 1 candidate admitted | — | without somebody else's reservation | **an error: somebody else's reservation** |

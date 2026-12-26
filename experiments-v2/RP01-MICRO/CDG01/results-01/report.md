@@ -1,7 +1,7 @@
 # Experiment 75: a repair with a check set saves the neighbours: the same budget keeps 68 % of the advantage of the set instead of 3.5 %, but the repaired row goes into minus
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is a real Transformer of the project with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -19,9 +19,9 @@ the card: [COLLISION-REGRESSION-SET-REPAIR-01](../../../../docs/plans/replanning
 
 ## Where the question comes from
 
-Experiment 73 established: the cycle "spoiling, repair" protects only the row the repair is led by,
-and the neighbouring one loses more. Experiment 74 specified that exactly the contradiction is to blame and not ordinary
-forgetting. From here an obvious treatment suggests itself: **teach the neighbours too**, what
+Experiment 73 established: the cycle "spoiling, repair" protects only the row that guides the repair,
+and the neighbouring one loses more. Experiment 74 clarified that it is precisely the contradiction that is to blame and not ordinary
+forgetting. From here an obvious treatment suggests itself: **train on the neighbours too**, which is what
 an engineer does when running the whole check set after a cleanup. Experiment 75 checks this treatment.
 
 ## What changed
@@ -33,7 +33,7 @@ rate, one seed. The fifty lessons of spoiling are the same to a byte in both arm
 | Arm | The lessons of repair | The actual distribution |
 |---|---|---|
 | A | only the repaired row | 50 to the repaired one |
-| B | in a circle, three rows of the set | 17 to the repaired one, 17 to neighbour 1, 16 to neighbour 2 |
+| B | in rotation, three rows of the set | 17 to the repaired one, 17 to neighbour 1, 16 to neighbour 2 |
 
 ## The built-in check is passed completely
 
@@ -57,7 +57,7 @@ Both neighbours in arm B end **above their reference point** and do not merely s
 neighbour in arm B did not go into minus **at a single one of the hundred lessons**; in arm A it spent
 thirty lessons in minus and ended there. The first neighbour: five lessons in minus against sixty.
 
-## The exchange counted directly
+## The trade-off counted directly
 
 The repaired row loses **0.1903**. The two neighbours acquire **1.0464**. The return is **5.5 to one**.
 
@@ -75,23 +75,23 @@ lesson to the row that is being repaired anyway.** This is a diminishing return 
 ## The price that must not be passed over in silence
 
 The repaired row in arm B ends **in minus** (−0.126) and spends 81 lessons of
-a hundred in minus against 52 in arm A. That is, exactly the row for the repair of which everything was undertaken
+a hundred in minus against 52 in arm A. That is, exactly the row whose repair was the purpose of it all
 prefers the wrong text at the end.
 
-This is the meaning of the exchange: **a redistribution of the budget does not create a protection, it moves
-the damage.** The neighbours in arm B are healthy not because they were shielded but because they are taught. The rule
-"what you teach is what grows stronger" is confirmed in both directions and does not go anywhere.
+This is the meaning of the trade-off: **a redistribution of the budget does not create a protection, it moves
+the damage.** The neighbours in arm B are healthy not because they were shielded but because they are trained. The rule
+"what you teach is what grows stronger" is confirmed in both directions and does not go away.
 
 ## What follows from here for the product
 
-1. **After a cleanup of data the whole check set must be taught and not only the corrected piece.**
+1. **After a cleanup of data the model must be trained on the whole check set and not only on the corrected piece.**
    With an equal budget this keeps two thirds of the advantage of the set instead of one thirtieth.
-2. **The budget of the repair must grow together with the size of the set you answer for.** Three
+2. **The budget of the repair must grow together with the size of the set you are responsible for.** Three
    rows cannot be repaired with a budget meant for one: the arithmetic above shows what exactly
    will have to be paid.
 3. **Extra lessons to an already repaired row are the worst investment available.** If the budget is limited,
    it is more profitable to give them to a row that has not been touched yet.
-4. The conclusion of experiment 73 **is kept completely**: a repair cures exactly what it teaches. Experiment 75 does not
+4. The conclusion of experiment 73 **is kept completely**: a repair cures exactly what it trains on. Experiment 75 does not
    refute it but shows how to use it.
 
 ## The limits
@@ -99,8 +99,8 @@ the damage.** The neighbours in arm B are healthy not because they were shielded
 1. **One run per arm.**
 2. **The check set here is complete**: it has exactly the three rows that are measured. This is
    the most favourable case for the method; in life a set is almost always incomplete, and the experiment gives
-   **an upper estimate** of the use.
-3. **The yield per lesson is counted by two points and not by a curve.** It honestly compares
+   **an upper estimate** of the benefit.
+3. **The yield per lesson is computed from two points and not from a curve.** It honestly compares
    "the first 17 lessons to a neglected row" with "lessons 18–50 to an already repaired one", and this is the comparison
    needed for a decision about the budget, but the experiment does not give a full curve of the decrease.
 4. **Two neighbouring rows are two points**, both from the same topic. About far topics the experiment is silent.
@@ -111,24 +111,24 @@ the damage.** The neighbours in arm B are healthy not because they were shielded
 The expense: 842 diagnostic forward passes, 2 preference steps, 200 lessons of the arms, 60 lessons
 of acquisition; generations and calls of the external teacher: zero.
 
-> A note of 23.10.2026 (the executor), after experiment 76: recommendation No. 2 of this report, "the budget
+> Note of 23.10.2026 (executor), after experiment 76: recommendation No. 2 of this report, "the budget
 > of the repair must grow together with the size of the set", **stood, but its grounds here
 > are wrong**. Experiment 76 grew the budget by 50 % (150 lessons: the same spoiling, the full 50 lessons
 > of repair to the repaired row plus 50 added to the neighbours) and measured the averages over the last cycle:
-> the set as a whole gained only **+0.043** (0.841 against 0.798 at the sharing), practically nothing for one and a half
+> the set as a whole gained only **+0.043** (0.841 against 0.798 with sharing), practically nothing for one and a half
 > times the price. A growth of the budget buys not the health of the set but **the repaired row**:
 > +0.112 instead of −0.190, that is it stops being a new victim. Therefore No. 2 must be read
-> so: the budget must be grown when the repaired row is critical; if not, the sharing gives
+> as follows: the budget must be grown when the repaired row is critical; if not, the sharing gives
 > almost the same set for two thirds of the bill. Besides, experiment 76 refuted the premise on which
 > my prediction stood: the lessons **do not add up but compete**: neighbour 1 received 25
 > lessons there instead of 17 and came out twice as bad, because next to it the repaired row received three times
 > more repair. The original text of the report is kept.
 
-> A note of 23.10.2026 (the executor), after experiment 77: sharing the repair **between two** turned out
-> better than sharing it between three from this report. With the distribution "half to the place of the collision,
+> Note of 23.10.2026 (executor), after experiment 77: sharing the repair **between two** turned out
+> better than the three-way sharing in this report. With the distribution "half to the place of the collision,
 > half to the nearest row" the set kept 69.0 % of the advantage, and the repaired row itself did not sink
-> noticeably, while at the sharing between three here it went into minus. Therefore
-> the recommendation "teach the whole check set" should be specified: the repair is worth sharing but
+> noticeably, while with the three-way sharing here it went into minus. Therefore
+> the recommendation "train on the whole check set" should be clarified: the repair is worth sharing but
 > not deeply. Besides, experiment 77 showed that the neighbourhood for the repair must be selected by
 > the match of characters and patterns of the text and not by semantic closeness: the row "far in meaning"
 > gained more from the repair of the near one than the "middle" one. The original text is kept.

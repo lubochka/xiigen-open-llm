@@ -76,7 +76,7 @@ Basis and the chosen repair: [plan 127](../../fixes-based-on-experiments/codex-1
 
 **The original address from the passport:** `18.CapabilityTraining/LlmIngredientLogicalUnits.cs`; reconcile the role of this file and the actually reached native/copy path by the card's own runner. Examples 120 do not add foreign fixtures/thresholds to its set.
 
-**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value by an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Pass to the author unavailable source data, a disputed contract or the need of a new API/scientific experiment; do not replace them with a convenient analogue. With the current assignment for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
+**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value according to an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Hand over to the author any unavailable source data, a disputed contract or the need for a new API/scientific experiment; do not replace them with a convenient analogue. With the current task for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
 **The current agreement:** [40-effective-executor-context](../40-effective-executor-context-2026-11-02.md) binds the role, the scorer and the stage of the attempt; [120-post102-transfer-and-executor-audit](https://github.com/lubochka/llm_mvp_core/blob/d18b716e4a855f6dd94415104f48999876108a51/docs/plans/replanning-possible-diffs/fixes-based-on-experiments/120-post102-transfer-and-executor-audit-2026-11-02.md) is a separate source, not this contract 120 and not a permission to repeat the recorded PRIMARY. This address paragraph replaces the former common example only in its own factor; the data/doses/commands below are kept.
 <!-- EXECUTOR-CONTEXT-120:END -->
 
@@ -109,7 +109,7 @@ Apply [the single context 40](../40-effective-executor-context-2026-11-02.md) an
 <!-- POST88-AUDIT-2026-11-01:START -->
 ## Clarification after experiment 88 — The identity of the cache follows the actual corpus
 
-**Basis and the error that must not be repeated.** A constant name of the tokenizer does not determine the tokenization, and the former statistics may persist after a change of its owner.
+**Ground and the error that must not be repeated.** A constant name of the tokenizer does not determine the tokenization, and the former statistics may persist after a change of its owner.
 
 **The checked requirement.** The key of the statistics links the corpus digest, the tokenizer payload identity, the preprocessing version and the snapshot revision. Check the actual scores/ranks on one pool. A target-only correction with the former tokens must honestly show an unchanged df; a change of corpus/tokenizer is checked on a pure fixture if it is not part of the assigned fit.
 
@@ -135,7 +135,7 @@ The clarification of the acceptance does not increase the budget and does not as
 <!-- BEGIN primary-experiment-2026-10-27 -->
 ## The historical executed recipe P115-PRIMARY-01
 
-**Current status: RESULT_RECORDED; the host and the saved report exist.** [Report of PRIMARY](../../../../../experiments-v2/RP01-MICRO/P11501/results/attempt-0001/report.md). Below the historical recipe of 27 October 2026 is kept, snapshot `6e58d068db4de36b82afff49fd8a8f98eba8eb9c`; it does not assign a repeat and does not confirm the acceptance of the present repair. The current stage is only a targeted reconciliation of the saved corpus/cache by the top block of this card. An honest corpus/statistics snapshot keeps scores/rank; a changed document at the old hash or a wrong count does not pass an independent recount. PRIMARY is recorded; do not assign a new fit/benchmark. This status repair is not an independent scientific attestation of P115; the missing fields and an unassigned runtime remain HOLD.
+**Current status: RESULT_RECORDED; the host and the saved report exist.** [Report of PRIMARY](../../../../../experiments-v2/RP01-MICRO/P11501/results/attempt-0001/report.md). The historical recipe of 27 October 2026 is kept below, snapshot `6e58d068db4de36b82afff49fd8a8f98eba8eb9c`; it does not assign a repeat and does not confirm the acceptance of the present repair. The current stage is only a targeted reconciliation of the saved corpus/cache by the top block of this card. An honest corpus/statistics snapshot keeps scores/rank; a changed document at the old hash or a wrong count does not pass an independent recount. PRIMARY is recorded; do not assign a new fit/benchmark. This status repair is not an independent scientific attestation of P115; the missing fields and an unassigned runtime remain HOLD.
 
 - **Hypothesis / limit of the conclusion:** P115.1: the statistics of the trained corpus once.
 - **The source code and the consumer:** 18.CapabilityTraining/LlmIngredientLogicalUnits.cs — TransformerEmbeddingKnnLogicalUnit.Train/ScoreCandidates/ComputeBm25LikeScore.
@@ -148,7 +148,7 @@ Train the native TransformerEmbeddingKnnLogicalUnit on 4 DOC-FACT lessons. A rec
 
 **Budget:** 2 common fits×4=8 presentations; 4 cold+4 S0+4 A+4 B=16 queries; 1 status query each after the common update in A/B=2, total18.
 
-**Controls and criteria:** Cache invalidation follows the writer version. Do not read the old target after the correction. Measure the allocations in the actual ScoreCandidates, not in an empty surrogate loop. Record the correct TRAIN controls, the independent EXAM, refusals, gained/lost and resources separately. Any measured improvement of a useful indicator is a success of this indicator and domain, with the deteriorations next to it. 0→0 without an acquired skill is not a training result. With retention the assertion is performed directly after the intervention, before any restoration.
+**Controls and criteria:** Cache invalidation follows the writer version. Do not read the old target after the correction. Measure the allocations in the actual ScoreCandidates, not in an empty surrogate loop. Record the correct TRAIN controls, the independent EXAM, refusals, gained/lost and resources separately. Any measured improvement of a useful indicator is a success on this indicator and domain, with the deteriorations next to it. 0→0 without an acquired skill is not a training result. With retention the assertion is performed directly after the intervention, before any restoration.
 
 ### Files, launch and completion
 
@@ -250,7 +250,7 @@ is not changed automatically. No new launches for the sake of writing the report
 ```
 
 **Good:** "For the same training transition A=12 MB, B=9 MB were allocated; the answers are identical. The gain in allocations is 3 MB. The peak of the process grew by 1 MB. One launch; the cause of the wall-time difference is not established". The numbers here are only a sample of the form, not a result.
-**Terms and the limit of editing.** First a simple Russian name, then the exact ID/API in brackets; the status in words, the machine code next to it in backticks. Do not build Mermaid, a simulation of branches or a repeated computation of the algorithm for the sake of the report. Use the already recorded answers and counters. "Did not propose an extra cycle" does not mean "the whole advice is correct"; "costs are not measured/noisy" does not mean "without additional costs". A push check, a traversal of the history and a restart of the model are not part of writing the report.
+**Terms and the limit of editing.** First a simple Russian name, then the exact ID/API in brackets; the status in words, the machine code next to it in backticks. Do not build Mermaid, a simulation of branches or a repeated computation of the algorithm for the sake of the report. Use the already recorded answers and counters. "Did not propose an extra cycle" does not mean "all the advice is correct"; "costs are not measured/noisy" does not mean "without additional costs". A push check, a traversal of the history and a restart of the model are not part of writing the report.
 **Bad:** "All tests are green, training is fixed"; "accuracy did not grow, so the memory saving does not count"; "the memory became 9 MB" without stating what was measured.
 
 
@@ -268,7 +268,7 @@ is not changed automatically. No new launches for the sake of writing the report
 
 **Which old instructions do not apply here.** `AGENTS.md`/`CLAUDE.md`, the sections `GOLDEN RULE`, `EXECUTION_INTEGRITY_PUBLICATION_GATE` and `G-route/G-loop`, describe the product cycle; they do not turn this experiment into an introduction, a mandatory push or an endless next slice. `.kiro/skills/xiigen-code-slice/SKILL.md` sends to `.kiro/xiigen-slices/00-START.md` and someone else's active brief: do not use this transition for this card. The requirements below to change the original, to forbid an exact experimental copy or to wait for a personal admission of each version are replaced by this direct refinement of the user. Do not edit AGENTS, CLAUDE, skills and steering within the card.
 
-**Skills and roles.** Before a new assignment read freshly and fully the main stack of [contract 120](../../fixes-based-on-experiments/120-executor-context-and-test-repair-contract-2026-11-02.md#1-a-fresh-full-reading-before-a-new-audit-or-task) and the additional skills of the role from [40](../40-effective-executor-context-2026-11-02.md); the section "The ready format of the report and the skills" sets the format, and not a shortened list of reading. The executor and the sequential independent reviewer use the default model of their current session, without a model/reasoning override and without searching for Astra. This is a direct specification by Luba of 20.10.2026. Record the actual name of the model; if the platform does not report it — "not disclosed by the platform", without a guess. No more than one active worker, without nested agents. The model of the executor is not the trainable Student/Unit. The reviewer reads the sources, the diff and the saved raw/receipts. Independence means a separate reviewer, not another model; call a self-check just that. No repeated Train/Predict or warm-ups for the sake of the review. After compaction restore the passport, the stage and the actual counts; the summary is not a new assignment.
+**Skills and roles.** Before a new assignment read freshly and fully the main stack of [contract 120](../../fixes-based-on-experiments/120-executor-context-and-test-repair-contract-2026-11-02.md#1-a-fresh-full-reading-before-a-new-audit-or-task) and the additional skills of the role from [40](../40-effective-executor-context-2026-11-02.md); the section "The ready format of the report and the skills" sets the format, and not a shortened list of reading. The executor and the sequential independent reviewer use the default model of their current session, without a model/reasoning override and without searching for Astra. This is a direct clarification by Luba of 20.10.2026. Record the actual name of the model; if the platform does not report it — "not disclosed by the platform", without a guess. No more than one active worker, without nested agents. The model of the executor is not the trainable Student/Unit. The reviewer reads the sources, the diff and the saved raw/receipts. Independence means a separate reviewer, not another model; call a self-check just that. No repeated Train/Predict or warm-ups for the sake of the review. After compaction restore the passport, the stage and the actual counts; the summary is not a new assignment.
 
 **The parallel session improving the cards.** By Luba's direct division of the work, another session reads the reasoning of the executor and edits only the cards: it does not change the code, data, weights or runtime and does not launch experiments. Therefore its documentation edits and a new HEAD with such edits do not create a conflict for launching a ready experiment. The executor works by the fixed passport; the documentation session does not require a stop, a repeated personal admission or a new traversal of AGENTS/skills. A real overlap is possible only with actual work on the same executable files or state; it must not be assumed from one Markdown edit.
 
@@ -314,7 +314,7 @@ The user's criterion: any actually measured useful gain in the process of real t
 
 **The visible order before execution:** execute only the concrete subcase of the assigned row of [the single index](00-execution-index.md), with a recipe filled in advance by the author: subject, Student, initial state, data, host, command and budget. The executor's model is its current one by default without override. The executor does not choose another subcase and does not investigate how to fill the gaps; the author closes them before the hand-over of the assignment. Do not automatically launch the historical budgets and the whole set of subcases. In the absence of a proven training link the author refines source→state→consumer and does not assign a check entirely outside training. Do not invent additional lessons for a formal admission.
 
-**The rule of success of each task (Luba, 19.10.2026):** any actually measured useful improvement is a success in this indicator and subject topic: speed of training/answer, CPU, RAM/VRAM, effort, number of lessons/updates, size of the state, layers of the model, Unit/Flow, accuracy and other useful quantities. A growth of accuracy is not mandatory. The other changes and deteriorations are shown next to it; a success in RAM and a deterioration of accuracy are possible at the same time. A local measured effect is recognized as a local success with limits, without a mandatory series of repeated launches. A comparison needs identical work and a comparable measurer. A correction of a measurer is a success of reliability; a change of a label/units does not equal a physical speed-up. This is not an admission to publication and not a claim about another unmeasured capability. The passport keeps the conditions of the experiment; the permission for an already assigned program acts without a repeated personal approval of each version. Concrete missing inputs are stated separately.
+**The rule of success of each task (Luba, 19.10.2026):** any actually measured useful improvement is a success in this indicator and subject topic: speed of training/answer, CPU, RAM/VRAM, effort, number of lessons/updates, size of the state, layers of the model, Unit/Flow, accuracy and other useful quantities. A growth of accuracy is not mandatory. The other changes and deteriorations are shown next to it; a success in RAM and a deterioration of accuracy are possible at the same time. A local measured effect is recognized as a local success with limits, without a mandatory series of repeated launches. A comparison needs identical work and a comparable measurer. A correction of the meter is a success of reliability; a change of a label/units does not equal a physical speed-up. This is not an admission to publication and not a claim about another unmeasured capability. The passport keeps the conditions of the experiment; the permission for an already assigned program acts without a repeated personal approval of each version. Concrete missing inputs are stated separately.
 
 **Participation in training is a mandatory boundary of a task:** before the execution, the real trainable recipient, the writing of the lesson/the changed state and the reading of this state in the course of training are named; the initial state, the lessons and the exam are comparable, except for one chosen factor. The real training of neural weights or of the trainable memory of a Unit is measured. Sections before and after the update are also admissible if training or the use of the learned state depends on them: loading, preparing pairs, restoring, outputting a result. For each, state the file/method of the original code, the dependency chain, what is broken and how to fix it. The absence of a new update in such an experiment does not exclude it by itself; extra lessons for the sake of a tick are not needed. OUT_OF_LEARNING_SCOPE refers only to checks that are not connected at all to training and its result.
 
@@ -383,7 +383,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D02):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: block-body and expression-body, an empty body, identical names in the opposite order; do not present a single-label success as the fulfilment of all responsibilities.
+**M(D02):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: block-body and expression-body, an empty body, identical names in the opposite order; do not present a single-label success as the fulfilment of all responsibilities.
 
 <a id="d03"></a>
 ## D03 — check profile: SQL
@@ -398,7 +398,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D03):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: a customer without an order, nullable paid, duplicate orders; the SQL dialect is fixed. A permutation of aliases without a change of meaning is a negative control.
+**M(D03):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: a customer without an order, nullable paid, duplicate orders; the SQL dialect is fixed. A permutation of aliases without a change of meaning is a negative control.
 
 <a id="d04"></a>
 ## D04 — check profile: EN→RU
@@ -413,7 +413,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D04):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: `may not` requires a given context; names with punctuation and an unknown name do not permit losing the negation.
+**M(D04):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: `may not` requires a given context; names with punctuation and an unknown name do not permit losing the negation.
 
 <a id="d05"></a>
 ## D05 — check profile: RU→EN
@@ -428,7 +428,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D05):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: «не обязан открывать» (is not obliged to open) against «обязан не открывать» (is obliged not to open); number 12 against 21. A permutation of whitespace is a control without a new law.
+**M(D05):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: «не обязан открывать» (is not obliged to open) versus «обязан не открывать» (is obliged not to open); number 12 against 21. A permutation of whitespace is a control without a new law.
 
 <a id="d07"></a>
 ## D07 — check profile: Choice of intent and route
@@ -443,7 +443,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D07):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: an empty request, a mixed task code+translation, a rare intent without train support; a permutation of irrelevant punctuation is a control.
+**M(D07):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: An empty request, a mixed code+translation task, a rare intent without train support; a permutation of irrelevant punctuation is a control.
 
 <a id="d08"></a>
 ## D08 — check profile: The sequence of actions Unit/Flow
@@ -458,14 +458,14 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D08):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: cancellation before/after completion, diamond dependency, empty output, two valid alternatives; a faulty dependency is not counted as an accelerated successful Flow.
+**M(D08):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: cancellation before/after completion, diamond dependency, empty output, two valid alternatives; a faulty dependency is not counted as an accelerated successful Flow.
 
 <a id="d09"></a>
 ## D09 — check profile: Answers from sources
 
 **Topic of the training (domain):** The subject topic of the source documents is not established; in the conditional example, facts about the status of the project Cedar.
 
-**Task / language / direction:** An answer from sources with a date and a confirmation; GraphRAG is a possible mechanism, not a topic.
+**Task / language / direction:** An answer from the sources with a date and confirmation; GraphRAG is a possible mechanism, not a topic.
 
 **Input/gold:** Cedar status at a certain date: an outdated source does not confirm the current date; a missing source context requires a refusal/a clarification.
 
@@ -473,7 +473,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D09):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: no seeds, stale seeds, two conflicting dated documents, a short useful item after a too long one; the absence of knowledge admits a refusal.
+**M(D09):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: no seeds, stale seeds, two conflicting dated documents, a short useful item after a too long one; the absence of knowledge admits a refusal.
 
 <a id="d10"></a>
 ## D10 — check profile: TypeScript/Angular, conditional
@@ -488,7 +488,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D10):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: null/undefined, late emission after destroy, identical identifier names in different scopes; the types and the framework version are fixed.
+**M(D10):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: null/undefined, late emission after destroy, identical identifier names in different scopes; the types and the framework version are fixed.
 
 <a id="d11a"></a>
 ## D11a — check profile: HE→EN, conditional
@@ -503,7 +503,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D11a):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: an unknown name, RTL punctuation, diacritics variants; gold is checked by a native speaker/a reliable source before the comparison.
+**M(D11a):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: an unknown name, RTL punctuation, diacritics variants; gold is checked by a native speaker/a reliable source before the comparison.
 
 <a id="d11b"></a>
 ## D11b — check profile: EN→HE, conditional
@@ -518,7 +518,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D11b):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: the gender/referent is given by the context; the absence of Cyrillic does not prove Hebrew. A Spanish answer is a negative control of the target language.
+**M(D11b):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: the gender/referent is given by the context; the absence of Cyrillic does not prove Hebrew. A Spanish answer is a negative control of the target language.
 
 <a id="d12a"></a>
 ## D12a — check profile: ES→EN, conditional
@@ -533,7 +533,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D12a):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: diacritics, an admissible null subject with a known referent, an unfamiliar name; a Russian input is not ES→EN.
+**M(D12a):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: diacritics, an admissible null subject with a known referent, an unfamiliar name; a Russian input is not ES→EN.
 
 <a id="d12b"></a>
 ## D12b — check profile: EN→ES, conditional
@@ -548,7 +548,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D12b):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: a Spanish against a Hebrew target with a common source signature; exact-match does not penalize the variants allowed in advance.
+**M(D12b):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: a Spanish against a Hebrew target with a common source signature; exact-match does not penalize the variants allowed in advance.
 
 <a id="d13"></a>
 ## D13 — check profile: Figma→HTML/CSS, conditional
@@ -563,7 +563,7 @@ Each D recipe creates a separate **M(D, subcase)** before/after A and B: sec/upd
 
 **This mechanism:** CONDITIONAL actual TransformerEmbeddingKnnLogicalUnit consumer for these text lessons. The Corpus/cache policy is one and the same; the meaning of the answer must not change at parity. The saved latency/RAM or an increased availability within the budget is a benefit in its own right.
 
-**M(D13):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the own output. Control/edge: a long localized caption, a narrow viewport, identical colours with a different hierarchy; a text judge does not prove the rendered geometry.
+**M(D13):** score/rank/returned-output parity, timeout/fallback coverage, native latency/allocations and storage; the mechanical observable is the state/vector/gradient chosen above and the recipient's own output. Control/edge: a long localized caption, a narrow viewport, identical colours with a different hierarchy; a text judge does not prove the rendered geometry.
 
 ## Branches not included
 

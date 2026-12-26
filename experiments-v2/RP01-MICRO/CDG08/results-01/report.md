@@ -1,7 +1,7 @@
 # Experiment 82: there is no break, there is an even steep slope; and my statement is refuted: a larger budget does not cure a late damage, it must be rolled back
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -14,7 +14,7 @@ hypothesis_status: `REFUTED` for arm B: my statement from experiment 81 was not 
 The raw files: [the summary](n63c-probe.json),
 [switching off after the 60th](A_cut_after_60/dose-curve.json),
 [a late switching off with 120 lessons of repair](B_cut_after_80_big_budget/dose-curve.json),
-[the course of the work](progress.log),
+[the work log](progress.log),
 the card: [COLLISION-CLIFF-AND-LATE-BUDGET-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-CLIFF-AND-LATE-BUDGET-01.md).
 
 ## All three built-in checks are passed
@@ -45,7 +45,7 @@ reproduction in a row.
 With two points (40 and 80) this looked like a break with an edge, and in experiment 81 I wrote "detection
 has a shelf life". **This wording must be downgraded.** There is no threshold that one must
 manage to slip through. There is **an even steep price for every lesson of delay**, and so
-any speeding up of the detection gives a gain and not getting in before some line.
+the gain comes from any speeding up of the detection, not from getting in before some line.
 
 My prediction for this arm (+0.2…+0.5) turned out slightly pessimistic: it came out +0.578.
 
@@ -97,8 +97,8 @@ to drag from.
 | far | **+0.0441** | +0.0079 | **−0.1470** |
 | **sum** | **+0.9199** | +0.2310 | **−0.2066** |
 
-At the fortieth lesson **all three outside rows are still in plus**. At the eightieth **all three are in
-minus**. The repair of one row can raise a healthy set and **cannot resurrect
+At the fortieth lesson **all three outside rows are still positive**. At the eightieth **all three are
+negative**. The repair of one row can raise a healthy set and **cannot resurrect
 a spoiled one**: the treatment works while there is something to protect and not when there is nothing any more.
 
 ## What follows from here for the product
@@ -111,7 +111,7 @@ a spoiled one**: the treatment works while there is something to protect and not
 3. **So saved states are obligatory.** If there is no rollback, a late spoiling becomes
    an irreplaceable loss: the repair does not pull it out with any budget.
 4. **The limit of the applicability of the treatment is named by a number:** it works while the outside rows
-   are still in plus. As soon as they went into minus, the repair of one row only drags
+   are still positive. As soon as they have gone negative, the repair of one row only drags
    the advantage over.
 
 ## The limits
@@ -120,7 +120,7 @@ a spoiled one**: the treatment works while there is something to protect and not
 2. **Five points of a curve are five points.** The slope between the 40th and the 80th lesson is measured by two
    stretches of twenty lessons; what happens inside every stretch the experiment does not say.
 3. **All points of the switching off fall on the end of a stretch of repair** in the cycle, so the phase of the cycle
-   drops out of the comparison, but the conclusion refers only to this phase too.
+   drops out of the comparison, but by the same token the conclusion applies only to this phase.
 4. **Arm B is twice as long as all former arms of the thread.** This is deliberate, the question was about the budget.
 5. **The repair goes only to the place of the collision.** Perhaps a late damage is cured by sharing
    the repair over the set, as in experiment 75; this experiment did not check that, and I cannot claim
@@ -128,7 +128,7 @@ a spoiled one**: the treatment works while there is something to protect and not
 6. **The advantage is measured** and not the overall quality of the model.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 
@@ -142,7 +142,7 @@ the external teacher: zero.
 > (after the 80th lesson) and the same budget (120 lessons of repair) and changed one thing: it distributed the repair
 > over all four rows of the set instead of one. The result is **+1.2702 against −0.0688**, that is
 > 119.5 % of the reference point instead of minus 6.5 %. The sharing takes almost nothing away from the place of the collision
-> (+0.226 against +0.239) and gives to all the others. **A late damage is curable**; I treated it not
+> (+0.226 against +0.239) and gives to all the others. **A late damage is curable**; I did not treat it
 > in the right way. What of this report **stays true**: a larger budget given to one
 > row really does not help; what decides is not the budget but the width of the set of the repair. The conclusion about
 > the even price of delay is not affected either. The original text is kept.

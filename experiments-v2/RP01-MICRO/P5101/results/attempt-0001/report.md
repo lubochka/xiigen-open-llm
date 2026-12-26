@@ -207,4 +207,4 @@ The file `27.TranslationDomain/TranslationTrainedUnits.cs`, the class `ExecutorU
 5. As a separate task, the same protection on the path of nearest neighbours: now an honest
    refusal on an unfamiliar topic rests not on the factor but on the threshold of common words.
 
-No new starts were made for the sake of composing the report.
+No new launches were made for the sake of writing the report.

@@ -1,0 +1,40 @@
+# Current cards: changes and the independent check
+
+Date: 16 November 2026. Product slice: `12ba8f35b8320a9a6ba2f348189da60c419d3317`; audit window: 5 October to 16 November. Continuation of the previous published package `297c448e4a84` / planning `496665169cfd`. The current findings and small works are in [13](13-consumer-admission-and-state-findings.md) and [14](14-next-small-transfers.md).
+
+## Changed current tasks
+
+| Document | Concrete change | What is enough for the next executor |
+|---|---|---|
+| [README](../../../README.md) and [01 — registry](../../../01-registry.md#executor-next) | The current entry, the active paragraph "What to take now" itself and the Q11 row were corrected. The repeat of the server metadata/metrics repair is withdrawn. Q60 stays first; the work of the executor already assigned to Q11 is not interrupted | The ready matcher in the former `Any`, the three former pairs and one additional read |
+| [02 — state and fixture](../../../02-learning-state-and-fixtures.md) | The existing test helper with real loads is separated from the ordinary host lifecycle. The state and the minimal preparation are common to the shared case and the ordinary entry | Use the ready state; if there is none, only the former three calls of one lesson each |
+| [03 — execution and check](../../../03-test-and-execution-contract.md) | `Selected` does not replace the gate. An absent input differs from an explicitly present invalid one. The subject verdict and confidence are observed on the same actual call | The former deferred case, two addressed refusals, an observation in the existing wrapper; no new matrix |
+| [19 — translation memory](../../../19-translation-memory-coverage.md) | The accumulated training flag is kept between batches. S1 clarifies the known NEW-16.04 with a supported held-out-only batch on the present API | Continue the existing one-lesson test with one standard check batch and the former evaluation; zero new training rows |
+| [20 — Q11](../../../20-prompt-domain-e2e.md#audit-20261116-next) | Three current parts: admission/retained input; a targeted refinement of the existing shared restore; the ordinary producer/lifecycle. Not only the top but also the outdated orders in §1–6 were corrected | A: zero new lessons; B: the same call and the former fixture; C: the former deferred case through the ordinary caller and, separately, one familiar answer |
+| [74 — correction address](../../../74-knn-domain-constructor-transfer.md) | A wrong explicitly passed owner/state gives an addressed refusal, not the choice of another owner. The subject result relates to the same call; a new instance after restore is acceptable if identity/type/provenance is kept | The former single addressed correction and a preserved neighbour; no new set is added |
+
+Seven current core documents, the audit index and the pointer of the previous plan 09 were changed. In planning, README and the six-week summary were synchronized. Separately, the current report 13, plan 14 and the machine-readable scope were clarified after the independent reconciliation of the origin of S1. **All 124 work IDs and their order are kept; no new work items and no new experiments were created.**
+
+## What the independent review checked
+
+**Current APIs and outdated tasks.** The Q11 review compared the nine initially changed core documents with their source versions and the current 13/14. In card 20, orders were found remaining inside the text that told the executor to create the already existing contracts/catalog/consumer, assistant factory, typed overload, routed entry and test file. These concrete places were corrected. The legacy static pre-route is separated from the already implemented bypass in the learned composition. Historical test names, files, large budgets and the example command with `attempt-0001` are explicitly assigned to the former task setup, not to the next task.
+
+**Training and answer paths.** The Wiki answerer `ProjectLocalWikiOrchestrator` is the third recipient of the common composition. The producer of the retained decision and its gate relate to a separate training path. A familiar answer through HTTP/assistant is not taken as proof that the training producer is connected. That producer is checked by the existing deferred case through the ordinary caller. DTO validation is not declared proof of the origin of the model.
+
+**Observation without retraining.** The runtime already copies the recipient's metrics/evidence. For the shared restore, what is corrected is the observation of `confidence` and of the recipient verdict from the same `FlowResult`, not the transfer of fields anew or a comparison of all 19 numbers. The saved 1/1 and 12/12 stay former runs, and the commit `12ba8f35b832` itself is DRAFT. The ordinary host lifecycle is not closed by this test composition.
+
+**Novelty of S1.** The second reviewer found the preceding [NEW-16.04, lines 43–45](https://github.com/lubochka/xiigen-planning/blob/496665169cfd5aa5957ed641a15826059f8a4aa3/llm%20mvp/design%20to%20code%20session/replanning/possibleDifs/16-INDEPENDENT-NEW-GAPS-KNN-CORRECTIONS-AND-UNIT-TRUTH-2026-10-16.md#L43-L45). Root independently re-read the pinned source; blob `947f16de94763c3a0cd653cd34b326fd71d082c9`. The reset of the flag after an unknown-only batch was already described on 16 October, with a source-verified status and an unmeasured RP01 causal impact. The present clarification gives a standard held-out-only batch and a small repair of the versioned API. The wording "new mechanism" from the intermediate M1 was corrected in 13/14, the scope, the cards and planning. The former mechanism is not counted as a new finding or as an observed Tatoeba incident.
+
+**Planning.** Planning was checked by a separate reader against the source files. The current C2/C3, the known S1, Q60 first and A/B/C are consistent. The history of 1 258 commits is pinned at `98c4239e4a0c`, then four documentary commits up to the last publication and three new commits. Old historical NEXT do not become the current queue. The ambiguous "extend with passing of confidence" was replaced with "with a check of the passing": the fields already exist in the runtime.
+
+The blocking documentary contradictions that were found were corrected before the cards were published. The architecture, planning/review, prompt, learning-path, QA, testing/debug and human-communication skills were applied in their area; the exact files and the limits of reading are listed in [scope](evidence/consumer-review-scope.json). A full re-reading of all historical agent rules or a re-certification of all works is not claimed.
+
+## Checks of the documentary stage
+
+[The machine-readable result](evidence/current-card-checks.json) keeps the source and final Git blob IDs, the document changes, the registry invariant and the check of added/changed local links. The fingerprints relate to the publication of the text, not to a bit-for-bit comparison of models. Historical Windows links are not reassigned en masse.
+
+The nine saved TRX were analysed separately with a check of the counters against the individual results; this is [a reading of old executions](evidence/current-native-result-boundaries.json), not a new native check. New builds, test runs and training: **0**. The environment has no `dotnet`/`pwsh`; product code, tests, sets and weights were not changed by this audit. The sufficient future check of each edit is limited by [plan 14](14-next-small-transfers.md); after it the executor moves on through the cards.
+
+## Publication
+
+The new conclusions are already published in two separate stages: [M0](https://github.com/lubochka/llm_mvp_core/commit/d6513312f63550a17ddd8a79ccfe126e9fba6ce8), [M1](https://github.com/lubochka/llm_mvp_core/commit/edabc2b70df80da66b8aa18a81643c038a851516). The current cards and planning are published in the next stage with a check of the expected head, without force. The final SHAs and the result of reading the remote refs will be in a separate final receipt; this document does not present a future push as done.

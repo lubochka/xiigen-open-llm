@@ -15,7 +15,7 @@ Write exactly 10 rows, batch 2/2. Domain quota is 1000 total, shared by its allo
 {
   "goal_ru": "Translate ordinary text, keeping the curly braces, the case and the full name of every placeholder.",
   "instructions": "Compose short interface messages with 1–3 placeholders in curly braces. These names are an exact contract of the simulation and not a text for a translation. The chosen translates the surrounding phrase and keeps the list of placeholders letter by letter; the rejected changes exactly one name of a placeholder or its case, keeping the other text and the other placeholders. Write protected_tokens_expected and changed_token into the metadata. The number of placeholders and the presence of a name are checked by the raw text; do not correct the data automatically during the check. Do not introduce at the same time a wrong number, currency, order of arguments, time or meaning of the phrase. In every batch vary the positions and the lengths of the names. If a name repeats in the source, the same multiplicity is required when the contract of the translation implies it. For HE keep the logical Unicode order; do not reverse the letters by hand for the sake of an RTL display. A static check of the names is an admission of data, and a training improvement exists only after an actual training of the translator on these pairs.",
-  "answer_contract": "Only a translation of the source text into the target language; the metadata and an explanation do not enter the answer.",
+  "answer_contract": "Only a translation of the source text into the target language; the metadata and an explanation are not part of the answer.",
   "hard_constraints": [
     "FORBIDDEN: A change of numbers, units, the semantic verb or the direction of the translation together with the placeholder.",
     "FORBIDDEN: An automatic repair of the chosen side during an evaluation of the student that hides an error of the model.",
@@ -124,8 +124,8 @@ chosen and rejected must be full answers to the same visible prompt; preserve al
     "chosen": "File {fileName} contains {rowCount} rows.",
     "rejected": "File {fileName} contains {rowsCount} rows.",
     "error_tag": "tr06_placeholder",
-    "rationale": "The extra s in {rowsCount} creates another name of the parameter; the change cannot be justified by a more natural English name.",
-    "simple_check": "The extra s in {rowsCount} creates another name of the parameter; the change cannot be justified by a more natural English name.",
+    "rationale": "The extra s in {rowsCount} creates a different parameter name; the change cannot be justified by a more natural English name.",
+    "simple_check": "The extra s in {rowsCount} creates a different parameter name; the change cannot be justified by a more natural English name.",
     "counterexample": "If the contract of the application admits the alias rowsCount in advance, this contrast ceases to prove an error. In the simulation aliases are forbidden explicitly.",
     "status": "PUBLIC_REFERENCE_NOT_GENERATED",
     "metadata": {

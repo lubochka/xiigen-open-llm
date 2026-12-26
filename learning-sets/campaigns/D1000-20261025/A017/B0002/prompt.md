@@ -15,7 +15,7 @@ Write exactly 10 rows, batch 2/2. Domain quota is 1000 total, shared by its allo
 {
   "goal_ru": "Keep the explicitly expressed gender of a participant and the agreement, without guessing it by a profession or a name.",
   "instructions": "Create 10 new short situations with one participant: 5 with an explicitly female and 5 with an explicitly male referent. The source must contain a pronoun or an unambiguous agreement and, where necessary, a visible context about whom the pronoun refers to. The chosen keeps this information; the rejected replaces it by another gender, leaving the number, the time, the event and the profession the same. Distinguish grammatical_gender and the explicitly reported information about the referent: the grammatical gender of an inanimate noun does not mean the sex of a person. Do not draw the conclusion «программист — мужчина» (\"a programmer is a man\") or «медсестра — женщина» (\"a nurse is a woman\") from a stereotype. For an English source without a given gender do not invent a woman/a man: such a case belongs to the card of a conditional clarification or requires a neutral translation if it is naturally possible. Do not include a simultaneous change of singular/plural: the number is a separate micro-goal. Keep the lemma, the word form, the gender, the number and the role in the companion metadata; do not merge different word forms into one text only because they have one lexical family.",
-  "answer_contract": "Only a translation of the source text into the target language; the metadata and an explanation do not enter the answer.",
+  "answer_contract": "Only a translation of the source text into the target language; the metadata and an explanation are not part of the answer.",
   "hard_constraints": [
     "FORBIDDEN: Determining the sex by a profession, a name, the statistics of a corpus or a gender stereotype.",
     "FORBIDDEN: A change of the number, the negation, the action or the relation of time together with the gender.",
@@ -126,8 +126,8 @@ chosen and rejected must be full answers to the same visible prompt; preserve al
     "chosen": "The client said that he was tired.",
     "rejected": "The client said that she was tired.",
     "error_tag": "tr04_explicit_gender",
-    "rationale": "The male referent is given in the source; the rejected changes it with the state of tiredness kept.",
-    "simple_check": "The male referent is given in the source; the rejected changes it with the state of tiredness kept.",
+    "rationale": "The male referent is given in the source; the rejected changes it while the state of tiredness is kept.",
+    "simple_check": "The male referent is given in the source; the rejected changes it while the state of tiredness is kept.",
     "counterexample": "A grammatically masculine name of a profession without additional evidence does not always set the sex of the referent. Here the proof is the full text, including the pronoun.",
     "status": "PUBLIC_REFERENCE_NOT_GENERATED",
     "metadata": {

@@ -1,6 +1,6 @@
 # Can the nodes of the queue be run anew at all: a check by their own code
 
-23 October 2026. Checker: Claude Opus 5 in Claude Code, the default session model.
+23 October 2026. Checker: Claude Opus 5 in Claude Code, the default model of the session.
 
 The question was put directly: why for most rows of the queue a repeated full
 cycle in one session is not shown. The answer below is not a reasoning, but a reading of **the input code of the nodes themselves**: what

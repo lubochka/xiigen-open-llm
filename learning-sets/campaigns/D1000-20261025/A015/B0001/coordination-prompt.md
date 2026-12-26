@@ -15,7 +15,7 @@ Write exactly 10 rows, batch 1/3. Domain quota is 1000 total, shared by its allo
 {
   "goal_ru": "Convey the presence or the absence of a completion by an explicitly given moment, without equating the grammatical systems of three languages.",
   "instructions": "Compose short stories with one action and an explicit time point. In one class the text directly says «уже закончил» (\"already finished\"), in the other «ещё делал и не закончил» (\"was still doing and did not finish\"). The chosen keeps the state of completion; the rejected changes only it. Do not declare the basic tenses of the languages one-to-one: the Russian aspect, the English aspect and the Hebrew tense are not one field. Write separately the source grammatical form and the semantic completion_status. If the completion in the source follows neither from the form nor from the context, send the example for a review or to TR10-CONDITIONAL, do not add a hidden meaning. In every batch of 10 lines there must be 5 completed and 5 in_progress_not_finished. Do not replace this lesson by the task of recognizing one word \"finished\": vary the verbs and the context, keeping a provable boundary. Both sides must stay natural; the distinguishing verb/morpheme must not disappear after a real tokenization or a truncation.",
-  "answer_contract": "Only a translation of the source text into the target language; the metadata and an explanation do not enter the answer.",
+  "answer_contract": "Only a translation of the source text into the target language; the metadata and an explanation are not part of the answer.",
   "hard_constraints": [
     "FORBIDDEN: A comparison of yesterday/tomorrow, a change of the participant or the object as a second defect.",
     "FORBIDDEN: A statement that every Russian perfective/imperfective tense has one obligatory equivalent in EN/HE.",
@@ -135,8 +135,8 @@ chosen and rejected must be full answers to the same visible prompt; preserve al
     "chosen": "At noon, he was still reading the letter and had not finished.",
     "rejected": "At noon, he had already finished reading the letter.",
     "error_tag": "tr03_completion",
-    "rationale": "The source directly denies the completion of the reading at noon; the rejected asserts the opposite result.",
-    "simple_check": "The source directly denies the completion of the reading at noon; the rejected asserts the opposite result.",
+    "rationale": "The source explicitly denies the completion of the reading at noon; the rejected asserts the opposite result.",
+    "simple_check": "The source explicitly denies the completion of the reading at noon; the rejected asserts the opposite result.",
     "counterexample": "If only «он читал письмо» (\"he was reading a letter\") is left, the chosen result requires a repeated evaluation: the context about the incompleteness is deleted.",
     "status": "PUBLIC_REFERENCE_NOT_GENERATED",
     "metadata": {

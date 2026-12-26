@@ -3,7 +3,7 @@
 The experiment "saved features and accessible laws" (the passport P74-PRIMARY-01, the subcase "coverage of the markers against an accessible right law", the number of the subcase P74.1).
 
 The domain: **Documentation**, facts about the project Cedar (the owner, the status, the date of the release, the language).
-The executor: **Opus 5** (`claude-opus-5`), the default model of the session; the mode of reasoning is not disclosed by the platform. The identifier of the executor: `UNKNOWN_IN_SUBAGENT`.
+The executor: **Opus 5** (`claude-opus-5`), the default model of the session; the reasoning mode is not disclosed by the platform. The identifier of the executor: `UNKNOWN_IN_SUBAGENT`.
 The checker: **was not performed**: there is no independent checker in this session, I did not look for another model.
 
 execution_status: **COMPLETED**.
@@ -130,7 +130,7 @@ I do not count an expectation as a result; all the numbers above are from one pe
 - I explain the difference in time between the examinations neither by noise nor by a one-time preparation of the execution environment: there was no separate control.
 - There is no independent check. All the conclusions are a result of one executor.
 
-**The exact source method and the proposed candidate of a transfer (the decision belongs to Luba; the main code does not change automatically).**
+**The exact source method and the proposed candidate of a transfer (the decision belongs to Luba; the main code is not changed automatically).**
 
 The source method: `ComputeCoverage` in `35.ExperimentsV2/Experiments/E42DiskManagerV2.cs`, lines 94–98, and its use in `Run` on lines 41, 52, 68 and 72–81, where the result of the coverage is published under the name of the primary metric `knowledge_retention`.
 

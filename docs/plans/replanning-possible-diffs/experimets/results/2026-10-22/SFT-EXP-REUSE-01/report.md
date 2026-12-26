@@ -2,7 +2,7 @@
 
 The experiment "reuse of the exponential in the backward pass"
 (number 45 in the execution index). The area is training the model on C# with an ordinary
-training pass. The executor is the default session model; there was no separate
+training pass. The executor is the default model of the session; there was no separate
 checker.
 
 **Execution: not started.** The assigned precondition artifact is absent,

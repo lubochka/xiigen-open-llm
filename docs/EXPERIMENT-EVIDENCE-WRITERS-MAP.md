@@ -14,13 +14,13 @@ question: where a trial is permitted to write.
 This document answers the question **"what is already closed"** without a repeated measurement. It is needed
 because the coverage was measured anew twice and gave contradictory numbers: a static
 count by matches of the sink's name does not tell a real writer into the working copy from a
-trial that writes into a temporary folder. The numbers below were measured from the storage and not
+trial that writes into a temporary folder. The numbers below were measured from the repository and not
 from matches in text.
 
 Related documents: `docs/EVIDENCE-SCOPES-HOWTO-ru.md` (the boundaries of evidence),
 `docs/skills/test-integrity-SKILL.md` (what must not be done to a trial for the sake of a green result).
 
-## The decision by trees: where the sink is needed and with which policy
+## The decision per tree: where the sink is needed and with which policy
 
 The decision was made by the architect and is recorded here once, so that the differences between the trees are not
 worked out anew.
@@ -34,10 +34,10 @@ worked out anew.
 
 ### Why for training artifacts the verdict is taken by the actual path of the run
 
-The architect's amendment of 9 November 2026, after measuring the live tree.
+The architect's correction of 9 November 2026, after measuring the live tree.
 
 The stable parent of the attempt `training-artifacts/engineering-checks/rp01-stage-timing-20261016`
-is already tracked by the storage (228 files in 36 subfolders). Every run creates a **new
+is already tracked by the repository (228 files in 36 subfolders). Every run creates a **new
 unique** folder of the form `parity-…`, `runner-…`, `admission-…`. So this writer structurally does not overwrite foreign published
 bytes.
 
@@ -45,19 +45,19 @@ Two extremes follow from this, and both are wrong:
 
 - to judge whether something is published **by the stable parent**: the refusal would always fire, and the check
   could never record an observation again. This directly breaks the rule "evidence
-  is submitted to the storage and not erased";
+  is submitted to the repository and not erased";
 - to judge **by the unique child folder and consider the protection switched on**: it is always empty,
   the refusal will never fire, and the protection adds nothing while the path is unique.
 
 The accepted decision: a sink with the policy of refusal, the verdict by the **actual target path**.
-Today the refusal does not fire even once, and this is right: the record of an observation passes. It will fire
-only if someone later passes an already published path: then the record will be visibly
-declined by an exception with the exact path. A redirect is forbidden here: nothing may be ignored under
+Today the refusal does not fire even once, and this is right: writing an observation succeeds. It will fire
+only if someone later passes an already published path: then the write will be visibly
+rejected by an exception with the exact path. A redirect is forbidden here: nothing may be ignored under
 the training artifacts.
 
-## Writers that have been moved
+## Writers that have been switched to the sink
 
-"Tracked files" is the number of files that the storage tracks in the target folder as of
+"Tracked files" is the number of files that the repository tracks in the target folder as of
 9 November 2026. "Date" is the first commit that brought the use of the sink into this file.
 
 | Trial | What it checks | Target folder | Policy | Tracked files | Date |
@@ -81,24 +81,24 @@ the training artifacts.
 | `TranslationWordRoleConsistencyTests` | the consistency of the role of a word | `artifacts/fbe/FIX-124-S05/attempt-0001` | redirect | 16 | 2026-11-09 |
 | `TranslationBatchTypeMismatchRollbackTests` | a rollback on a mismatch of the batch type | `Tests/ExperimentFixes` | redirect | 195 | 2026-11-09 |
 
-Moved writers in total: **17**, of them **4** with the policy of refusal.
+Writers switched to the sink in total: **17**, of them **4** with the policy of refusal.
 
 Separately: `WarmupFirstSupervisedUpdateTests` (the first training update after the warmup)
-uses only the check of being published, without a record through the sink. This is a **reader of the
-verdict and not a writer**; it does not enter the count of writers.
+uses only the check of being published, without a write through the sink. This is a **reader of the
+verdict and not a writer**; it is not part of the count of writers.
 
 ## Checked and turned out false
 
 | What was checked | Why it turned out to be a false finding |
 |---|---|
-| Five candidates for writing into training artifacts | The root turned out to be fake: it resolved into a temporary folder with a substituted solution file and not into the working copy. The names of these five candidates were not passed to me in the work order; I did not restore them from memory |
-| Matches of the sink's name in text as a measure of coverage | A static measurement by matches gave contradictory numbers twice: it does not tell a writer into the working copy from a record into a temporary folder and does not tell a writer from a reader of the verdict |
+| Five candidates for writing into training artifacts | The root turned out to be fake: it resolved into a temporary folder with a fake solution file and not into the working copy. The names of these five candidates were not passed to me in the work order; I did not restore them from memory |
+| Matches of the sink's name in text as a measure of coverage | A static measurement by matches gave contradictory numbers twice: it does not tell a writer into the working copy from a write into a temporary folder and does not tell a writer from a reader of the verdict |
 | Reading with a check of the fingerprint | Such a trial only compares bytes already published and writes nothing; it does not need the sink |
-| The name of a tree inside an exclusion filter | A match of the name of a tree in a filter string does not mean a record into this tree |
+| The name of a tree inside an exclusion filter | A match of the name of a tree in a filter string does not mean a write into this tree |
 
 A separate false alarm about this same writer: it was expected to overwrite published
 bytes. The measurement showed that it does not: every run creates a new unique folder. The danger
-here is not overwriting but the **form of the storage**: unpublished leftovers of runs inside
+here is not overwriting but the **form of the repository**: unpublished leftovers of runs inside
 a published tree.
 
 ## Not checked yet
@@ -114,7 +114,7 @@ really resolves into the working copy (checked by the existence of the project f
 root), and the target folder lies in one of the trees of the table of decisions above. It has to be checked
 by reading the code that resolves the root and not by a match of strings.
 
-## The state of the tree of training artifacts on 9 November 2026
+## The state of the tree of training artifacts as of 9 November 2026
 
 `training-artifacts/engineering-checks/` has three tracked roots of engineering checks:
 `dpo-zero-weight-exclusion-20261102`, `rp01-stage-timing-20261016`,
@@ -125,7 +125,7 @@ Inside `rp01-stage-timing-20261016` after the transfer and the checking runs:
 | What | How many |
 |---|---|
 | Folders on disk | 98 |
-| Of them tracked by the storage | 36 (228 files) |
+| Of them tracked by the repository | 36 (228 files) |
 | Of them created by the checking runs of this transfer | 32 (148 files) |
 | Of them **empty**, without a single file | 30 |
 
@@ -138,15 +138,15 @@ negation rule wins, the path is explicitly included).
 
 The former measurement of the disk gave "50 unpublished leftovers of past runs". The analysis
 showed that these are not 50 leftovers with evidence but **30 empty folders plus 20
-folders of the same checking run** (now there are 32 of them). The storage shows only 32
+folders of the same checking run** (now there are 32 of them). The repository shows only 32
 untracked paths, because it tracks files and not folders: an empty folder does not exist
 for it.
 
-A practical conclusion for the decision about the form of the storage: not 50 leftovers have to be submitted to the storage
+A practical conclusion for the decision about the form of the repository: not 50 leftovers have to be submitted to the repository
 but only the folders with files. Thirty empty folders contain no evidence at all:
 they are traces of runs that created the root and wrote nothing into it.
 
-The decision about the leftovers is made by the owner of the tree: either the folders with files are submitted to the storage
+The decision about the leftovers is made by the owner of the tree: either the folders with files are submitted to the repository
 as observations, or the check receives a run folder outside the published tree. The second
 way requires a separate decision, because a redirect into an ignored folder under the
 training artifacts is forbidden.

@@ -163,7 +163,7 @@ Fallback consistency contract: when `MultiSubPhaseRouterUnit` delegates to a sin
 
 ### The reader of an interpretation correction bound to its source (2026-11-03)
 
-(The row `S07` of the queue of leftovers: a correction of a claim must be read together with the historical
+(The row `S07` of the remainder queue: a correction of a claim must be read together with the historical
 result.)
 
 **What there was.** Interpretation corrections exist as a saved audit package
@@ -215,7 +215,7 @@ the claimed fingerprint is not trusted. Then the pointer inside the document mus
 `CLAIM_CORRECTION_SOURCE_NOT_PARSABLE`, `CLAIM_CORRECTION_PACKAGE_NOT_PARSABLE`.
 
 **The raw value and the interpretation lie separately.** `ClaimCorrectionReading` carries both the raw value
-from the document itself by the pointer, and the authoritative interpretation of the audit, and the state of the interpretation.
+from the document itself at the pointer, and the authoritative interpretation of the audit, and the state of the interpretation.
 One cannot be substituted for the other: these are different fields of one answer.
 
 **What this does NOT do.** It does not connect the correction to a report builder: there is no such builder in the
@@ -225,7 +225,7 @@ check the provenance of the audit package itself: the fingerprint is computed fo
 package. The pointer is supported in the accepted form (parts separated by a slash, service characters as `~1` and
 `~0`); choosing a line by its number is not supported, and this is stated directly.
 
-Checks: `Tests/ExperimentFixes/ClaimCorrectionSourceBindingTests.cs`: a foreign path, a foreign snapshot,
+Checks: `Tests/ExperimentFixes/ClaimCorrectionSourceBindingTests.cs`: another path, another snapshot,
 changed content, a correction without a fingerprint and without a pointer, a package row without an identification,
 an absent pointer, a lawful path with a visible raw value, and the agreement of the loader with the
 reader.
@@ -336,7 +336,7 @@ sealed record LearnedSkillRouteSelection(
     string RefusalCode)
 ```
 What this is in human terms. The choice of a skill rests on a deterministic basic
-ground: the Jaccard measure of word features and the threshold 0.40. The learned power over the
+ground: the Jaccard measure of word features and the threshold 0.40. The learned authority over the
 route is carried by a separate trained unit of a permitted level,
 `ILogicalUnit<TInput,TOutput>` (a trained memory of nearest neighbours
 `KnnLogicalUnit`). Its answer comes into the choice as a typed signal and
@@ -439,7 +439,7 @@ route reference already learned.
 
 #### LearnedDomainMachineRecipient\<TDomain\>
 ```csharp
-// Implements ILearnedDomainRecipient. The constructor is closed: only the named assembly.
+// Implements ILearnedDomainRecipient. The constructor is private: only the named assembly.
 static OperationResult<ILearnedDomainRecipient> Create(ILearningMachine<TDomain> machine)
 Task<OperationResult<ILogicalOrchestrator>> GetOrchestratorAsync(CancellationToken ct = default)
 const string MachineRequiredErrorCode = "LEARNED_DOMAIN_RECIPIENT_MACHINE_REQUIRED"
@@ -450,7 +450,7 @@ changes. It is used by the orchestration recipient (`OrchestrationPlanMachine`, 
 
 #### LearnedDomainOrchestratorRecipient
 ```csharp
-// Implements ILearnedDomainRecipient. The constructor is closed: only the named assembly.
+// Implements ILearnedDomainRecipient. The constructor is private: only the named assembly.
 static OperationResult<ILearnedDomainRecipient> Create(ILogicalOrchestrator orchestrator)
 Task<OperationResult<ILogicalOrchestrator>> GetOrchestratorAsync(CancellationToken ct = default)
 const string OrchestratorRequiredErrorCode = "LEARNED_DOMAIN_RECIPIENT_ORCHESTRATOR_REQUIRED"
@@ -557,13 +557,13 @@ The other refusal codes of this consumer: `LEARNED_DOMAIN_SELECTOR_REQUIRED`,
 `LEARNED_DOMAIN_SCENARIO_SELECTION_MODE_MISMATCH`, `LEARNED_DOMAIN_HANDOFF_MISSING`,
 `LEARNED_DOMAIN_RECIPIENT_RESULT_REQUIRED`, `CANCELLED`.
 
-#### The assistant's entrance for these connections (LogicalOrchestratorAssistant)
+#### The assistant's entry point for these connections (LogicalOrchestratorAssistant)
 ```csharp
 static OperationResult<LogicalOrchestratorAssistant> CreateWithLearnedDomainDispatch(ISessionStorage storage, OrchestrationPlanMachine acceptedSelector, LearnedDomainTargetCatalog catalog, IReadOnlyList<LearnedDomainRecipientRegistration> recipients)
 Task<OperationResult<LogicalAssistantRunResult>> RunAsync(LearnedPromptDomainRequest request, CancellationToken ct = default)
 ```
-A new named factory of the composition and a new entrance; the former default composition, the historical
-constructor and the former entrance do not change their behaviour. The caller sets neither a scenario nor a topic.
+A new named factory of the composition and a new entry point; the former default composition, the historical
+constructor and the former entry point do not change their behaviour. The caller sets neither a scenario nor a topic.
 
 The rest of the public surface of the same type for the receipt of a shown answer (added together with the
 confirmation of a corrected answer):
@@ -572,7 +572,7 @@ string? SharedDispatcherConfirmationDeliveryId { get; }
 TranslationOrdinaryConfirmationApplication SharedDispatcherConfirmation { get; }
 Task<OperationResult<TranslationOrdinaryFlowDeliveryOutcome>> ConfirmShownTranslationAnswerAsync(TranslationMachine machine, string deliveryId, TranslationOrdinaryConfirmation confirmation, string lessonId, CancellationToken ct = default)
 ```
-What this gives a human. An ordinary run of the entrance, after one translation has been shown, itself gives the receipt
+What this gives a human. An ordinary run of the entry point, after one translation has been shown, itself gives the receipt
 of this answer to the existing owner of confirmation, and the owner's property gives the same
 handler outside: a second owner is not created. The confirmation method is exactly the product
 caller: before it, the confirmation of a corrected answer was called ONLY by test files, therefore
@@ -580,7 +580,7 @@ a human's corrected answer did not become a lesson on any ordinary request.
 
 The calling side names the output: by an opaque identifier that it received when the answer was
 shown. The property of the identifier stores the LAST output and is overwritten on every showing, therefore
-it does not serve as a source of addressing: one entrance can show several translations, and it is not
+it does not serve as a source of addressing: one entry point can show several translations, and it is not
 necessarily the last one that is confirmed. A sent identifier does not allow forgery: the owner looks for the receipt in ITS OWN
 catalogue of outputs, then compares the presented machine by instance identity and only after that assembles the
 training pair, and it takes the request and the rejected answer from the fields of the receipt found and not from the
@@ -614,11 +614,11 @@ confirmation, the prefix `ORDINARY_FLOW_` is the delivery layer; the codes of th
 Owners: `09.Inference/TextGenerator.cs` (the owner of the byte state of the answer) and
 `01.Tokenizer/BpeTokenizer.cs` (access to the bytes before they are turned into a string).
 
-The defect proven from the code. The output stopped by the NUMBER OF TOKENS, the condition
+The defect proven from the code. The output stopped based on the NUMBER OF TOKENS, the condition
 `if (nextToken == eosToken || generated.Count == maxNewTokens) break;`. The vocabulary of the
 tokenizer is a byte one (256 single-byte entries), therefore one Russian letter
 takes two tokens and a composite character four, and the length limit could fall on the
-middle of a character. Then the bytes turned into a string in one call, and the
+middle of a character. Then the bytes were turned into a string in one call, and the
 unfinished character became a replacement character: the answer was torn in the middle of a character
 quietly, without a refusal.
 
@@ -667,7 +667,7 @@ generator, therefore a torn character cannot be chosen at all.
 The cutting of the tail is kept as a second, independent protection.
 
 ```csharp
-// The entrance on request. The former signatures did not change; the path without admission is byte for byte the former one.
+// The entry point on request. The former signatures did not change; the path without admission is byte for byte the former one.
 string TextGenerator.GenerateWithWholeCharacterAdmission(
     string prompt, int maxNewTokens, float temperature, int topK, float topP,
     int seed, CancellationToken cancellationToken)
@@ -679,7 +679,7 @@ TextGenerationReceipt TextGenerator.GenerateDetailedWithWholeCharacterAdmission(
 
 The rule of admission goes by the ACTUAL bytes of the encoding, one for all candidates:
 
-1. **An unknown number** is unfit by the sign of a gap in the known numbers and
+1. **An unknown number** is unfit by the criterion of the range of known numbers and
    NOT by the number of bytes. This difference is essential: `DecodeToBytes` gives
    zero bytes for an unknown number silently, therefore by the number of bytes it would look
    like "adds nothing", that is, safe, and the answer would be lost without a trace.
@@ -719,7 +719,7 @@ receives the very same vector object and not a copy. The diagnostics of the firs
 keep the ORIGINAL numbers from before masking; the check that the numbers are finite stays before
 minus infinity appears.
 
-**Switching it on by default has NOT been done**: the entrance is only on request. The reason is named by a
+**Switching it on by default has NOT been done**: the entry point is only on request. The reason is named by a
 number: the neighbouring green contract `TextGeneratorUtf8BoundaryTests` requires that
 a length limit that falls inside a character should honestly give a shorter text and
 `HeldBackByteCount = 1`; with admission a leading byte cannot be chosen on the last step,
@@ -731,8 +731,8 @@ separate decision of the owner of the project and not a consequence of this repa
 Acceptance: `Tests/ExperimentFixes/GeneratorAdmitsWholeCharactersBeforeTheSamplerTests.cs`:
 one deciding check for each of the four rules and for each of the four
 checks of behaviour (ordinary generation, unknown numbers, finiteness, price),
-plus a pin of the byte-for-byte invariability of the path without admission. The former acceptance
-`AnswerReadingRejectsIncompleteCharacterIdentifiersTests` has been moved to the entrance with
+plus pinning the byte-for-byte invariability of the path without admission. The former acceptance
+`AnswerReadingRejectsIncompleteCharacterIdentifiersTests` has been moved to the entry point with
 admission; its two formerly red cases became green.
 
 ## 18.CapabilityTraining — `CapabilityTraining.dll` (opt-in KNN candidate ranking)
@@ -790,7 +790,7 @@ name of an example does NOT prove the independence of families.
 
 **Two defects of the experiment's checker that were NOT transferred.** The experiment's
 checker (`experiments-v2/RP01-MICRO/P11201/src/MaterialLedgerVerifier.cs`)
-looked for a match by the PRESENTED fields of the fingerprint (lines 61 and 64) without
+looked for a match on the PRESENTED fields of the fingerprint (lines 61 and 64) without
 recomputing them from the content, and in an ambiguous case took the first record (lines
 37 and 42). Here the fingerprint is always computed from the actual bytes and compared with the
 presented one, and an ambiguous origin gives a typed refusal.
@@ -814,7 +814,7 @@ selection of admitted training rows (`SelectTrainingRows`) had not a single
 product call. One copy could be checked while another was used for training.
 
 **What there is now.** The material comes into training in a single carrier,
-`CapabilityMaterialLineageGuard.AdmittedTrainingMaterial`. The constructor is closed,
+`CapabilityMaterialLineageGuard.AdmittedTrainingMaterial`. The constructor is private,
 there is one factory, and it itself decides whether to ask the preparer, therefore there is nothing in the assembly with which to build a carrier
 past the check.
 
@@ -852,9 +852,9 @@ before any `AcquireMutationPermit`, therefore a refusal of the material rolls no
 
 | Set | Where it goes | Decision |
 |---|---|---|
-| preference pairs | preference training | goes through admission by the carrier |
-| the common training text | assembling the training stack and the vocabulary | goes through admission by the carrier |
-| the corpus of nearest neighbours | `BuildKnnTrainingCorpus` | goes through admission by the carrier |
+| preference pairs | preference training | goes through admission in the carrier |
+| the common training text | assembling the training stack and the vocabulary | goes through admission in the carrier |
+| the corpus of nearest neighbours | `BuildKnnTrainingCorpus` | goes through admission in the carrier |
 
 **The search corpus has entered admission.** Before, it was assembled much later, already after preference
 training, directly from replay snapshots and branch plans that
@@ -862,19 +862,19 @@ admission did not see at all: an exam row in the corpus was caught by nothing. N
 ordered rows of the corpus are assembled BEFORE the first permission to change anything
 (`BuildOrderedRetrievalCorpusExamples`), enter admission and are read by the search trainer
 only from the carrier: `BuildKnnTrainingCorpus` accepts the carrier and nothing else.
-The bytes of the corpus did not change at that: the rows stayed a pure function of the same two
-inputs in the same order, therefore the inventory and the fingerprint `corpus-v1` are the former ones, and the semantics
+The bytes of the corpus did not change in the process: the rows stayed a pure function of the same two
+inputs in the same order, therefore the manifest and the fingerprint `corpus-v1` are the former ones, and the semantics
 of the projector itself did not change.
 
 **What is proven about the link and what is not.** BOTH halves are proven. The negative one: what
 is trained on has no content of the held-out rows of the frozen source, neither by exact
-bytes nor by normalized text when the policy orders to compare that way too. The needles are taken
+bytes nor by normalized text when the policy orders a comparison that way too. The needles are taken
 from the FROZEN source and not from the rows presented by the preparer: otherwise
 the preparer could simply not present an exam row and thereby
 permit its leak. The positive one: the content of EVERY admitted training row is present in what
 is trained on; before, the preparer could honestly present three permitted
 training rows while two reached the trainer, and the receipt did not notice this. The receipt
-names this by the field `ConsumedMaterialBinding`: `CONSUMED_MATERIAL_NOT_BOUND` for a pure
+names this in the field `ConsumedMaterialBinding`: `CONSUMED_MATERIAL_NOT_BOUND` for a pure
 check of origin and `TRAIN_COMPLETE_AND_HELD_OUT_ABSENT_IN_CONSUMED_MATERIAL` for
 admission. What is still NOT proven is that every consumed byte comes from an
 admitted training row: the consumed material lawfully has its own formatting and
@@ -901,7 +901,7 @@ evidence must survive a restart. The writer itself reads what was written
 back and compares all fields; a separate read compares the fingerprint of the fields, therefore a
 file changed on disk is rejected and not read silently. The remainder is named as before:
 this is durable evidence and not a publication of the receipt in the outer contract of the training result
-and not a record of it in the state snapshot; those belong to the owners of their contracts.
+and not a write of it into the state snapshot; those belong to the owners of their contracts.
 
 ```csharp
 internal static OperationResult<string> Save(string receiptRoot, string runId,
@@ -1006,16 +1006,16 @@ of this object spoils the learned lesson: the arm without protection gave 9 righ
 The contract `IKnnAnswerSnapshot<TOutput>` and the assembly of policies `KnnAnswerSnapshot`
 (`21.AgentInfrastructure/Logical/IKnnAnswerSnapshot.cs`) are reused by this unit as
 they are: the reference of project 18 to project 21 already exists, there is no second contract. The policy
-is applied twice: when a lesson is received into the memory (`ForStorage`, before the embedding and before the record into the
+is applied twice: when a lesson is received into the memory (`ForStorage`, before the embedding and before the write into the
 index of close vectors) and on every return of the answer outside (`ForRead`). The memory also
-takes its own copy of the dictionary of lessons, therefore a foreign dictionary does not affect the answers after the unit is
+takes its own copy of the dictionary of lessons, therefore the outside dictionary does not affect the answers after the unit is
 created.
 
 The former overload without the contract stayed in place and itself resolves the policy by the answer type:
 an answer known to be immutable (a string, a number, an enumeration) is taken without a copy, while any other
 type gets the refusal `KNN_ANSWER_SNAPSHOT_DEFAULT_POLICY_REQUIRED` BEFORE the memory is built, instead of the
 former silent shared access. An empty contract in the explicit overload is rejected with the code
-`ANSWER_SNAPSHOT_REQUIRED`. The state of ownership is named in the description of the trained model by the line
+`ANSWER_SNAPSHOT_REQUIRED`. The state of ownership is named in the manifest of the trained model in the line
 `knn-answer-snapshot:known-immutable | custom | declared-shared`.
 
 The boundaries: the snapshot of the trained memory (`GeneratedCapabilityCheckpointManifest`) does not carry the policy
@@ -1051,7 +1051,7 @@ remain NOT_MEASURED for this transfer.
 
 ### Addressed delivery of a correcting lesson to the chosen owner (2026-11-09)
 
-(A narrow slice of the twelfth transfer row of the registry of edits by the results of the experiments, identifier `FIX-KDP`;
+(A narrow slice of the twelfth transfer row of the registry of edits based on the results of the experiments, identifier `FIX-KDP`;
 the child owner of the requirement is the card "a correction teaches the chosen owner, a foreign memory
 stays as it was". This is NOT a common admission of domain ranking functions.)
 
@@ -1063,7 +1063,7 @@ repair is 2 of 2 and 0 foreign changes.
 
 **The level of the device is named directly: this is a DETERMINISTIC BINDING and not a trainable link.** The binding
 learns nothing, neither weights nor a preference counter, and does NOT choose the recipient: it
-CHECKS it by the identification of the actual answer. Training is still performed by the native training block behind the
+CHECKS it against the identification of the actual answer. Training is still performed by the native training block behind the
 boundary `IAddressedCorrectionWriter<TOutput>`. The route that chose the recipient can be
 a learned one, but it belongs to another owner of a transfer and is absent in this slice.
 
@@ -1128,19 +1128,19 @@ disk.
 **Stable deduplication AFTER a successful application.** The durable journal
 `AddressedCorrectionDeliveryJournal` (the kind of record is `knn-addressed-correction-delivery-v1`) puts the
 mark of application into a file and not into the memory of the process, writes the fingerprint of the fields next to it and reads it back
-on every record. The composite delivery key is assembled by an UNAMBIGUOUS encoding
+on every write. The composite delivery key is assembled by an UNAMBIGUOUS encoding
 (`UnambiguousFieldEncoding`, the length of a field before its bytes) and not by gluing through a separator: otherwise the
 same vertical bar inside the identification of the launch would shift the boundaries of the fields, and two DIFFERENT deliveries
 would get one key. The version and the ordinal number are intentionally not a part of the key. On an UNSUCCESSFUL
 application (a refusal of training, a refusal of publication or a change of the owner) the mark does NOT appear at all,
-therefore the lesson stays applicable. The experiment's sample filled the set of deliveries already at the decision, BEFORE
-training, and therefore lost the lesson silently; that sample was intentionally not transferred here.
+therefore the lesson stays applicable. The experiment's prototype filled the set of deliveries already at the decision, BEFORE
+training, and therefore lost the lesson silently; this prototype was intentionally not transferred here.
 
 **The boundaries are named directly.** The binding only CARRIES and COMPARES the identification of the state: there is no new
 public fingerprint of the state here, and the byte-for-byte integrity of the state is NOT
 proven by this; the full carrier of the state stays an open part of its owner. The atomicity of
 "publication + mark" is not provided: the window "the publication passed, the mark was not written" is returned
-as a refusal of the journal record, while restoring only the receipt without a repeated publication belongs to the
+as a refused journal write, while restoring only the receipt without a repeated publication belongs to the
 owner of the life cycle and is not implemented in this slice. An admitted product writer and a
 product learned router of the profile are not created in this slice. Comparative resources for
 this binding were not measured.
@@ -1184,7 +1184,7 @@ internal static Dictionary<string, int> Tokenize(string text);
 corpus (the identification, the text and the text form of the answer of every document), by the name of the rule of
 reducing text and by a probe of this rule. The number of documents is not the judge: in a
 corrected corpus it stays the same, and in the experiment it was the fingerprint of the content that distinguished a
-substitution with equally four documents. There is intentionally no counter of revisions in the snapshot: the identification is
+substitution when both had four documents. There is intentionally no counter of revisions in the snapshot: the identification is
 by content, and the statistics are built in exactly one place, therefore a counter would be a constant
 number passing itself off as a counter.
 
@@ -1196,7 +1196,7 @@ serialized.
 
 **The structural side.** The word score gets the IDENTIFICATION of the document and not its text:
 it has nothing left with which to read the corpus, therefore it cannot recompute it for every candidate even
-by accident. The check of provenance gets only documents, therefore a foreign or outdated
+by accident. The check of provenance gets only documents, therefore a snapshot of another corpus or an outdated
 snapshot is rejected without a single access to the model.
 
 **What this does NOT do.** It does not promise a gain on a corpus of one document and one
@@ -1206,7 +1206,7 @@ proves the agreement of the rules only on the probes themselves. For an answer w
 fingerprint sees only the type name; today both product paths of this unit answer with a string.
 
 **Checks.** `Tests/ExperimentFixes/LexicalCorpusStatisticsTests.cs`: the statistics match the
-former expressions, a new lesson rebuilds the snapshot, a refusal by the fingerprint of the content with an
+former expressions, a new lesson rebuilds the snapshot, a refusal on the fingerprint of the content with an
 equal number of documents, a lawful change of the answer of an ordinary reader, and the edge case of one
 document. There was no run: direct commands to build and run tests are forbidden by the permission
 policy of the project, therefore the written checks are not called passed.
@@ -1221,13 +1221,13 @@ Therefore the same character inside a value shifted the boundaries of the fields
 stream of bytes and one fingerprint: a text with a line break inside a question is ordinary content and
 not a forgery. The second half of the same defect: an absent value was reduced to an empty
 string, that is, "there is no field" and "the field is empty" became one material. The number of documents and the
-number of pairs did not enter the stream at all.
+number of pairs were not part of the stream at all.
 
 **What it became.** A single owner of the encoding rule appeared,
 `18.CapabilityTraining/UnambiguousFieldEncoding.cs`. The length of every field is declared in BYTES before
 its bytes, therefore not a single sequence inside a value can be taken for a
-boundary; an absent value carries its own separate mark; the number of records enters the stream; the
-version of the encoding rule enters the identification of the result, so that a change of the rule does not look like a
+boundary; an absent value carries its own separate mark; the number of records is part of the stream; the
+version of the encoding rule is part of the identification of the result, so that a change of the rule does not look like a
 change of the content. The named primitive of the fingerprint is SHA-256 in lower-case hexadecimal
 notation; the platform's own hash is not used, because its value need not
 match between processes. The order of the fields and the order of the documents are set explicitly: the documents go in the
@@ -1236,7 +1236,7 @@ named refusal code.
 
 **The boundary of the fingerprint of the consumed material, named directly.** It is a TEXT one: it includes the
 common training text, the question and both sides of every pair. The training vector, the provenance of the row and
-other fields that affect the weight updater do not enter it, therefore it is not the full identity of ALL
+other fields that affect the weight updater are not part of it, therefore it is not the full identity of ALL
 inputs of training. The name of the receipt field `ConsumedMaterialSha256` is left as it was
 intentionally: this is a published member of the receipt's contract, and a renaming would break its
 readers.
@@ -1253,7 +1253,7 @@ the same bytes, another answer with the same identification, independence from t
 two documents with one identification. `Tests/ExperimentFixes/AdmittedTrainingMaterialConsumptionTests.cs`:
 a line break inside the question against a line break inside the preferred side, and an honest
 repeat of the same material. In both files the former rule is reproduced by a separate function OF THE
-INPUT, and the assertion is double: the former rule answers the same input wrongly, the active one answers it
+INPUT, and the assertion is double: the former rule answers the same input wrongly, the current one answers it
 rightly. There was no run: direct commands to build and run tests are forbidden by the permission policy
 of the project, they are not called green. The choice of length in bytes and not in characters is not distinguished by any
 check: for computing the fingerprint both counts are unambiguous; the byte length was chosen for the sake of a future
@@ -1266,7 +1266,7 @@ differently: the word part reads an immutable snapshot of the corpus statistics,
 pattern of the text. While both prices were added into one number, the difference was not visible, and an improvement
 of one half could hide a deterioration of the other.
 
-How this works, without code. An ordinary call of scoring candidates counts by fact and does not derive from
+How this works, without code. An ordinary call of scoring candidates counts what actually happened and does not derive from
 the size of the input: how many times a text was reduced to stems in the word part and how many characters passed through
 it; how many times the DOCUMENTS OF THE CORPUS were reduced to stems inside the scoring; how many times
 a pattern was parsed and how many characters passed through the structural analysis; how many candidates
@@ -1294,7 +1294,7 @@ policy of the project, they are not called green.
 
 ### The learned choice of a profile and the continuation of the chosen owner (2026-12-08)
 
-The contract of one row of work of card 74: the trained memory decides WHICH saved owner
+The contract of one work item of card 74: the trained memory decides WHICH saved owner
 answers the request, and the same owner receives the next lesson and is read after the regular loading.
 Declared in `18.CapabilityTraining/KnnProfileRouter.cs`,
 `18.CapabilityTraining/KnnDomainProfileBinding.cs` and
@@ -1305,10 +1305,10 @@ Declared in `18.CapabilityTraining/KnnProfileRouter.cs`,
 | `KnnProfileRouter` | Reading the router's trained memory: it takes the raw scores of one common scorer and chooses the top profile, the second profile and the margin | the serving host and the continuation binding below | `KnnProfileRouteDecision`: the profile, the score, the second profile, the margin, the flag "a choice is possible", the payload of the request | the profile label gives no permission: the scenario is authorized by its own caller; the score threshold 0.35 and the margin threshold 0.05 belong to this class and are not recomputed here |
 | `KnnDomainProfileBinding` | An immutable link of a profile with a CHECKED restored owner; it is created only by the checked factory `KnnDomainModelFactory` | the factory of bindings | the profile, the scenario, the identification and the role of the unit, the content identification, and also `OrdinaryDeliveryUnit`, the same owner object for ordinary output | the factory compares the signed manifest, the kind of the model, the representation of the input, the content identification of the model and the vocabulary, and the actual graph, catalogue and corpus of the live owner; access to the owner does not weaken these comparisons |
 | `KnnProfileRouteTarget` / `KnnProfileRouteRequest` | A request to assemble the routing of ONE session: the scenario of the router and the assignments "profile → scenario, kind of model, representation of the input" | whoever opens an ordinary session | the input of the assembler below | the identifications are checked strictly (not empty, length not more than 256, no zero byte, no control characters, no spaces inside), the number of assignments is not more than 256; the request is formed by the product supplier below, acceptance does not assemble it by hand |
-| `KnnProfileRoutedOwnerContinuation` | A narrow binding: `Build` assembles the routing on top of the owners restored by EXACTLY this session, and `SelectOwnerForContinuation` names the address of the ordinary output | the assembly of a training session | `KnnProfileRoutedOwner`: the decision, the binding, the same owner object, the identification and the role of the unit, the domain and the payload of the request | no training, no manifest record, no second router, no second loader; the refusals are named by codes BEFORE native training; HERE also lives the unambiguity of the domain label (`ProfileDomainAmbiguousErrorCode`): the profile label must be carried by exactly one signed capability of the snapshot, and the rule holds for ALL callers of this entrance and not only for the product supplier |
-| `TeachingSessionBuilder.OpenWithProfileRouting` | The product entrance: it opens an ordinary session and AFTER the registries are restored connects the address source once to the only application point of the session | the product caller of an ordinary session | `TeachingSession` with a connected address source | the bindings must stand on top of the owners of this session, because the output ledger compares the owner by the REFERENCE to the object; the former overloads of opening are not changed, without a routing request the behaviour is the former one |
-| `AnsweredDeliveryCorrectionApplication<TOutput>.SelectProfileRoutedOwner` | The product address: it names the owner chosen by the trained router for THE SAME object that owns the only output ledger | the ordinary path of output and confirmation | `KnnProfileRoutedOwner` or a named refusal | `AttachProfileRoutedContinuation` connects it exactly once; the output ledger is not rebuilt at that, a second ledger does not appear |
-| `CapabilityServingCompositionRoot.OpenOrdinaryContinuationSession` | The product SUPPLIER of the request: it reads the already existing consent setting `--capability-profile-routes-json` with that setting's own parser, compares the route with the admission of the signed capabilities of the snapshot and opens an ordinary session with routing at once | the product caller (the capability host) | `TeachingSession`: either with a connected address source or opened by the former line | there is no second format of the setting and no second parser; without the setting the former line opens without a refusal; an ordinary session has exactly ONE route, because there is one address source; there is no training and no manifest record here, not a single threshold is computed; the signatures, the actual state and the content identification are compared by the same checked factory inside the session |
+| `KnnProfileRoutedOwnerContinuation` | A narrow binding: `Build` assembles the routing on top of the owners restored by EXACTLY this session, and `SelectOwnerForContinuation` names the address of the ordinary output | the assembly of a training session | `KnnProfileRoutedOwner`: the decision, the binding, the same owner object, the identification and the role of the unit, the domain and the payload of the request | no training, no manifest write, no second router, no second loader; the refusals are named by codes BEFORE native training; HERE also lives the unambiguity of the domain label (`ProfileDomainAmbiguousErrorCode`): the profile label must be carried by exactly one signed capability of the snapshot, and the rule holds for ALL callers of this entry point and not only for the product supplier |
+| `TeachingSessionBuilder.OpenWithProfileRouting` | The product entry point: it opens an ordinary session and AFTER the registries are restored connects the address source once to the only application point of the session | the product caller of an ordinary session | `TeachingSession` with a connected address source | the bindings must stand on top of the owners of this session, because the output ledger compares the owner by the REFERENCE to the object; the former overloads of opening are not changed, without a routing request the behaviour is the former one |
+| `AnsweredDeliveryCorrectionApplication<TOutput>.SelectProfileRoutedOwner` | The product address: it names the owner chosen by the trained router for THE SAME object that owns the only output ledger | the ordinary path of output and confirmation | `KnnProfileRoutedOwner` or a named refusal | `AttachProfileRoutedContinuation` connects it exactly once; the output ledger is not rebuilt in the process, a second ledger does not appear |
+| `CapabilityServingCompositionRoot.OpenOrdinaryContinuationSession` | The product SUPPLIER of the request: it reads the already existing consent setting `--capability-profile-routes-json` with that setting's own parser, compares the route with the admission of the signed capabilities of the snapshot and opens an ordinary session with routing at once | the product caller (the capability host) | `TeachingSession`: either with a connected address source or opened by the former line | there is no second format of the setting and no second parser; without the setting the former line opens without a refusal; an ordinary session has exactly ONE route, because there is one address source; there is no training and no manifest write here, not a single threshold is computed; the signatures, the actual state and the content identification are compared by the same checked factory inside the session |
 | `CapabilityServingCompositionRoot.SingleRouteRequiredErrorCode` / `RouteConfigurationInvalidErrorCode` / `ContinuationPreconditionRequiredErrorCode` | The refusal codes of the supplier: more than one route; the route did not match the permitted capabilities of the snapshot; a mandatory prerequisite of opening is absent (including "the snapshot has not been saved yet": a successful loading with the value null carries an EMPTY code, and it must not be carried over as a refusal) | the same product caller | a named refusal BEFORE the session is opened and BEFORE any native training | the profile label gives no permission: the scenario must be permitted by the snapshot, the service names `ROUTER` and `CLARIFY` cannot become a profile, a repeat of a profile in one route is forbidden; the scenario named by the setting must be exactly that permitted capability whose domain label is this profile (the agreement of the setting with the SIGNED manifest; the unambiguity of the label itself is checked by the routing assembly) |
 
 Why the connection goes as a separate step and not as a parameter of the assembly: the application point is created BEFORE
@@ -1338,7 +1338,7 @@ flow would both pass it, and the learned label would choose the owner ambiguousl
 SEPARATELY and at the very seam that addresses the owner, in the assembly of the routing
 `KnnProfileRoutedOwnerContinuation.Build`: the domain label of a profile must be carried by exactly one
 signed capability of the snapshot, otherwise the refusal `ProfileDomainAmbiguousErrorCode`. The seam was chosen because
-this entrance has TWO product callers, the supplier of the request from the setting and the direct entrance of the
+this entry point has TWO product callers, the supplier of the request from the setting and the direct entry point of the
 previous slice, and the rule must hold for both. The supplier kept its
 own, narrower comparison: the scenario named by the setting must be the capability whose
 domain label is this profile. The label is taken from the signed manifest and not from the setting,
@@ -1346,16 +1346,16 @@ therefore the rule cannot be bypassed by the setting.
 
 Why the unambiguity of the label is required on the path of learned routing and not in the common admission of the
 snapshot: serving addresses a capability by the SCENARIO, and two capabilities of one domain are for it
-a lawful form of the snapshot; this is fixed by the accepted check of the artifact budget in
+a lawful form of the snapshot; this is pinned by the accepted check of the artifact budget in
 `Tests/ProductHostCapabilityServingTests.cs`, which intentionally clones a capability inside
-one domain and expects a refusal later, by the budget. The learned router, on the contrary, pronounces the address
+one domain and expects a budget refusal later. The learned router, on the contrary, states the address
 by the domain LABEL, therefore an ambiguous label is dangerous exactly here. The rule put into the common
 admission would change the accepted semantics of serving; put into the supplier, it closes exactly
 the reachable hole.
 
 Checks: `Tests/ProductHostProfileRouteProviderTests.cs` (the product supplier of the request from
 the setting and three of its named refusals: there is no snapshot yet, a snapshot without signed capabilities,
-an ambiguous domain label), `Tests/ProductHostProfileRoutedProductSeamTests.cs` (the product entrance and the address),
+an ambiguous domain label), `Tests/ProductHostProfileRoutedProductSeamTests.cs` (the product entry point and the address),
 `Tests/ProductHostProfileRoutedContinuationTests.cs` (the same line on one owner),
 `Tests/ProductHostProfileRoutingTests.cs` (the numeric router and the live serving host).
 
@@ -1448,7 +1448,7 @@ public sealed class OrchestrationPlanMachine : ILearningMachine<OrchestrationPla
 The current schema `OrchestrationPlanMachineCheckpoint` is 3. Schema 3 adds
 `TrainingProgressScore` and `LastEvaluationGate`; the import stays compatible with
 checkpoints of schema 2. `LearningMachineExport.AccuracyAtExport` must
-come from a passed `LastEvaluationGate`; the progress of training is not the
+come from a performed `LastEvaluationGate`; the progress of training is not the
 accuracy at export.
 
 For `continue-orchestration-training` the input of training is now assembled from the
@@ -1457,12 +1457,12 @@ DPO set saved in the repository before the call of
 `RepositoryOwnedDpoDatasetManifestSealer.OpenSealed`, checks its "passport"
 and the link to the source task: the domain, the pattern, the version, the teacher, the creation settings,
 the hashes of the paid answers, the row number, the request identifier and the address of the set. After
-this every DPO pair is bound to its source row by check
-references. The sides `chosen` and `rejected` saved on disk get into the trained
-text; from the source corpus of paid references only the
+this every DPO pair is bound to its source row through check
+references. The sides `chosen` and `rejected` saved on disk get into the text that is trained
+on; from the source corpus of paid references only the
 checked route labels (`FlowRef`, `Title`, `SourceBundleId`), the type of
 the route and the intention of the task are carried over, which `PromptFlowGroundingModel` and
-the Mode2 card need. Exam rows and DPO pairs already
+the Mode2 map need. Exam rows and DPO pairs already
 used are skipped. Damaged, mixed up,
 missing, duplicated or unbound data are rejected before the
 checkpoint of the model is changed. This updates the existing mechanism of nearest
@@ -1474,7 +1474,7 @@ the same file anew through `OrchestrationPlanMachine.LoadCheckpointAsync` and co
 state with what the command was going to save: the sets of nearest examples,
 the weights of choosing a concrete route, the pattern maps, the lists of used pairs, the lists of
 accepted rows by mode, the saved cycle, the progress and the last evaluation.
-The comparison does not use only the export time, because it changes at
+The comparison leaves out only the export time, because it changes at
 every `ExportCheckpoint`. If the file was not written, is not read back or
 after the reading differs from the expected state, the command ends with an error
 before the report about the continuation.
@@ -1538,15 +1538,15 @@ public sealed record OrchestrationGenerationResult(
 The rule "the number has been measured" is the only definition of whether a number that came
 can be believed, for the whole domain of knowledge pages about the project. Only a real
 finite number counts as a measurement: "not a number" and both infinities
-are not a measurement. The doors ask this definition and do not repeat it at
-home: copies of the condition have already diverged once, just as three separate records
+are not a measurement. The doors ask this definition and do not repeat it in
+their own code: copies of the condition have already diverged once; that is how three separate records
 of the publication threshold diverged.
 
 Who asks it. The doors of acceptance of preference training (DPO, Direct
 Preference Optimization): the door of publication
-by the metrics of training (`ProjectWikiDpoPublicationMetricGate`) and fourteen
+based on the training metrics (`ProjectWikiDpoPublicationMetricGate`) and fourteen
 doors of the training pipelines that address the rule through its former names.
-And the doors of choice by a learned score: the model that grounds a flow by a prompt
+And the doors of choice based on a learned score: the model that grounds a flow from a prompt
 (`PromptFlowGroundingModel`), the orchestration plan machine
 (`OrchestrationPlanMachine`, the accuracy from a foreign transfer record at import)
 and the trainable model of request routing
@@ -1559,7 +1559,7 @@ The grounding model and the plan machine must not depend on the publication door
 a dependency of the choice on the publication door points the wrong way. Therefore the definition
 moved to a place that has no opinion of its own about publication, while the publication door
 kept its public names and became one more asker: one notion,
-two addresses, not a single copy of the condition.
+two calls to it, not a single copy of the condition.
 
 ```csharp
 public static class ProjectWikiMeasuredNumberRule
@@ -1592,14 +1592,14 @@ acceptance, therefore it is not introduced here.
 
 ### ProjectWikiTrainingOrchestrator.RunRoutedAsync (42.ProjectWikiDomain — ProjectWikiTrainingOrchestrator.cs)
 
-A narrow entrance into the training composition of the knowledge pages about the project for an **already made**
-decision about the route. The former entrance `RunAsync` keeps its behaviour completely:
-the new entrance is added next to it and not instead of it.
+A narrow entry point into the training composition of the knowledge pages about the project for an **already made**
+decision about the route. The former entry point `RunAsync` keeps its behaviour completely:
+the new entry point is added next to it and not instead of it.
 
 What it does. It takes the ready decision `ProjectWikiRequestRoutingDecision` as
 given and chooses nothing anew: neither by the request string, nor by a substring of the
 unit name, nor by the expected label of a test. The static choice by words
-(`ProjectWikiRequestRouterUnit.Route`) is not called from this entrance at all:
+(`ProjectWikiRequestRouterUnit.Route`) is not called from this entry point at all:
 there is no second choice of a topic by a string here any more. The request string is used only
 as the content of the task and as the former check for a non-empty input.
 
@@ -1616,9 +1616,9 @@ public async Task<OperationResult<ProjectWikiTrainingOrchestratorResult>> RunRou
 
 Which checks are kept. Cancellation, the mandatory root of artifacts, loading the registry
 of training assets, the right to continue training and the absence of rejected continuation
-candidates. Both entrances ask for them from one common method of preconditions, therefore the
-new entrance physically cannot check less than the former one. The dispatch of training branches is also one and the same for
-both entrances, with the same actual arguments
+candidates. Both entry points ask for them from one common method of preconditions, therefore the
+new entry point physically cannot check less than the former one. The dispatch of training branches is also one and the same for
+both entry points, with the same actual arguments
 (`artifactRoot`, the batch number, the address of the model server).
 
 Where admission ends. The product admission to training belongs to the admitting
@@ -1627,15 +1627,15 @@ decision about the route alone does not create an admission. A decision that is 
 pass or without a route) stops **before** the only place where
 training branches are called, and gets a separate readable verdict
 `ROUTED_REQUEST_ROUTING_DECISION_NOT_ADMITTED_FOR_TRAINING` with zero training
-rows. The trainer is called zero times at that. A positive training by substituting the
+rows. The trainer is called zero times in this case. A positive training by substituting the
 admission (`GatePassed=true` by hand) does not work: the barrier lives in the admitting
-unit and not in this entrance.
+unit and not in this entry point.
 
-The second barrier of the same entrance: the STATE "selected" is not an admission. Before, only the check of the state of the decision stood before
+The second barrier of the same entry point: the STATE "selected" is not an admission. Before, only the check of the state of the decision stood before
 the training dispatch
 (`CanStartTargetRunner` is exactly "the state equals Selected"), therefore a decision with the
 status "selected" and **without** a certificate of the quality barrier reached the dispatch.
-Now before the dispatch the very check of admission of the admitting unit is asked
+Now before the dispatch the very check of admission of the admitting unit is consulted
 (`ProjectWikiRequestRoutingTrainableModel.DescribeEvaluationGateRefusal`; it is visible
 inside the assembly of the domain and also to the assembly of the checks through an already existing record of a
 friend assembly in the project file `42.ProjectWikiDomain.csproj`, which was not created by this
@@ -1663,14 +1663,14 @@ the certificate of the barrier (`routed_decision_gate_evaluation_id`), the targe
 
 Who passes the decision, and three explicit outcomes of the reading. `ProjectWikiTrainingFlowAdapter`
 reads **one** saved decision from the request metadata by the key
-`project_wiki_retained_routing_decision`. Before, there were two outcomes by the look of the answer, and an
+`project_wiki_retained_routing_decision`. Before, there were two outcomes, told apart by the form of the answer, and an
 empty answer glued two different cases together. Now there are exactly three outcomes, and they are distinguishable:
 
 | Outcome | What was passed | What the adapter does |
 |---|---|---|
-| There is no key | the caller did not save a decision | the former entrance `RunAsync` with the static choice of the topic by the request string: the former behaviour as a whole |
-| There is a key, the value is a real decision | a typed `ProjectWikiRequestRoutingDecision` | the ordinary training entrance `RunAsync(decision, …)`: after the same checks of the root, the registry and the continuation the decision goes to the dispatch; the static router does not replace it. If there is no accepted decision, the refusal `ACCEPTED_LEARNED_ROUTING_DECISION_REQUIRED` stands before the dispatch. The narrow `RunRoutedAsync` stays for a direct call and shares the same dispatch with this entrance |
-| There is a key, the value is empty or of a wrong type | an empty reference, a string, a number, a foreign type | a named refusal **before** the static router and **before** any training branch |
+| There is no key | the caller did not save a decision | the former entry point `RunAsync` with the static choice of the topic by the request string: the former behaviour as a whole |
+| There is a key, the value is a real decision | a typed `ProjectWikiRequestRoutingDecision` | the ordinary training entry point `RunAsync(decision, …)`: after the same checks of the root, the registry and the continuation the decision goes to the dispatch; the static router does not replace it. If there is no accepted decision, the refusal `ACCEPTED_LEARNED_ROUTING_DECISION_REQUIRED` stands before the dispatch. The narrow `RunRoutedAsync` stays for a direct call and shares the same dispatch with this entry point |
+| There is a key, the value is empty or of a wrong type | an empty reference, a string, a number, another type | a named refusal **before** the static router and **before** any training branch |
 
 The third outcome is an error of passing data by the caller, and it must not be passed over in silence: before,
 it was indistinguishable from "there is no key", therefore the flow quietly went into the static choice of the
@@ -1681,7 +1681,7 @@ existing refusal for an absent root of artifacts: the verdict
 training rows, `training_status=not_started` and the warnings
 `retained_request_routing_decision_invalid` plus
 `retained_request_routing_decision_static_router_not_consulted`. The common contract
-of passing data of the former entrance did not change at that: when the key is absent, the answer and the
+of passing data of the former entry point did not change in this: when the key is absent, the answer and the
 behaviour are the same as before.
 
 The source of the route, the state of the decision and the certificate of the barrier are visible in the metrics
@@ -1691,22 +1691,22 @@ of the flow result: `route_decision_source`, `route_decision_status`,
 `retained_request_routing_decision_invalid`; from it the reader and the check see that
 with an unfit value there was no fallback to choosing the topic by the request string.
 
-THE BOUNDARY. This entrance proves only the negative cases, one observation for
+THE BOUNDARY. This entry point proves only the negative cases, one observation for
 each: a deferred decision through a real barrier; a decision with the status
 "selected" without a certificate of the barrier; an unfit value under a present key. In
 each of them zero calls of the trainer is confirmed by an observable sign: zero records in the root of
 artifacts for the branch that writes there before the trainer is called, plus its own verdict and
-its own flag of the source of the decision. A positive training call through the narrow entrance has still not been
+its own flag of the source of the decision. A positive training call through the narrow entry point has still not been
 measured here.
 
 ### ProjectWikiOrdinaryTrainingCaller (42.ProjectWikiDomain — ProjectWikiOrdinaryTrainingCaller.cs)
 
 The ordinary training caller of the domain of knowledge pages about the project: the only place of the product
 that asks the real admitting unit for a decision about the route and passes THIS SAME
-decision into the already existing narrow entrance of the training flow.
+decision into the already existing narrow entry point of the training flow.
 
-Why it appeared. The narrow entrance of the adapter and the key of the saved decision existed before too,
-but NOBODY in the product wrote this key: both former cases called the narrow entrance directly from
+Why it appeared. The narrow entry point of the adapter and the key of the saved decision existed before too,
+but NOBODY in the product wrote this key: both former cases called the narrow entry point directly from
 checks. Therefore an ordinary training request in the product always went into the former branch of the adapter,
 that is, the topic was chosen by the static router from the words of the request string, even when the trained
 state of the admitting unit was loaded.
@@ -1773,48 +1773,48 @@ What it does step by step, without code.
    `artifact_root`, `batch_id`, `server_base_url` and `learning_data_root`. The decision is taken from the
    unit as a whole: neither the state, nor the certificate of the barrier, nor the kind of the route, nor the target is
    read or overwritten here.
-5. It calls the adapter by the ordinary entrance `ILogicalFlow<string>.ExecuteAsync` with the adapter's own
+5. It calls the adapter through the ordinary entry point `ILogicalFlow<string>.ExecuteAsync` with the adapter's own
    `FlowId` and `ScenarioId` and returns its answer without changes, together with its metrics and
    warnings.
 
 What follows from this for the adapter. The key is present and carries a real typed
 decision, therefore the reading of the key falls into the second of its three outcomes (the table of outcomes is in
-the section `ProjectWikiTrainingOrchestrator.RunRoutedAsync` above), and the adapter goes by the narrow entrance
+the section `ProjectWikiTrainingOrchestrator.RunRoutedAsync` above), and the adapter goes through the narrow entry point
 `RunRoutedAsync`. The former branch `RunAsync` with the static choice of the topic by the words of the request string
-is not called at that, and in the metrics of the answer `route_decision_source` there is
+is not called in this case, and in the metrics of the answer `route_decision_source` there is
 `retained_request_routing_decision`.
 
 **What it intentionally does NOT do.** It does not declare a metadata key of its own and does not introduce a decision type
 of its own: both the key and the type belong to the neighbours. It contains no second router and does not choose the topic by the words of the request
 string in any branch. It does not check for an empty request string itself: the admitting
 unit does this with its own reason code `PROMPT_REQUIRED`, and a second check like that would make
-that unit's own branch unreachable through this path and would replace its reason code by another one.
+that unit's own branch unreachable through this path and would replace that unit's reason code with its own.
 It does not check the root of artifacts itself: the adapter does this with its own verdict
-`ARTIFACT_ROOT_REQUIRED`. A field of the decision is not read, not compared and not overwritten,
+`ARTIFACT_ROOT_REQUIRED`. The decision field is not read, compared or overwritten,
 therefore it is impossible to substitute "the barrier is passed" or any other expected value through this
 path.
 
-THE BOUNDARY of what was checked. Exactly two statements are proven: the decision reaches the narrow entrance of the
+THE BOUNDARY of what was checked. Exactly two statements are proven: the decision reaches the narrow entry point of the
 adapter, and a refusal of the admitting unit is carried with the same reason code and the same text.
 It is NOT proven that the adapter receives exactly the OBJECT that the unit returned: a caller
 that reassembled an equivalent decision would pass the existing checks. And the caller itself is so far NOT
-connected to any product entrance: it is entered only from the checks.
+connected to any product entry point: it is entered only from the checks.
 
-#### The ordinary entrance of the conductor's assistant also passes the decision of the real unit
+#### The ordinary entry point of the conductor's assistant also passes the decision of the real unit
 
-The ordinary asynchronous entrance of the assistant (`LogicalOrchestratorAssistant.RunAsync(string userRequest,
+The ordinary asynchronous entry point of the assistant (`LogicalOrchestratorAssistant.RunAsync(string userRequest,
 ...)`) after a successful preparation of the request reports the decision of the admitting unit under the same already
 existing key `ProjectWikiTrainingFlowAdapter.RetainedRoutingDecisionMetadataKey`. The report
 happens when ALL three conditions hold at the same time: an admitting unit is injected into the composition
 (an optional injection place of the type `ILogicalUnit<ProjectWikiRequestRoutingInput,
 ProjectWikiRequestRoutingDecision>`); the preparation chose exactly the Wiki training scenario; the caller has not yet put a
-decision under this key. The decision is asked from the unit on the same text of the
+decision under this key. The unit is asked for the decision on the same text of the
 request and is put as a typed object AS IT IS, the copy of the request is made through `with` on
-one metadata field. The choice of the scenario does not change at that, the static pre-route
+one metadata field. The choice of the scenario does not change in the process, the static pre-route
 diagnostics of the preparation stay in place, the evidence of the barrier is not reassembled, and a refusal of
 the unit is carried with its own reason code and text.
 
-THE BOUNDARY of what was checked. When the injection place is NOT filled, the behaviour of this entrance stays
+THE BOUNDARY of what was checked. When the injection place is NOT filled, the behaviour of this entry point stays
 the former one as a whole: there is no key, the adapter goes by the former wide branch, and the metrics hold
 `static_project_wiki_request_router`. This is exactly how all product callers work today,
 because there is no product loader of the snapshot of the trained state yet, and nobody in the product fills the injection
@@ -1823,21 +1823,21 @@ because its signature is locked by an accepted reflection test of the surface. B
 will fill this place is a question of the slice of the snapshot loader, it is not solved here. In this slice the
 place is filled only by a check, through the assembly link `CreateDefaultCore`.
 
-> Note 17.11.2026 (executor): the paragraph above is kept as historical. The slice of the snapshot
+> Note of 17.11.2026 (executor): the paragraph above is kept as historical. The slice of the snapshot
 > loader is done: there is now a product loader
 > (`42.ProjectWikiDomain/ProjectWikiRequestRoutingSnapshotLoader.cs`), and the injection place
 > is filled by the product composition from a setting and not by a check by hand. The details are in the section
-> "The product loader of the routing snapshot and its composition entrance" below. The other boundaries
-> of this paragraph are in force: the identity of the object is still not proven, the bypass of the ordinary entrance
+> "The product loader of the routing snapshot and its composition entry point" below. The other boundaries
+> of this paragraph are in force: the identity of the object is still not proven, the bypass of the ordinary entry point
 > by the conductor of the candidate call remains, and the public factory `CreateDefault` of the assistant
 > still does not accept the injection place.
 
 The boundaries of what is proven are named completely: the identity of the object is NOT proven (a caller that reassembled an
 equivalent decision with the same certificate of the barrier would pass the same checks by value);
-only the branch of the report is fixed by a run, while the branches "the scenario is not the Wiki training one", "the key has already been put
+only the branch of the report is pinned by a run, while the branches "the scenario is not the Wiki training one", "the key has already been put
 by the caller", "carrying a refusal of the unit" and "an empty decision on success" were checked only by reading the code;
-and the ordinary entrance is not the only road to the training scenario: the conductor of the candidate call
-(`DynamicGraphCandidateInvocationOrchestrator`, lines 225–229) goes to it bypassing the ordinary entrance
+and the ordinary entry point is not the only road to the training scenario: the conductor of the candidate call
+(`DynamicGraphCandidateInvocationOrchestrator`, lines 225–229) goes to it bypassing the ordinary entry point
 and will not ask the admission unit even when the seam is filled.
 
 The call of the unit is protected from exceptions by the same pattern as the call of the conductor: a cancellation that came
@@ -1850,12 +1850,12 @@ from a refusal of the conductor (`ORCHESTRATOR_FAILED`) and from refusals of the
 exceptions are not caught.
 
 Two more boundaries of this protection. The new reason code itself and both of its branches were checked only by reading the code;
-they are not fixed by a run. And an implementation of the unit that returned nothing instead of a result envelope
+they are not pinned by a run. And an implementation of the unit that returned nothing instead of a result envelope
 would come out as an exception OUTSIDE this protection; in the product this is unreachable, because nobody fills the
 seam, and the real unit does not return nothing, therefore adding such a protection
-was declined in this slice as a change beyond the minimal one.
+was rejected in this slice as a change beyond the minimal one.
 
-#### The product loader of the routing snapshot and its composition entrance (17.11.2026)
+#### The product loader of the routing snapshot and its composition entry point (17.11.2026)
 
 `ProjectWikiRequestRoutingSnapshotLoader` (42.ProjectWikiDomain —
 `ProjectWikiRequestRoutingSnapshotLoader.cs`) is the named product owner of the saved
@@ -1864,7 +1864,7 @@ unit existed, but there was nothing to fill it with in the product: only a check
 the unit.
 
 What it does in human terms. It asks the composition for one setting, the name of the file with the snapshot;
-reads the named file; restores the model by the REAL reading entrance of the domain
+reads the named file; restores the model through the REAL reading entry point of the domain
 (`ProjectWikiRequestRoutingTrainableModel.FromSnapshot`); builds the real
 `ProjectWikiRequestRoutingUnit` and gives it to the composition under the contract of the level of a logical unit.
 
@@ -1885,24 +1885,24 @@ Where the product calls it. The only assembly link of the composition
 `DynamicGraphLogicalOrchestratorRuntime` (15.OrchestratorModel —
 `DynamicGraphLogicalOrchestratorRuntime.cs`, closed `CreateDefaultImplementation`) asks the
 loader this one question and carries the answer into the already existing injection place of the link
-`LogicalOrchestratorAssistant.CreateDefaultCore`. The public product entrances of this composition
+`LogicalOrchestratorAssistant.CreateDefaultCore`. The public product entry points of this composition
 (`CreateDefault`, `CreateDefaultWithEdgeAuthorityPreload`) read the setting from the environment in the same
 way in which the product host reads settings; their signatures did not change, and the accepted reflection
 test of the public surface of the composition stays in force.
 
-The truth about the new named entrance of the composition, in one sentence: `CreateDefaultWithCompositionSettings`
-is an **internal** entrance, it serves the seam of a check (which needs to prove BOTH a filled AND an empty seam without
+The truth about the new named entry point of the composition, in one sentence: `CreateDefaultWithCompositionSettings`
+is an **internal** entry point, it serves the seam of a check (which needs to prove BOTH a filled AND an empty seam without
 editing the state of the whole process), the public surface of the composition is locked by an accepted reflection
 test, and the ordinary product path is closed NOT by it but by the common implementation of the assembly
-`CreateDefaultImplementation`, into which the public default entrance gives the reading of the environment. Such a
+`CreateDefaultImplementation`, into which the public default entry point gives the reading of the environment. Such a
 technique has already been accepted in this assembly: the same internal seam of a check with a locked public
 surface is described in `DynamicGraphMachineCompositionFactory.cs:60`.
 
-What follows for the ordinary entrance. When the setting is named and the snapshot has been read, the ordinary entrance of
+What follows for the ordinary entry point. When the setting is named and the snapshot has been read, the ordinary entry point of
 the assistant (`LogicalOrchestratorAssistant.RunAsync(string userRequest, ...)`) reports the
 decision of the real loaded unit under the existing key
-`ProjectWikiTrainingFlowAdapter.RetainedRoutingDecisionMetadataKey`, the adapter goes by the narrow
-entrance `RunRoutedAsync`, and the metrics hold `route_decision_source =
+`ProjectWikiTrainingFlowAdapter.RetainedRoutingDecisionMetadataKey`, the adapter goes through the narrow
+entry point `RunRoutedAsync`, and the metrics hold `route_decision_source =
 retained_request_routing_decision` together with the certificate of the barrier of the state by which the
 decision was made. When the setting is not named, the seam stays empty and all the behaviour is the former one:
 `static_project_wiki_request_router` and `route_decision_gate_evaluation_id = none`.
@@ -1910,7 +1910,7 @@ decision was made. When the setting is not named, the seam stays empty and all t
 **WHAT IS NOT PROVEN BY THIS, named completely.**
 
 - There is NO snapshot of the trained state published through the publisher. The check writes the file from a
-  template of a deferred decision; there are zero lessons in this slice.
+  fixture of a deferred decision; there are zero lessons in this slice.
 - The quality of training is NOT proven and the admission of the decision is NOT obtained: the barrier of the held-out check is closed,
   the decision is honestly deferred, there are zero training rows, the verdict is
   `ROUTED_REQUEST_ROUTING_DECISION_NOT_ADMITTED_FOR_TRAINING`. The deferred case proves the
@@ -1920,8 +1920,8 @@ decision was made. When the setting is not named, the seam stays empty and all t
   callers above the facade (`DynamicGraphLogicalOrchestratorComposition`,
   `DynamicGraphLogicalOrchestratorProfileCatalog`, `DynamicGraphMachineCompositionFactory`)
   get a filled seam automatically as soon as the environment variable is set.
-  The unchecked boundary is another one: not a single run goes through the public entrance with the environment
-  variable set; this wiring is fixed only by reading the code. Raising the composition from a
+  The unchecked boundary is another one: not a single run goes through the public entry point with the environment
+  variable set; this wiring is pinned only by reading the code. Raising the composition from a
   real `Program` stays separate work.
 - The widening of the working set of labels from 15 to 17, `LabelIndex`, the decoder and the migration of the snapshot were NOT done
   in this slice: the publication of this part is held back by a separate decision.
@@ -1929,13 +1929,13 @@ decision was made. When the setting is not named, the seam stays empty and all t
   equivalent decision with the same certificate of the barrier would pass the same checks.
 - The refusal branch "a configured snapshot with an assembly link that does not accept the unit"
   (`PROJECT_WIKI_REQUEST_ROUTING_UNIT_UNSUPPORTED_COMPOSITION`) was checked only by reading the code.
-  Its reachability is narrowed to what is proven: through the INTERNAL entrance of the settings it is unreachable (it
-  leads exactly into the assembly link that has an injection place), while through the PUBLIC entrances it is
+  Its reachability is narrowed to what is proven: through the INTERNAL entry point of the settings it is unreachable (it
+  leads exactly into the assembly link that has an injection place), while through the PUBLIC entry points it is
   REACHABLE: all four give the reading of the environment into the same single implementation of the assembly.
 - A consequence of the setting named directly: switching on the environment variable turns the public
-  entrance with the source of graph outputs (`CreateDefault` with the argument `dynamicGraphNodeOutputSource`) and the
-  public entrance with barriers loaded in advance (`CreateDefaultWithEdgeAuthorityPreload`) into an
-  unconditional refusal in the same process. Today these two entrances are not called in the product, only
+  entry point with the source of graph outputs (`CreateDefault` with the argument `dynamicGraphNodeOutputSource`) and the
+  public entry point with barriers loaded in advance (`CreateDefaultWithEdgeAuthorityPreload`) into an
+  unconditional refusal in the same process. Today these two entry points are not called in the product, only
   checks call them, therefore this is a trap laid in the contract and not an active breakage.
 
 ### REMOVED contracts (Phase 37 — must not be re-added)
@@ -1956,16 +1956,16 @@ decision was made. When the setting is not named, the seam stays empty and all t
 compared three observations with thresholds that had arrived **together with the snapshot**
 (`gateEvidence.Minimum...`), while the trusted thresholds of the file, 0.95, 1.0 and 0.85, did not
 take part in the comparison at all: only an empty barrier was filled with them. A snapshot with its own zero
-thresholds and the flag of being passed opened the route with any observations. Whether the numbers are
+thresholds and the flag "passed" opened the route with any observations. Whether the numbers are
 finite was not checked for the observations or for the thresholds, therefore plus infinity was
 "greater than any threshold" and passed the barrier, while "not a number" gave a refusal without naming the field.
 
 **What it became.** The decision is made by the check itself, in four steps: the observations must be
-measured numbers; the saved thresholds must match the active policy
-(being finite does not by itself make a threshold permitted); the saved flag of
-being passed can only **forbid**; the comparison goes with the trusted thresholds of the file.
+measured numbers; the saved thresholds must match the current policy
+(being finite does not by itself make a threshold permitted); the saved "passed"
+flag can only **forbid**; the comparison goes with the trusted thresholds of the file.
 The refusal reason names the exact field, and the common former marker is kept first, so that the
-former readers of warnings went on seeing it.
+former readers of warnings keep seeing it.
 
 The markers of a refusal of the barrier: `request_routing_gate_route_accuracy_not_measured`,
 `..._wrong_annotation_rate_not_measured`, `..._average_confidence_not_measured`,
@@ -1975,13 +1975,13 @@ other thresholds), `request_routing_gate_not_passed_in_snapshot`,
 
 **Both roads of loading the plan machine are named and are checked before the state is changed.**
 
-| Road | Entrance | The right to assign "passed" |
+| Road | Entry point | The right to assign "passed" |
 |---|---|---|
-| the transfer record | `ImportAsync` → `CreateImportedEvaluationGate` | assigns by the numbers: the provenance of the number has already been checked by the creator |
+| the transfer record | `ImportAsync` → `CreateImportedEvaluationGate` | assigns from the numbers: the provenance of the number has already been checked by the creator |
 | the checkpoint | `LoadCheckpointAsync` → `ImportCheckpoint` | does not assign: the saved flag can only forbid, and a claimed one must be confirmed |
 
 The common validator of the evidence is one for both roads: the accuracy must be a measured
-number, lie in the segment from zero to one and be not below the active threshold 0.75,
+number, lie in the segment from zero to one and be not below the current threshold 0.75,
 the same one as the local evaluation has. A claimed "passed" that its own numbers do not
 confirm is rejected with the code
 `IMPORTED_EVALUATION_GATE_CONTRADICTS_EVIDENCE` **before** any change of the live
@@ -1990,9 +1990,9 @@ appear. An honest low result does not forbid the loading: it simply does not bec
 passed barrier.
 
 **Why this matters exactly here.** Lower in the code `GetLastPassedEvaluationGate` and
-`GetExportAccuracyFromGate` read **only** the flag of being passed: by it the
+`GetExportAccuracyFromGate` read **only** the "passed" flag: on its basis the
 reference to the checkpoint and the reference to the passport of the model are signed as checked by the evaluation, and the
-accuracy of the export is given. That is why the saved flag was the power, and that is why its confirmation
+accuracy of the export is given. That is why the saved flag was the authority, and that is why its confirmation
 by numbers stands before the change of the state.
 
 **What had already been closed before and was not rewritten.** The road of the transfer record had
@@ -2004,7 +2004,7 @@ declared passed.
 Checks: `Tests/ExperimentFixes/RoutingGateTrustedThresholdTests.cs`: the ordinary path through
 `ProjectWikiRequestRoutingUnit.ExecuteAsync` with an input snapshot and the ordinary members of the plan
 machine. The neighbouring check of finiteness from another publication does not close this item: it has
-its own entrance and its own proof.
+its own entry point and its own proof.
 
 ### The generalized mode: the learned text of the plan reaches the answer on an exact match of the request (2026-11-03)
 
@@ -2035,7 +2035,7 @@ The former lines stay in their places and higher in the text: the edit **adds an
 | `RenderMode2Plan` | the generalized mode | puts the body **only** on an exact match of the request |
 | `RenderHumanExplanation` | the mode of human explanation | does not put the body; it was not measured by the experiment and not touched by the edit |
 
-**The triggering condition, named by fact.** In the experiment this is "an exact match of the request". In the product
+**The triggering condition, named as it actually is.** In the experiment this is "an exact match of the request". In the product
 there was no such notion at all before the edit: the only measure of closeness of a request to a lesson is the share of common words
 in the search for the nearest example (`OrchestrationKnnStore.Jaccard`). Therefore the condition was introduced as a separate
 method:
@@ -2072,7 +2072,7 @@ still calls itself `generalized_non_lookup`, "generalized, not a search by match
 case that the edit adds, this name becomes inaccurate. The renaming is a product decision of the
 owner.
 
-Checks: `Tests/ExperimentFixes/GeneralizedModePlanBodyTests.cs`: by the ordinary path through
+Checks: `Tests/ExperimentFixes/GeneralizedModePlanBodyTests.cs`: along the ordinary path through
 `OrchestrationPlanMachine.GeneratePlanAsync` with one learned lesson of the generalized mode, plus a direct
 comparison of the strictness of the condition with the share of common words in `OrchestrationKnnStore.FindNearestWithScore`.
 
@@ -2144,11 +2144,11 @@ become a lesson: the model did not change its answer.
 `27.TranslationDomain/TranslationCorrectionLearningAdapter.cs` closes exactly
 this gap. `BuildLesson` converts one confirmed correction
 (`TranslationVerifiedCorrection`) into one lesson of the form that the
-existing recipient of training reads, and records NOTHING; the whole admission stands
+existing recipient of training reads, and writes NOTHING; the whole admission stands
 here. `DeliverAsync` gives this lesson into the existing
 `TrainStructuredBatchAsync` of the assigned unit. There is no new memory of translations.
 
-The admission before the record names the refusals one by one:
+The admission before the write names the refusals one by one:
 `CORRECTION_WITHOUT_VERIFIED_ANSWER` (a refusal of the check without a checked
 right text does not create a lesson), `REJECTED_EQUALS_VERIFIED_ANSWER`,
 `REJECTED_ANSWER_SUBSTITUTED_BY_SOURCE` (an untranslated source stands in the place of the given
@@ -2158,7 +2158,7 @@ answer), `VERIFICATION_PROVENANCE_REQUIRED`,
 `HasStructuredTrainerFor` exists for the sake of the last two. The receiver of batches
 SILENTLY skips a row with an unknown recipient: the batch is declared successful,
 the row counts as learned, while the number of promoted units is zero, so the lesson reached
-nobody. The reading request makes it possible to ask about the recipient BEFORE the record; it does not
+nobody. The reading request makes it possible to ask about the recipient BEFORE the write; it does not
 change the behaviour of the receiver itself.
 
 Boundaries. This is NOT a common feedback mechanism and NOT a ready common feedback
@@ -2180,7 +2180,7 @@ mutable reference to an immutable published version of the state: the inference 
 the trainers of the units, the typed units, the version number, the accuracy, the history of
 training and the identifications of the training rows lie in it together.
 
-`TrainStructuredBatchAsync` trains a batch on a closed copy of all mutable
+`TrainStructuredBatchAsync` trains a batch on a private copy of all mutable
 parts, performs the assigned measurement on the held-out rows on this same copy
 and publishes a new version by one replacement of the reference. Therefore a batch is applied
 as a whole or not at all: a failure of a row inside training leaves no accepted half,
@@ -2189,14 +2189,14 @@ and the state need not be restored from outside.
 **Publication is conditional on the version that was read** (2026-11-02, an audit finding about the loss of
 the edit of one of two writers).
 
-An atomic replacement of the reference does NOT by itself save from the loss of an update.
+An atomic replacement of the reference does NOT by itself protect against the loss of an update.
 The consistency of every separate publication was kept before too (a reader
 never saw a half-ready graph), but two writers that had read version seven
 each prepared their own version eight and each published it, and the work of the first
 disappeared without a trace and without a refusal.
 
 Now the publication is performed by a comparison with the expected base: if the version has moved
-forward, no record happens, the live state stays the former one, the trained
+forward, no write happens, the live state stays the former one, the trained
 candidate is kept, and repeated training is NOT launched automatically: a repeated
 attempt is a separate decision of the caller.
 
@@ -2214,7 +2214,7 @@ Task<OperationResult<LearningEvaluationResult>> EvaluateAtVersionAsync(
     CancellationToken ct = default)
 ```
 
-**Why the measurement has two entrances and not one argument** (2026-11-03, the repair of a broken
+**Why the measurement has two entry points and not one argument** (2026-11-03, the repair of a broken
 implementation of the contract). Training of a batch (`TrainStructuredBatchAsync`) is a method
 of the translation domain itself, therefore the optional version argument stands last in it
 and breaks nobody. The measurement of quality is a MEMBER of the contract of the trainable
@@ -2236,13 +2236,13 @@ A trap for this class of breakage:
 `Tests/ExperimentFixes/TranslationMachineContractSignatureTests.cs` assigns the
 machine to a variable of the type `ILearningMachine<TranslationDomain>` and calls through it
 all five members. Such an assignment does not compile when the signature diverges, and the
-divergence fails at the build of the checks and does not travel into a foreign project.
+divergence fails at the build of the checks and does not travel into another project.
 
 **The measurement is bound to the version that was measured.** Before, the measured accuracy
 was written on top of the freshest version. The argument was reasonable (not to throw
 back a publication that passed during the measurement), but the consequence is worse than the disease:
 a number taken from the old state was attributed to the new version, that is, quality
-was declared about something that nobody had measured. Now the record is conditional on the measured
+was declared about something that nobody had measured. Now the write is conditional on the measured
 version, and on a divergence a refusal with both identities is returned.
 
 The refusal codes of the state version:
@@ -2250,7 +2250,7 @@ The refusal codes of the state version:
 - `STATE_VERSION_CHANGED_DURING_TRAINING`: the version has moved forward since the moment
   when the writer read its base; the publication is cancelled;
 - `MEASURED_STATE_VERSION_CHANGED`: one version was measured, while someone tries to write the number
-  to another one; there was no record.
+  to another one; there was no write.
 
 Acceptance: `Tests/ExperimentFixes/TranslationStateVersionLostUpdateTests.cs`:
 four checks: two writers from one version (the second is rejected, the work of the first is
@@ -2266,14 +2266,14 @@ The refusal codes of a batch:
 - `BATCH_ROW_UNREADABLE`: the text of the row is not parsed as a JSON document
   (JavaScript Object Notation, a text format for recording data); the check goes
   before training;
-- `BATCH_ROW_TRAINING_FAILED`: the row is unfit by the type contract of its
+- `BATCH_ROW_TRAINING_FAILED`: the row is unfit under the type contract of its
   recipient of training (for example, a value outside the enumeration of concepts); the refusal carries the
   identification of the guilty row, its recipient, the batch and the real reason of the failure;
-- `BATCH_STAGING_FAILED`: the closed copy of the state could not be assembled;
+- `BATCH_STAGING_FAILED`: the private copy of the state could not be assembled;
 - `BATCH_ROW_CHOSEN_OUTPUT_NOT_OBJECT`: the text of the right answer of the row is correct
   as a document, but its root is not an object: an empty array, a number, a string or true.
   The sentence pattern cannot be read from such a value. The refusal is controlled and
-  happens before the closed copy is assembled, therefore the state of the translator does not change.
+  happens before the private copy is assembled, therefore the state of the translator does not change.
   An empty value (`null`) is NOT rejected with this code: this is the former permitted
   silent skip of the trainer with the ordinary accounting of an accepted batch.
 
@@ -2289,7 +2289,7 @@ check of the kind makes it possible to name the actual kind in the refusal reaso
 The same class of protection was added in two more places of the translation layer found by a sweep:
 the loader of the seed corpus (`SeedCorpus/TranslationSeedCorpusLoader.cs`, a line
 of the file can be a correct document and not an object) and the reading of the passport of the training
-data (`TranslationTrainingDataArtifactStore.cs`). In the canonical computer of the
+data (`TranslationTrainingDataArtifactStore.cs`). In the canonical calculator of the
 key, the constructor of batches and the trainable units there are no property reads at all,
 so there is nothing to protect there. The other reads in the layer had already been protected by a check of the kind
 higher up the flow.
@@ -2359,8 +2359,8 @@ The new refusal code:
 
 - `TRANSLATION_SEMANTIC_KEY_COLLISION`: two different rows took one working
   key with incompatible content. It arises in two places, and both times BEFORE a single
-  record into the live state: at training a batch (`TranslationMachine.
-  ValidateStructuredBatchKeysDoNotCollide`, before the closed copy is assembled) and at
+  write into the live state: at training a batch (`TranslationMachine.
+  ValidateStructuredBatchKeysDoNotCollide`, before the private copy is assembled) and at
   loading a saved memory (`ValidateCheckpointStructure`, before the values are
   carried over). The refusal reason names the key itself, both row numbers, both
   provenances and both incompatible sentence patterns.
@@ -2369,10 +2369,10 @@ The confidence threshold `0.60` (`ExecutorUnit.EnRuOrdinaryKnnMinimumSourceSimil
 is tied to the DIRECTION English→Russian and to the absence of known semantic
 concepts in the parse and not to the provenance of the key. Where there are semantic concepts,
 the already permitted floor `0.0` is kept; the threshold does not become a common ban.
-Before, the presence of a foreign segment of provenance in the key by itself led an ordinary row
+Before, the presence of a stray segment of provenance in the key by itself led an ordinary row
 into the branch without a threshold; this hole no longer exists.
 
-The Q02 amendment of 4 November: the cascade reads the same canonical addresses under which
+The Q02 correction of 4 November: the cascade reads the same canonical addresses under which
 the memory writes and restores lessons. The internal observation `BeforeKnnSourceFloor`
 passes a copy of the candidates really found, only for reading, before the separate
 threshold of the executor. The thresholds of the cascade itself `0.35/0.25/0.35` are kept; the semantic
@@ -2381,11 +2381,11 @@ search, a found candidate and a refusal of the ordinary direction at a share of 
 
 The acceptance of the old form of semantic keys uses an explicitly artificial record with `PAIR`
 and keeps the current topic memory of version 2. This is not a promise to restore the topic
-from an old source-only card. The sensitivity check changes only the value of the
+from an old source-only map. The sensitivity check changes only the value of the
 `TopicSourceMap` used and repeats the ordinary answer of the same loaded machine;
 there is no training of the target machine, the source text and the gold stay as they were.
 
-A named leftover that is NOT a part of this repair: besides the provenance, the key of a lesson
+A named remainder that is NOT a part of this repair: besides the provenance, the key of a lesson
 carries checked grammatical marks (`RULE:...`), which the raw parser does not put into the
 signature: it keeps its marks in a separate field of the parse. This is a second
 carrier of the same class of divergence, and it requires its own work order with a
@@ -2400,15 +2400,15 @@ means "not named", and then the form is DERIVED from the content of the key by t
 form is the former one. If the row NAMED the form and it contradicts the key, the batch
 is rejected with the code `BATCH_ROW_KEY_SCHEMA_VERSION_MISMATCH`, and the reason names both
 values: the declared one and the derived one. Before, the field had the default value
-"canonical", and a row with an old key was silently marked as transferred: this
+"canonical", and a row with an old key was silently marked as migrated: this
 was a lie about the data. The former contract of the writers is not broken: a row without a named
-form passes as before. Neither the helper computer nor the field of the record itself
-is a transfer.
+form passes as before. Neither the helper calculator nor the field of the record itself
+is a migration.
 
 Acceptance: `Tests/ExperimentFixes/TranslationPairTailSignatureLearningTests.cs`.
-The state "before" is reproducible at the tip `36866e5bcf0`.
+The state "before" is reproducible at the head `36866e5bcf0`.
 
-Two amendments in the acceptance itself by audit findings:
+Two corrections in the acceptance itself based on audit findings:
 
 - **the existence of a candidate is proven before the comparison with the threshold.** The former
   check of the threshold stated at once "there is no answer from the memory", and such a statement
@@ -2550,10 +2550,10 @@ can read and answer with its lesson.
 
 How this works without code. The candidate is named by a separate value BEFORE the attempt to
 publish. If the conditional publication lost, the actual state of the candidate
-is assembled from ITS holder of the version and ITS closed copy of execution by the same pure
+is assembled from ITS holder of the version and ITS private copy of execution by the same pure
 assembly as an ordinary export, and is written into a separate record. The ordinary path of
 saving does not fit here: it reads the current published version, while after
-a loss the winner is the current one, and a foreign state would be written under the name of the
+a loss the winner is the current one, and another writer's state would be written under the name of the
 candidate.
 
 Where this lies:
@@ -2574,32 +2574,32 @@ The boundaries that are named here directly:
 - `UseLostCandidateStore` is not a member of the training interface. An extra argument of an interface
   member, even an optional one, breaks the implementation of the member, therefore the assignment of the
   storage lives in its own entry point.
-- The word "saved" sounds ONLY after the record is confirmed: the file is reread from
+- The word "saved" sounds ONLY after the write is confirmed: the file is reread from
   disk, and the digest of the reread bytes is compared with the digest of the written text.
 - The field of the winning version in the record can be EMPTY, and this is a separate meaning: there was no
-  winner at all, the publication did not take place because of a cancellation and did not lose to foreign work.
+  winner at all, the publication did not take place because of a cancellation and did not lose to another writer's work.
   Before, this field was filled with the number of the base on any path of refusal, and the record read
   as if the base had "won" over the candidate. The base is always named by its own field.
 - An error of storing is a separate named refusal `CANDIDATE_PERSISTENCE_FAILED`; the live
-  state is whole at that, and there is no promise of safekeeping.
+  state stays whole in this case, and there is no promise of safekeeping.
 - While the storage is not assigned, the refusal of publication says directly that the candidate is NOT
   saved. Before, the same phrase claimed safekeeping on any path without
   recording anything.
 - The flat training path (`TrainBatchAsync`) does not change the memory of the units, therefore there is no record
   of a candidate there in essence: to write a "checkpoint of the candidate" from the live
-  execution would mean saving the state of the winner under a foreign name.
+  execution would mean saving the state of the winner under someone else's name.
 - The digest of the written bytes confirms the saved bytes; the comparison of the restored
-  state goes by the canonical composition WITHOUT the export time, therefore a new export
+  state is based on the canonical composition WITHOUT the export time, therefore a new export
   time does not create a false divergence.
 - `BeforeConditionalPublishBarrier` and `BeforeMeasuredAccuracyPublishBarrier` are
   internal observation points before the conditional publication of a batch and before the conditional
-  record of a measured number, open only to the assembly of the checks. In the product they are empty and
+  write of a measured number, open only to the assembly of the checks. In the product they are empty and
   do not change the behaviour of the product.
 
 ### A late cancellation publishes nothing (2026-11-03, the same repair section)
 
-What was wrong. Cancellation was checked only at the entrance to the method of training a batch.
-A cancellation that came AFTER the closed copy was trained and BEFORE the publication no longer
+What was wrong. Cancellation was checked only at the entry to the method of training a batch.
+A cancellation that came AFTER the private copy was trained and BEFORE the publication no longer
 stopped the publication: the cancelled work still got into the live state.
 
 What it became. Cancellation is checked as the last action before the compare-and-swap
@@ -2612,23 +2612,23 @@ reason to lose paid work silently.
 ### A measurement holds one version (the check is written, there was no run)
 
 A finished measurement taken on one version does not change the number and the identity of a version
-published during the measurement: the record of the number is conditional on the measured version
+published during the measurement: the write of the number is conditional on the measured version
 (`EvaluateAtVersionAsync`). A single measurement without a competitor publishes its evaluation
 lawfully.
 
 The checks of these cases: `Tests/ExperimentFixes/TranslationWriterConflictAcceptanceTests.cs`
 (a lesson is applied exactly once, a measurement of one version, a single measurement,
-an early refusal by an outdated named version without training and without a record of the candidate,
+an early refusal because of an outdated named version without training and without a record of the candidate,
 a late cancellation) and `Tests/ExperimentFixes/TranslationLostCandidateArtifactTests.cs`
 (the record of the candidate itself and its reading by a new machine).
 
 What this section does NOT close yet: an ordinary product consumer of its own
 competitive acceptance, the application of a saved record to another base as a separate
-operation with a new version admission; "exactly once" is proven by the observable
+operation with a new version admission; "exactly once" is proven from the observable
 consequence (the composition of the trained memory and the history of training) and not by intercepting the calls
-of the trainer; the comparison of the restored state by the canonical composition stays a
+of the trainer; the comparison of the restored state based on the canonical composition stays a
 HYPOTHESIS with a condition of refutation (if loading a checkpoint is not the
-exact inverse of its assembly by the order of the executors, it is the comparison that fails and not the
+exact inverse of its assembly in the order of the executors, it is the comparison that fails and not the
 proof that the record is safe); there was no run of the checks: building and tests in the
 executor's environment are forbidden by policy, they are not called green.
 
@@ -2700,7 +2700,7 @@ Consumers: `IncrementalTrainer` (the writer of training),
 saved state and the diagnostics of the stop `SftAcquisitionStop`).
 
 The meaning: this is the only owner of the format of the training sequence for training with a
-teacher (SFT, supervised fine-tuning, further training on ready pairs "request →
+teacher (SFT, supervised fine-tuning, continued training on ready pairs "request →
 answer"). The request and the answer are glued by one line break and encoded by one
 call of the vocabulary; the same format is read by the check of the learned answer and by the predicate
 of the stop, therefore training and reading can no longer diverge in the separator.
@@ -2740,16 +2740,16 @@ provenance, the tokens of the training row and the fingerprint of the candidate 
 The meaning: the user corrected the answer of the model, therefore the bad text became the rejected one
 and the good one the chosen one. The order of training is this: one step of direct preference
 optimization (DPO) leads the model away from the rejected
-text, then the lessons of training with a teacher (SFT, supervised fine-tuning) fix the
+text, then the lessons of training with a teacher (SFT, supervised fine-tuning) consolidate the
 answers. If the answer of a lesson is still that very rejected text, the last
-step teaches the model exactly it and cancels the correction just obtained. The projection
+step trains the model on exactly that text and cancels the correction just obtained. The projection
 replaces exactly such an answer in the training set by the chosen text of the same pair.
 
 The rule of selection: the domain, the request and the answer are compared strictly verbatim
 (`StringComparer.Ordinal`), without trimming spaces, without case conversion and without
 parsing the syntax. Only an admitted pair of its own domain with a
 non-empty chosen text that differs verbatim from the rejected one counts as a correcting one. Exactly one
-match gives a replacement; two and more give the refusal `DPO_SUPERVISED_CORRECTION_AMBIGUOUS`
+match gives a replacement; two or more give the refusal `DPO_SUPERVISED_CORRECTION_AMBIGUOUS`
 before any mutation of the model and before the beginning of the mutation of the transaction. If there is no match, the lesson
 passes on as the same object.
 
@@ -2774,7 +2774,7 @@ recorded candidate and not into a second pass of training.
 
 Boundaries: this is a deterministic repair of the source of a lesson inside the already existing
 training path, not a trainable chooser, not a semantic search for collisions and not a new
-level of the architecture. While the pair is not admitted, it has no power to change a training lesson.
+level of the architecture. While the pair is not admitted, it has no authority to change a training lesson.
 The existing `DpoPairTrainingContentAuthority.Project` checks the preference pair
 itself and does not rewrite a training lesson: these two roles are not mixed.
 The format of the exact comparison of preferences and the format of the training row
@@ -2791,10 +2791,10 @@ semantics of the first version. The check of canonicality requires a non-empty v
 canonical fingerprint of the batch before the replacements and the replacements strictly in ascending order of the
 lesson number without repeats; the equality of seeds compares this record as a whole together with the
 order of the replacements. Therefore a divergence of the original fingerprint, of the composition or of the order of
-the replacements declines the recovery: an unfit order gives
+the replacements rejects the recovery: an unfit order gives
 `DPO_TRANSACTION_CANDIDATE_INVALID`, another input gives `DPO_TRANSACTION_INPUT_CHANGED`,
-and an already recorded candidate of the first version does not turn into a corrected one in
-retrospect. The snapshot of the domain (`TransactionDomainSnapshot.CandidateSeed`) gives the
+and an already recorded candidate of the first version does not turn into a corrected one
+retroactively. The snapshot of the domain (`TransactionDomainSnapshot.CandidateSeed`) gives the
 saved seed outside through `ReadTransactionSnapshotCore` and
 `TransactionHandle.Read()`.
 
@@ -2841,7 +2841,7 @@ process: without it the continuation would again start from zero.
 Technical reference: the request is represented by
 `RepositoryOwnedIncrementalTrainingSessionStartRequest`; a continuation publishes
 `parent.Step + 1`; a cold start publishes the step `000001` with
-`ParentCheckpoint = null`; the link with the DPO set is checked by the path of the manifest and
+`ParentCheckpoint = null`; the link with the DPO set is checked against the path of the manifest and
 its SHA-256 before `weights.bin`, `manifest.json` and the intermediate files of the
 publishing code are written.
 
@@ -2855,7 +2855,7 @@ supports the mode BEFORE the mutation begins, the adapters are attached and the 
 if there is no support it refuses with zero updates instead of silently
 training on all targets. The boundary of the answer is found by the only owner of the format
 of the training row; a boundary that was not found in this mode is also a refusal of training and not
-a fallback to the former target. The mode enters the fingerprint of the set of lessons, therefore one and the
+a fallback to the former target. The mode is part of the fingerprint of the set of lessons, therefore one and the
 same set in two modes receives two different identities, and a repeat will not be accepted as
 already accepted without training.
 
@@ -2867,7 +2867,7 @@ values; the support is checked through `ISupervisedTrainingStepExecutor.Supports
 where the default implementation permits only `AllTargets` and the product one permits
 both modes; a masked step is called through `ExecuteMasked`, the mask is as long as
 the number of shifted targets `T−1`, the divisor of the loss stays `T−1`. The mode
-`ResponseTargets` is chosen by the server parsing of the continuous training configuration by
+`ResponseTargets` is chosen by the server parsing of the continuous training configuration from
 the environment setting `XIIGEN_CONTINUOUS_LEARNING_SUPERVISED_TARGET_MODE`, for which
 exactly two spellings are permitted, `AllTargets` and `ResponseTargets`; the absence of the key
 keeps the former training target "all targets", while an incorrect given value
@@ -2888,14 +2888,14 @@ EXACTLY zero contributed in two ways: it computed its own gradient and inflated 
 denominator, taking influence away from the needed pair. The set paid for such a pair the full
 price of an ordinary pair.
 
-What was measured. The experiment `experiments-v2/RP01-MICRO/P11401` took this on two pairs from
+What was measured. The experiment `experiments-v2/RP01-MICRO/P11401` measured this on two pairs from
 one restored trained start:
 
 | Reading | Former code | Excluding zero | Control without the extra pair |
 |---|---:|---:|---:|
 | The denominator of the averaging | 1.01 | 1.0 | 1.0 |
 | The relative weight of the needed pair | 0.990099 | 1.0 | 1.0 |
-| The own gradient of the zero pair | −0.0053630364 | not computed | there is no pair |
+| The zero pair's own gradient | −0.0053630364 | not computed | there is no pair |
 | Forward/backward passes for the zero pair | 4 / 2 | 0 / 0 | there is no pair |
 | The fingerprint of the trainable weights after the step | differs | matched the control | — |
 | The largest divergence of a weight value from the control | 3.2 · 10⁻⁷ | 0 | — |
@@ -3001,7 +3001,7 @@ and
 `42.ProjectWikiDomain/ProjectWikiSqlCodeDocumentationReferenceMatchingRule.cs`
 
 The guarantees of this layer: a frozen corpus is built only from one `DomainTag` and
-one `SubjectId`; `CorpusVersion` and the caller-supplied UTC `FrozenAtUtc` enter the
+one `SubjectId`; `CorpusVersion` and the caller-supplied UTC `FrozenAtUtc` are part of the
 canonical SHA-256; train/held-out cannot share one
 `SourceEntityFingerprint`; a calibration pair must refer to a concrete
 `ReferenceEntryId`, and the hash of its reference text must match the paid-reference
@@ -3086,7 +3086,7 @@ The predicate compares candidate/reference only: exact step-id coverage, the exa
 ordered step sequence, the exact DAG dependency edge set, the exact phase-tag set and
 the exact step-to-phase assignment. Dependency edges are sorted with set semantics,
 phase tags are compared as a set, while the step order stays an ordered sequence. Every
-edge must go topologically forward by the canonical step order; the cycle guard
+edge must go topologically forward along the canonical step order; the cycle guard
 is performed explicitly before the forward-order guard, therefore two-node and long cycles
 receive a stable cycle error, and a single backward edge without a cycle a
 stable order-invalid error. Unknown fields, unsafe ids, malformed JSON,
@@ -3541,7 +3541,7 @@ The two-model Translation DPO runner entry point is legacy and fails closed. The
 **What was not closed.** Preference training (DPO, Direct Preference Optimization) learns
 from the difference between the accepted and the rejected side of a row. But the preparation of a row changes the text
 before it becomes an input of training: it removes the teacher's service diagnostics, normalizes
-spaces and case, encodes words into a limited vocabulary and cuts the sequence by the length of the
+spaces and case, encodes words into a limited vocabulary and cuts the sequence to the length of the
 window. After this two sides that differ in content can become ONE AND THE SAME training
 material, and the existing checks do not catch this, because they compare the fingerprints of the raw
 text, and those stay different. Such a row went into training silently and carried no
@@ -3558,7 +3558,7 @@ four parts match COMPLETELY; any divergence leaves the row distinguishable, and 
 **Where it stands.** Inside `BuildTrainDpoBatches`, right after a successful preparation of the row
 (`TranslationDpoTextFeaturizer.BuildRecord`) and BEFORE `records.Add`. That is, before the snapshot of the
 mutation is built (`BuildMutationBatchSnapshot`), before the factory of the trainer and before any edit of the state of the model.
-The refusal is returned by the ordinary result envelope and contains the identifier of the row (`PairId`);
+The refusal is returned in the ordinary result envelope and contains the identifier of the row (`PairId`);
 no exception of its own is thrown. The refusal code is
 `TRAIN_EFFECTIVE_PAIR_INDISTINGUISHABLE_AFTER_PREPARATION`.
 
@@ -3568,10 +3568,10 @@ substituted, no new material is gathered, the teacher is not called.
 
 **What this check does NOT prove.**
 
-- A damage of any concrete published training has NOT been established. The check
+- Damage to any specific published training has NOT been established. The check
   closes the possibility of losing the signal in future runs and does not prove that past
   runs are spoiled.
-- In the separately viewed 12 rows of the existing corpus no matches of the sides were found.
+- In the 12 rows of the existing corpus that were viewed separately, no pair whose two sides coincide was found.
   This is exactly the whole training section of the seeded corpus
   `27.TranslationDomain/SeedData/language-translate-seed-v1.jsonl` (12 training rows and 4
   held-out ones), and with the check switched on all 12 rows pass it natively: the set
@@ -3582,7 +3582,7 @@ substituted, no new material is gathered, the teacher is not called.
   training path TRAIN. Held-out rows still go into
   `BuildHeldOutEvaluationDpoBatches` without this check.
 - The exact path (`DpoExactPairMaterial.CreateBatch`) has its own check of the equality of the sides
-  at another producer of the material and is not touched; the tokenization settings, the version of the material
+  in another producer of the material and is not touched; the tokenization settings, the version of the material
   (`MaterialVersion`), the training target and the checkpoints did not change.
 - This edit performs no training run, teacher call or model call and does not
   require any.
@@ -3590,7 +3590,7 @@ substituted, no new material is gathered, the teacher is not called.
 ## 27.TranslationDomain — a training pair no longer loses the question itself (17 November 2026)
 
 **What was broken.** The preparer of a training pair divided the window of the model in half between the condition and the
-answer: with a window of 64 the condition was left exactly 30 places. A measurement by live code on the seeded
+answer: with a window of 64 the condition was left with exactly 30 places. A measurement by live code on the seeded
 corpus `27.TranslationDomain/SeedData/language-translate-seed-v1.jsonl`: the condition of the row
 «Good morning, we start the demo at nine.» takes 45 tokens, the one of the row «The client approved the
 small pilot today.» takes 43; the metadata of the condition and the service instruction together eat up 35 tokens,
@@ -3600,15 +3600,15 @@ lost. The model saw a task without the question.
 
 **What it became.** In `TranslationDpoTextFeaturizer` the condition of a row is computed EXACTLY ONCE and
 given to both sides of the pair, therefore the identifiers of the condition of the accepted and the rejected side
-match byte for byte. Before the batch is assembled the contract of completeness acts: if the
+match byte for byte. Before the batch is assembled the contract of completeness applies: if the
 condition + the longer side of the answer + three service tokens (the beginning, the separator, the end)
 fit into the window of the model, the full condition and the full answer are passed without cutting; if they do not fit,
-the preparation refuses by name and names the row, its section (TRAIN or HELDOUT), how many places
+the preparation gives a named refusal that names the row, its section (TRAIN or HELDOUT), how many places
 are needed and how many are available. The refusal code is
 `PREPARATION_FULL_MATERIAL_DOES_NOT_FIT_CONTEXT_WINDOW`.
 
 **A narrow version of the representation.** The field `PreparationMaterialVersion` was added to
-`TranslationDpoTokenizationSettings`. By default the profile of the full material acts
+`TranslationDpoTokenizationSettings`. By default the profile of the full material applies
 (`translation-dpo-preparation-full-material-v2`). The former halving of the window stays
 available only by an explicit choice of the historical profile
 (`translation-dpo-preparation-legacy-v1`) and keeps today's behaviour of cutting; it is
@@ -3621,7 +3621,7 @@ work on one and the same chosen version.
 after the teacher's service diagnostics are removed, but BEFORE `DpoBatch` is assembled. That is, the refusal comes
 before the mutation snapshot, before the trainer factory and before any edit of the state of the model.
 
-**Boundaries.** The source of the condition did not change: for TRAIN it is the admitted `TrainerPair.Prompt`,
+**The limits.** The source of the condition did not change: for TRAIN it is the admitted `TrainerPair.Prompt`,
 the source phrase is NOT restored from `record.Input` (this is metadata that did not pass the same
 admission); for HELDOUT the former lawful source of its typed overload stays.
 The check of the difference of the sides stays only with TRAIN: a held-out row with identical answers
@@ -3634,21 +3634,21 @@ change; the window of the product was not enlarged anywhere.
 spending of a lesson already counted. An improvement of the trained model is not claimed and not
 measured: the preparation of the material and the boundary of the refusal were checked and not the quality of training.
 The wiring of the run (preparing both sections before the factory), the version fields in the run report and in the snapshot of the
-mutation, the comparison of the schema and of the compatibility key in composition and the comparison of the version of the source report in the
+mutation, the reconciliation of the schema and of the compatibility key in composition and the reconciliation of the version of the source report in the
 continuation of training are NOT a part of this edit.
 
-## 12.SemanticCompiler — negation at a separate training entrance; compatibility of the former path (3 November, clarified 17 November 2026)
+## 12.SemanticCompiler — negation at a separate training entry point; compatibility of the former path (3 November, clarified 17 November 2026)
 
 **What was broken.** The words "not" and "no" stand in the common set of stop words, therefore the splitting
-of the first level removes them, and a trainable unit that learns by the words of a name physically
+of the first level removes them, and a trainable unit that learns from the words of a name physically
 cannot tell `IsNotEmpty` from `IsEmpty`: its input holds the same words. The experiment
 measured this directly: negations were kept 0 of 2 without the edit and 2 of 2 with the edit.
 
-**Why a separate entrance was kept.** In the experiment the PPL values 3,8458932055013695 and 4,779225984271398
+**Why a separate entry point was kept.** In the experiment the PPL values 3,8458932055013695 and 4,779225984271398
 were obtained on different vocabularies 6/8 and streams 9/11. The numbers are kept, but their ratio does not
 measure a regression of one unchanged quality and by itself does not apply the 5% threshold.
-The chosen opt-in keeps the compatibility of the former consumers: the common Stopwords act
-in the normalizer, the family collector and the ordinary compression; the separate training entrance keeps not/no.
+The chosen opt-in keeps the compatibility of the former consumers: the common Stopwords set applies
+in the normalizer, the family collector and the ordinary compression; the separate training entry point keeps not/no.
 
 **What it became.**
 
@@ -3661,16 +3661,16 @@ public static IReadOnlyList<string> AstTokenizer.TokenizeForPolaritySensitiveTra
 ```
 
 The common set of stop words was **not touched by a single word**. The exceptions are an optional last
-argument with the value "empty", therefore without the argument the sequence of tokens is the former one and all active
-callers work without edits. The exceptions are passed **only** by the training entrance that is sensitive to
-polarity; the normalizer, the family collector and the compression path that feeds the entanglement estimator
+argument with the value "empty", therefore without the argument the sequence of tokens is the former one and all current
+callers work without edits. The exceptions are passed **only** by the training entry point that is sensitive to
+polarity; the normalizer, the family collector and the compression path that feeds the perplexity estimator
 do not pass the argument. Without keepWords the result of the former path is kept.
 The check of token equality confirms this compatibility; it does not measure the time/memory of the
 new path or the quality of a future learner. The common mode is not switched on by this clarification.
 
-**What this does NOT do.** Not a single unit is called trained, and not a single active
-caller is switched to the new entrance: switching the common path would change the already recorded
-streams of other experiments. The remaining connection of a concrete trainable unit to the training entrance is done by
+**What this does NOT do.** Not a single unit is called trained, and not a single current
+caller is switched to the new entry point: switching the common path would change the already recorded
+streams of other experiments. The remaining connection of a specific trainable unit to the training entry point is done under
 card 115 on the same four files and three reads, with a ready state or at most one fit.
 A new proof of hypothesis P120 is not required for this.
 
@@ -3683,7 +3683,7 @@ direct commands to build and run tests are forbidden by the permission policy, t
 called green.
 
 
-**Boundary 115 in this part is closed at 7732ebef.** The public set of negation words is given out frozen: it has no mutable view at all, a cast to a mutable set gives nothing, and a change through the common collection contracts is rejected by the set itself; the declared type of the field is the former one, therefore the active callers did not change. Published by the commit `edaa7584b9e`; the leftover of the same row of work is the contract of the actual answer at the owner of the polarity sequences, it goes by its own assignment. _The former wording, kept: "The remaining boundary 115 at 77c8495. The public fixed PolarityKeepWords is so far implemented by a mutable HashSet. Keep not/no and OrdinalIgnoreCase in a structurally immutable set; the current audit does not declare this C# edit done."_ With the same small correction, bring the former interpretation of PPL in the comments into line in AstTokenizer/Pipeline/test. The clarification and a sufficient check without Train/Predict are in [card P120](plans/replanning-possible-diffs/experimets/cards/P120-semantic-compression-laws.md).
+**Boundary 115 in this part is closed at 7732ebef.** The public set of negation words is given out frozen: it has no mutable view at all, a cast to a mutable set gives nothing, and a change through the common collection contracts is rejected by the set itself; the declared type of the field is the former one, therefore the current callers did not change. Published by the commit `edaa7584b9e`; the remainder of the same work item is the contract of the actual answer held by the owner of the polarity sequences, and it goes under its own assignment. _The former wording, kept: "The remaining boundary 115 at 77c8495. The public fixed PolarityKeepWords is so far implemented by a mutable HashSet. Keep not/no and OrdinalIgnoreCase in a structurally immutable set; the current audit does not declare this C# edit done."_ With the same small correction, bring the former interpretation of PPL in the comments into line in AstTokenizer/Pipeline/test. The clarification and a sufficient check without Train/Predict are in [card P120](plans/replanning-possible-diffs/experimets/cards/P120-semantic-compression-laws.md).
 
 ## 35.ExperimentsV2 — the contract of a base type is recognized by identity and not by a substring (3 November 2026)
 
@@ -3706,14 +3706,14 @@ public static BaseContractVerdict Decide(
 ```
 
 The required name comes from the run-time contract, the actual one from the list of declared base
-types, and IDENTITIES are compared: an exact match of the name. The reduction of an identity is named: edge
+types, and IDENTITIES are compared: an exact match of the name. The normalization of an identity is named: leading and trailing
 spaces and a qualification by a namespace do not change the identity, a qualification by generic parameters does not either, while
 CASE does change it: type names in this language differ by case. The decisions: `BASE_CONTRACT_SATISFIED`,
 `BASE_CONTRACT_MISSING`, `BASE_CONTRACT_UNDECIDABLE_BY_IDENTITY` with the reason codes
 `BASE_CONTRACT_REQUIREMENT_NOT_DECLARED` and `BASE_CONTRACT_BASE_TYPES_NOT_OBSERVED`.
 
-**The trained memory is a signal and not a power.** `LearnedCoverageSignal` (the answer of the memory, the coverage,
-the confidence) enters the verdict as an observation and NEVER overrides the comparison of identities; when the
+**The trained memory is a signal and not an authority.** `LearnedCoverageSignal` (the answer of the memory, the coverage,
+the confidence) is part of the verdict as an observation and NEVER overrides the comparison of identities; when the
 identities cannot be compared, the signal does not become the answer either: the honest "it cannot be
 decided" becomes the answer. The reason for the requirement was measured by the experiment: an arm trained on a wrong label reproduced
 a wrong answer with the confidence 1.0000, so confidence cannot be a threshold of trust.
@@ -3728,7 +3728,7 @@ list is declared, identities decide, and a substring cannot override them.
 **Checks.** `Tests/ExperimentFixes/BaseContractIdentityDiscriminatorTests.cs`: a compound name of the
 base type, a renamed contract, a memory with a wrong answer at the confidence 1.0000 and its
 reverse half, an honest refusal when the observation is absent and when the requirement is not named,
-the reduction of an identity (namespace and generic parameters yes, case no), a positive
+the normalization of an identity (namespace and generic parameters yes, case no), a positive
 control of an ordinary match. The former rules are reproduced by functions of the input, the dependence on the
 input is shown by a second input. There was no run: direct commands to build and run tests are forbidden
 by the permission policy, they are not called green.
@@ -3756,7 +3756,7 @@ version.
 `long?`, the same types in the checkable pointer to the record.
 
 **Whom the change of the type touched.** `CurrentStateVersion` has no product callers at all,
-only checks; all their uses either derive the type themselves or compare long with long.
+only checks; all their uses either infer the type themselves or compare long with long.
 Files of candidate records already written are read as before: the only text rule has no
 numeric converters, the number is written and read as an ordinary number, and the former small values
 are parsed into long without a loss.
@@ -3781,7 +3781,7 @@ ONLY the owner differed, and it was caught by a checker of fingerprints and not 
 
 **What it became.** The owner is declared by the side that ISSUES the capability of changing
 (`DpoMutationAdmissionCapability.Issue(issuer, declaredOwnerId)`; the argument is optional and
-last, therefore all present issues work without edits). The fingerprint of the actually changed
+last, therefore all present issuing calls work without edits). The fingerprint of the actually changed
 set of weights is computed by the trainer itself from the bindings of the recipient and the identity of the frozen reference
 (`11.DPO/DpoTrainer.cs`, `MutatedWeightsIdentity`). The register of pairs "owner ↔ set of weights"
 (`11.DPO/DpoMutationOwnerLedger.cs`) belongs to the issuing side and not to the caller. Since 13 November
@@ -3810,7 +3810,7 @@ for everyone who builds the project without a signature; the second widens the p
 none on purpose. The choice stays with the owner of the project and is described in record 117 of the single
 registry of transfers.
 
-**Checks.** `Tests/ExperimentFixes/DpoMutationOwnerIdentityTests.cs`: the active bypass is
+**Checks.** `Tests/ExperimentFixes/DpoMutationOwnerIdentityTests.cs`: the current bypass is
 reproduced directly (the assembly of the checks, which is not one of the three product parts, issues
 a capability to itself and receives the permission only because its name is put on the list);
 two owners over one set of weights; one owner over two sets; an honest repeat;
@@ -3822,7 +3822,7 @@ build and run tests are forbidden by the permission policy, they are not called 
 _Note of 24 November 2026._ The words "keeps the former path without a declared owner" in
 the paragraph above describe the state BEFORE 24 November 2026. Since this date issuing the right without a
 declared owner is closed, and there is no such path in the product any more. The former text is left as
-history; the active description is in the update of 24 November 2026 at the end of this section.
+history; the current description is in the update of 24 November 2026 at the end of this section.
 
 ### Update of 13 November 2026 — the live identity of weights, a common register with a scope, the ordinary training path
 
@@ -3834,16 +3834,16 @@ in memory are different. The former fingerprint came out THE SAME for them, ther
 issued for one project substituted the overlay of another, and the boundary silently accepted the substitution.
 The second: the ordinary issuer on the training path
 (`14.ContinuousLearning/Core/ServerOwnedLegalTrainingTeacherAdmissionAuthority.cs`) issued a
-capability WITHOUT a declared owner, and with an empty owner the check leaves at once, that is, on
+capability WITHOUT a declared owner, and with an empty owner the check exits at once, that is, on
 the ordinary training path the whole check was switched off.
 
-_Note of 24 November 2026._ The reservation "with an empty owner the check leaves at once" is right only
+_Note of 24 November 2026._ The caveat "with an empty owner the check exits at once" is right only
 for the state BEFORE 24 November 2026. Since this date there is no empty owner at all, and an empty
-value would mean a refusal and not leaving the check; see the update of 24 November 2026 at the end of
+value would mean a refusal and not exiting the check; see the update of 24 November 2026 at the end of
 this section.
 
 **What it became.** `11.DPO/DpoLiveParameterHandles.cs` appeared, a server table of identifiers
-of live parameter objects on a conditionally weak table with a counter: one object has one unchanging
+of live parameter objects on a conditional weak table with a counter: one object has one unchanging
 identifier, different objects have different ones. The hash code of the object was intentionally not taken as the identifier: it is
 32-bit and collides for different objects. The recipient
 (`DpoProjectLoraRecipient.LiveParameterIdentity`) computes the live identity once at the capture, in
@@ -3851,34 +3851,34 @@ the same unchanging order of keys. The fingerprint `MutatedWeightsIdentity` is a
 signed parts, `живые-параметры` (live parameters), `эталон` (reference), `ключи` (keys), so that a refusal shows which
 part diverged.
 
-**The common register and its scope.** The issuer keeps ONE register per its instance
+**The common register and its scope.** The issuer keeps ONE register per issuer instance
 (`_dpoMutationOwnerLedger`) and passes it into every issued lease, and the lease into every
 issued capability (`Issue(issuer, declaredOwnerId, ownerLedger, scopeId)`; all three arguments are
-optional and last, therefore the former issues work without edits). The halves of the check are
+optional and last, therefore the former issuing calls work without edits). The halves of the check are
 separated by scope, and this is not cosmetics: the issuer lives long (it lies as a field of the composition of the
 model server and as a field of the incremental trainer), the register is never cleaned, and the live identity
-is tied to objects in memory, therefore after the same model is reloaded the fingerprint is another one. Therefore
-the half "owner → set of weights" acts within ONE lease (its key is the scope and the
+is tied to objects in memory, therefore after the same model is reloaded the fingerprint is different. Therefore
+the half "owner → set of weights" applies within ONE lease (its key is the scope and the
 owner together; the lease takes the scope from its single lifetime object through the same
 table of identifiers), while the half "set of weights → owner" stayed common to the whole instance of the
-issuer with a key only by the live fingerprint. Without this separation a second honest pass of the same
+issuer keyed only by the live fingerprint. Without this separation a second honest pass of the same
 project with a reloaded model would get a refusal: the boundary would break honest work. A capability
 issued without a lease creates the scope itself and behaves as one capability.
 
-**The ordinary training path.** Both issues of the trainer's capability, the separate one
+**The ordinary training path.** Both ways of issuing the trainer's capability, the separate one
 (`IssueDpoTrainerMutationAdmissionCapability`) and the one in the composition of a set (`IssueAdmissionCapabilities`),
 take the project assignment FROM THE SERVER ADMISSION (`Admission.PolicyIdentityRef`, a hash reference to
 the policy) and not from the caller, and pass it as the declared owner together with the common register and the
-scope of the lease. An empty or blank assignment no longer gives a silent unchecked issue:
-the named refusal `LEGAL_TRAINING_UNKNOWN_PROJECT_DESTINATION` with a Russian reason arises. The issue of the
+scope of the lease. An empty or blank assignment no longer leads to silent unchecked issuing:
+the named refusal `LEGAL_TRAINING_UNKNOWN_PROJECT_DESTINATION` with a Russian reason arises. The issuing of the
 capability of the logical boundary (`LogicalDpoMutationAdmissionCapability`) did not change: this is another
 boundary, and it stays separate work.
 
 **What this still does not close.** The name of an assembly did not become a checkable identity: under a permitted
 name one can issue a capability to oneself and declare any owner. A fresh lease plus a substitution
-by the very first move is not caught either: nothing has been fixed in the new scope yet. Both cases are closed
+by the very first move is not caught either: nothing has been pinned in the new scope yet. Both cases are closed
 only by a trusted list "project → its model", the separate work of record 117 of the single registry of
-transfers. The live identity acts inside one process and is not the identity of a project on
+transfers. The live identity applies inside one process and is not the identity of a project on
 disk.
 
 **Checks and the run.** To the former six cases in
@@ -3890,7 +3890,7 @@ and after); a second owner on the same weights through the common register; the 
 the admission and refuses an empty one; a second honest pass of the same project after the model is reloaded
 passes, while a substitution inside one lease is still refused. Unlike the slice of 3 November,
 the run HERE WAS PERFORMED: the build of the affected projects and a run of the class by a filter, all eleven
-checks are green by name. The sensitivity was taken by returning the former formula of the fingerprint: exactly the
+checks are green by name. The sensitivity was checked by returning the former formula of the fingerprint: exactly the
 substitution check failed, and it failed by a comparison of values (`Assert.Equal`: expected
 `DPO_TRAINER_DECLARED_OWNER_OVER_FOREIGN_WEIGHTS`, observed "the substitution was accepted") and not by a crash.
 
@@ -3899,13 +3899,13 @@ substitution check failed, and it failed by a comparison of values (`Assert.Equa
 **Which hole stayed open after the first edit of this day.** The check of the owner in the trainer
 was performed ONLY when a project recipient was passed (`11.DPO/DpoTrainer.cs`,
 `AcquireMutationPermit`). But the public admitted constructor of the trainer does not accept a recipient
-at all, and neither does the prepared continuation (`CreateForPreparedContinuation`). At these two entrances
-the field of the recipient stayed empty, the whole check was skipped entirely, and the updater stepped over ALL
+at all, and neither does the prepared continuation (`CreateForPreparedContinuation`). At these two entry points
+the field of the recipient stayed empty, the whole check was skipped entirely, and the updater took steps on ALL
 quantities of the passed model (`ApplyOptimizer`, the branch without a recipient). The holder of a capability
 issued for one project passed the model of ANOTHER project into such a constructor and changed its weights
 without a single objection.
 
-Why the former cases did not catch this: there both sides of the check are present, a foreign
+Why the former cases did not catch this: there both sides of the check are present, another project's
 overlay is presented, and the register sees a CONTRADICTION. Here there is no second side at all, there is nothing to compare with, therefore
 the former check was silent. This is another hole, and it has its own refusal code.
 
@@ -3913,7 +3913,7 @@ the former check was silent. This is another hole, and it has its own refusal co
 declared owner (`DeclaredOwnerId` is not empty) and a project recipient is not passed, the change of
 weights is refused with the named code `DPO_TRAINER_DECLARED_OWNER_WITHOUT_PROJECT_RECIPIENT` BEFORE
 the first mutation: in the constructor, before the results folder is created and before the first pass of the model.
-This door was chosen because all entrances of change call it: the single step, the group one, the vector one and the
+This door was chosen because all entry points of change call it: the single step, the group one, the vector one and the
 constructor itself.
 
 **What intentionally did NOT change.** The former path without a declared owner is kept entirely: with an
@@ -3932,7 +3932,7 @@ see the update of 24 November 2026 at the end of this section.
 that both branches of the trainer factory without a recipient
 (`18.CapabilityTraining/LlmIngredientLogicalUnits.cs`, the prepared continuation and the ordinary
 admitted constructor) hold on the product path a capability WITH a declared owner but do not pass a
-recipient. That is, the hole is not a corner but the main training path for inexact material.
+recipient. That is, the hole is not a corner case but the main training path for inexact material.
 Two product runs of the composition became red exactly for this reason:
 `IncrementalTrainerDpoWiringTests.StableDpoExecutor_ProductionRequestAndMutationSinkSharePreparedInputs`
 and `IncrementalTrainerDpoWiringTests.ProductionTp1Composition_ConfiguredStepTwoPublishesStepTwoDpoArtifacts`.
@@ -3940,7 +3940,7 @@ This can be closed only by giving these branches a real recipient: the set of ov
 overlays are already available there as arguments of the same factory. This is a separate product piece, and it is not
 done here; the expectations of these two checks were NOT adjusted to the refusal and the checks themselves were not switched off.
 
-> **An amendment of the same day (a repair by the architect's verdict).** The paragraph "An open product
+> **A correction of the same day (a repair following the architect's verdict).** The paragraph "An open product
 > boundary" above describes the state BEFORE the repair and is kept as history. The repair is done: the ordinary
 > branch of the trainer factory now captures a real recipient in the same way as the branch of
 > exact material and passes it to the trainer together with the proof of the continuation; a profile of
@@ -3959,13 +3959,13 @@ done here; the expectations of these two checks were NOT adjusted to the refusal
 > executor.
 >
 > **The time of creating the results folder of the ordinary branch is kept as it was.** Moving the branch to the
-> internal factory of the project overlay would bring, together with the address, a foreign time of creating the
+> internal factory of the project overlay would bring, together with the address, the factory's own time of creating the
 > folder too: the public admitted constructor created the folder AT ONCE at construction, while that
 > factory puts the creation off until the first publication. Nobody ordered this change of behaviour,
 > therefore the factory received an optional last argument of deferred creation with the default value
 > "yes": the branch of exact material and all former calls do not change by a single character, while the ordinary
 > branch passes "no" and creates the folder at construction, as before. There is an acceptance case for this,
-> and its sensitivity was taken by a breakage within bounds: when the argument is ignored, exactly it
+> and its sensitivity was checked by a deliberate corruption within bounds: when the argument is ignored, exactly it
 > reddens, by a comparison of the state of the disk.
 >
 > **An honest fact established by measurement.** The set of quantities that actually move
@@ -3983,36 +3983,36 @@ through the admitted constructor without a recipient is refused with the named c
 created, the numbers of the weights and the random state did not move, and the same refusal closes the prepared
 continuation; the same constructor WITHOUT a declared owner still passes and really
 trains; the ordinary issue without an owner does not reach the change of live weights, because the trainer does not
-accept its type at any of its entrances. The run was performed: the class of the owner is 15 of 15 green
-by name. The sensitivity was taken by a real breakage of the boundary and not by reasoning: with the refusal condition
+accept its type at any of its entry points. The run was performed: the class of the owner is 15 of 15 green
+by name. The sensitivity was checked by a real deliberate corruption of the boundary and not by reasoning: with the refusal condition
 inverted, the refusal check failed BY A COMPARISON OF VALUES (`Assert.Equal`: expected
 `DPO_TRAINER_DECLARED_OWNER_WITHOUT_PROJECT_RECIPIENT`, observed "the mutation is permitted") and not
 by a crash, and together with it the positive control of the former path failed, that is, the protection from an indiscriminate
 refusal is sensitive too.
 
 _Note of 24 November 2026._ Two of the cases listed above describe the former
-state since this date: "the same constructor WITHOUT a declared owner still passes" and "the ordinary issue
-without an owner does not reach the change of live weights"; there is no issue without a declared owner any more.
+state since this date: "the same constructor WITHOUT a declared owner still passes" and "the ordinary issuing
+without an owner does not reach the change of live weights"; there is no issuing without a declared owner any more.
 The positive control of the former path is kept but rewritten under a new name: now it is called
 "the admitted constructor without a NAMED assignment trains only its own model but no longer the model of
 another project",
 (`TheAdmittedConstructorWithoutANamedDestination_StillTrainsItsOwnModel_ButNoLongerAnotherProjectsModel`),
-and the former wordings are kept by the executor's notes inside the file of the checks itself. The details are
+and the former wordings are kept as the executor's notes inside the file of the checks itself. The details are
 in the update of 24 November 2026 at the end of this section.
 
 The fifth case was added by the repair: the ordinary branch in its present form holds an exact address, the memory of the
-updater is tied exactly to the keys of the named recipient, and this address is checked: a capability of a
-foreign owner over the same recipient is refused with the named code of the register. Its sensitivity
-was taken by a separate breakage within bounds: the check of the owner was narrowed to trainers with a profile of execution,
+updater is tied exactly to the keys of the named recipient, and this address is checked: a capability of
+another owner over the same recipient is refused with the named code of the register. Its sensitivity
+was checked by a separate deliberate corruption within bounds: the check of the owner was narrowed to trainers with a profile of execution,
 and the case reddened by a comparison of values (expected `DPO_TRAINER_WEIGHTS_CLAIMED_BY_ANOTHER_OWNER`,
 observed "the substitution was accepted"), while the other fifteen stayed green. The final run of the target
 class and five neighbouring classes: 268 green of 269; the only red one is
 `CapabilityResultTranslatorAndDeeperModelTests.DeeperModel_CompletesOneDpoStep`, which was measured
 red before this work too for its own reason (`DPO_PAIR_ADMISSION_MISSING`).
 
-> **The second amendment of the same day (the fourth outcome by the architect's decision).** The paragraphs above saying
+> **The second correction of the same day (the fourth outcome, on the architect's decision).** The paragraphs above saying
 > that the branch without a recipient stays "without an address" and that a declared owner is refused on it
-> indiscriminately describe the state BEFORE this amendment and are kept as history. The decision was changed:
+> indiscriminately describe the state BEFORE this correction and are kept as history. The decision was changed:
 > a refusal without a recipient would be a ban on honest work, because the main training path of the
 > documentation goes exactly through such a branch.
 >
@@ -4022,33 +4022,33 @@ red before this work too for its own reason (`DPO_PAIR_ADMISSION_MISSING`).
 > stayed as it was, of three signed parts. Next to it a second branch of the computation was added,
 > `MutatedWeightsIdentityOfGradientRequiringPolicyWeights`, which takes the set without a recipient,
 > exactly those quantities of the trained model that require a gradient, that is, what the
-> updater steps over on this branch (`ApplyOptimizer`). The form of the gradient is not read differently at that and does not
+> updater takes steps on in this branch (`ApplyOptimizer`). The form of the gradient is not read differently because of this and does not
 > change by a single character: who learns stayed as it was, only the check of the address was added.
 >
 > **Of which signed parts the fingerprint without a recipient is assembled.** Two parts, and both are named in
 > the string itself: `живые-параметры` (live parameters), the identifiers of the ACTUAL objects of the quantities that the
 > updater will receive (`11.DPO/DpoLiveParameterHandles.cs`, the table "object → its identifier" with a weak
-> key); `ключи` (keys), their names in the checkpoint. The identity of the frozen reference intentionally does not
-> enter this branch: without a recipient it is not computed, and hashing the whole reference at every
-> admission is a foreign price. The work of distinguishing is done exactly by the live part: two models raised from
+> key); `ключи` (keys), their names in the checkpoint. The identity of the frozen reference is intentionally not
+> part of this branch: without a recipient it is not computed, and hashing the whole reference at every
+> admission is a cost that does not belong to this check. The work of distinguishing is done exactly by the live part: two models loaded from
 > one and the same description of a checkpoint have equal bytes and DIFFERENT objects of the quantities.
 >
 > **What ensures the stability of the order, I answer directly.** The order is set by sorting by the NAME of the
 > quantity in the checkpoint, by an ordinal comparison (`StringComparer.Ordinal`), and not by the order of
-> walking the model and not by the identifiers of the objects themselves. One and the same model has the same names
+> traversing the model and not by the identifiers of the objects themselves. One and the same model has the same names
 > on every pass, therefore a repeated computation of the same set gives the same string. The identifiers
-> of the objects enter the string as values but do not set the order: they are given out by a monotonic
+> of the objects go into the string as values but do not set the order: they are given out by a monotonic
 > counter and differ between loadings of the model. This is the same discipline as for the fingerprint with a
 > recipient, where the bindings are ordered by key at the capture.
 >
 > **The run and the sensitivity.** The target class of the owner: 19 checks of 19 are green by name
 > (the numbers were read by the names of the checks in the results file and not by the field "total"; the discovery
-> matched, 19 rows for 19 declared cases). The sensitivity was taken by two real
-> breakages within bounds, both reddened BY A COMPARISON OF VALUES and not by a crash. The first: the live part was removed from the fingerprint
+> matched, 19 rows for 19 declared cases). The sensitivity was checked by two real
+> deliberate corruptions within bounds, both reddened BY A COMPARISON OF VALUES and not by a crash. The first: the live part was removed from the fingerprint
 > without a recipient, only the names of the keys were left: exactly two
 > negative halves reddened (expected `DPO_TRAINER_DECLARED_OWNER_OVER_FOREIGN_WEIGHTS`,
 > observed "the mutation is permitted"), that is, it is exactly the live
-> part that can tell a foreign model from one's own. The second: the computation without a recipient was declared always unknown: exactly two
+> part that can tell another project's model from one's own. The second: the computation without a recipient was declared always unknown: exactly two
 > positive halves reddened (expected "the mutation is permitted", observed
 > `DPO_TRAINER_DECLARED_OWNER_WITHOUT_PROJECT_RECIPIENT`), that is, the address on these branches
 > is really reached and not merely implied. The target class and five neighbouring classes: 292
@@ -4086,11 +4086,11 @@ red before this work too for its own reason (`DPO_PAIR_ADMISSION_MISSING`).
 > check no longer requires a non-empty declaration: it requires only the presence of the capability itself.
 > The former text is left as history. The rest of the paragraph is right now too: the branch of the prepared
 > continuation never received a recipient, and the ordinary branch of the factory passes a real
-> recipient. The active description is in the update of 24 November 2026 at the end of this section.
+> recipient. The current description is in the update of 24 November 2026 at the end of this section.
 
 ### Update of 13 November 2026 (the third edit of the day) — lawful explicit joint ownership of an overlay
 
-**What was broken.** The second half of the check fixed a set of weights to exactly ONE declared
+**What was broken.** The second half of the check pinned a set of weights to exactly ONE declared
 owner forever, for the whole instance of the issuer. As a default ban this is right: it is what
 catches a substitution. But one overlay can really be common to two projects, and then an honest lesson of
 the second co-owner was refused on a par with a substitution, with the same code
@@ -4100,20 +4100,20 @@ at all.
 **What it became.** A set of weights can have several admitted owners, but only with a MUTUAL
 explicit declaration of both sides. The declaration comes from the server admission
 (`LegalTrainingTeacherAdmission.SharedPolicyIdentityRefs`, an optional field with an empty
-default) and not from the caller: both issues of the trainer's capability, the separate one
+default) and not from the caller: both ways of issuing the trainer's capability, the separate one
 (`IssueDpoTrainerMutationAdmissionCapability`) and the one in the composition of a set (`IssueAdmissionCapabilities`),
 take it from the same place from which they take the project assignment, and pass it as the last optional argument
 into `DpoMutationAdmissionCapability.Issue(...)`, and that one into the register of owners. The second half of the register
 became a mapping "set of weights → the list of admitted owners", and every admitted one has
-its OWN declaration stored, recorded at the moment of fixing.
+its OWN declaration stored, recorded at the moment of pinning.
 
-**What passes and what is refused, in human terms.** What passes: a second project that was named by the
-fixed owner and that itself named the fixed one: it reaches the same live object of the
+**What passes and what is refused, in plain words.** What passes: a second project that was named by the
+pinned owner and that itself named the pinned one: it reaches the same live object of the
 weights and really trains. A second honest pass of an already admitted co-owner also passes, even
 if the declaration is not repeated in its later lease: to get into the list of admitted ones, it had
-already passed the mutual check the time when it was put there. What is refused with the former named code:
-a foreign project without declarations; one that was named only by the fixed owner; one that named the
-fixed owner itself and was not named in return; and one that has mutuality only with a PART of the
+already passed the mutual check at the time when it was put there. What is refused with the former named code:
+another project without declarations; one that was named only by the pinned owner; one that named the
+pinned owner itself and was not named in return; and one that has mutuality only with a PART of the
 admitted owners: mutuality is required with each, otherwise two co-owners would let in a
 third that one of them did not name. No new refusal codes were introduced; only the
 human reason differs: "joint ownership was not declared by either side" and "the declaration is
@@ -4121,39 +4121,39 @@ one-sided".
 
 **Why the open field of the admission record did not become a lever of bypass.** The admission record is open, and a
 caller can technically set this field. The door does not open exactly because of mutuality: for a
-newcomer to reach an already fixed set of weights, the declaration of the ALREADY FIXED owner must
-name the newcomer, and that declaration is written into the register as a snapshot at the moment of fixing and does not
-change in retrospect: a repeated pass of the same owner with a wider declaration does not
+newcomer to reach an already pinned set of weights, the declaration of the ALREADY PINNED owner must
+name the newcomer, and that declaration is written into the register as a snapshot at the moment of pinning and does not
+change retroactively: a repeated pass of the same owner with a wider declaration does not
 widen the saved snapshot. The newcomer's own declaration is never enough, otherwise it would let itself in.
 The type "read-only list" does not give immutability: an ordinary list lies under it, and it can be changed by a
 reverse cast. The real guarantee is in the copies, and all three layers copy: the issuer
-builds the snapshot anew at every access, the issued capability takes its own copy at the issue, the register
-builds its own set at the fixing.
+builds the snapshot anew at every access, the issued capability takes its own copy when it is issued, the register
+builds its own set at pinning.
 
 **What this does NOT close, and I do not pass this off as closed.** Today not a single product
 producer of an admission fills the field of declared co-owners: the only place in the product
 where the admission record is built leaves it empty. Therefore on the product path the list is empty and the
 behaviour of sole ownership does not change by a single character. The honest wording is this: the contract
 exists, is reachable through the real method of issuing a capability and is proven on both sides;
-there is so far no producer of declarations in the product. Who is entitled to declare two projects co-owners is
+for now there is no producer of declarations in the product. Who is entitled to declare two projects co-owners is
 policy data and a decision of the owner of the project and not an architectural choice, and it must not be invented
 here.
 
 **The issued right is wider than the declared one, and this is the main limit of this edit.** Both halves of mutuality
-compare ONLY the names of the projects: the fingerprint of the set of weights does not enter the admission decision at all.
+compare ONLY the names of the projects: the fingerprint of the set of weights is not part of the admission decision at all.
 Therefore one mutual declaration "project A and project B are co-owners" opens to each of them
-access to ALL sets of weights of the other that it has ever fixed in this register and not to one
+access to ALL sets of weights of the other that it has ever pinned in this register and not to one
 common overlay. Step by step: A trains its own overlay, which was never declared common, and
-its set of weights is fixed to A; B takes a fresh lease, that is, a new scope, where the first
+its set of weights is pinned to A; B takes a fresh lease, that is, a new scope, where the first
 half of the check is empty, and presents the object of A's model; both halves of mutuality are true by the names:
-B is admitted. The threat model here is the same as in records 116 and 119: the caller passed the object of a foreign
+B is admitted. The threat model here is the same as in records 116 and 119: the caller passed the object of someone else's
 model. In other words, what was built is a contract of joint ownership of PROJECTS and not of an OVERLAY, although the
 title of record 120 speaks about an overlay. And this is not the executor's laziness: the policy can name
 only a pair of projects; the field does not express "which overlay exactly" at all and cannot express it, because
 a list of project names lies there and not references to overlays. For a declaration to point at a
 concrete overlay, a stable identifier of the overlay and a mapping "the live identity of objects
 in memory → a stable name" are needed, that is, exactly the trusted list "project → its model", the named
-leftover of record 119 of the registry, and it is not built here.
+remainder of record 119 of the registry, and it is not built here.
 
 **The other limits, named directly.** A withdrawal of joint ownership is not introduced by this edit:
 an admitted one stays admitted while the instance of the issuer lives; a withdrawal by default through a
@@ -4161,25 +4161,25 @@ declaration that was not repeated would be a new ownership policy, that is, agai
 project. The memory of the register only grows: neither of the two tables is cleaned, and the second half
 now keeps for every set of weights a list of records with sets of names instead of one string;
 there was growth before too, this edit increases it, and cleaning or a lifetime of a record stays separate
-work. The declaration of co-owners does not enter the certified evidence of the admission today (`EvidenceRefs`),
+work. The declaration of co-owners is not part of the certified evidence of the admission today (`EvidenceRefs`),
 therefore two admission records that differ only in who is permitted to change the weights give the same
-list of evidence: the input into the decision about admission to foreign weights turns out to be outside the certified evidence.
+list of evidence: the input into the decision about admission to another owner's weights turns out to be outside the certified evidence.
 An edit of the list of evidence is a separate piece with its own acceptance, because it feeds the
-lawful attestation. And the former limits stay the former ones: the pass "be the first to fix a foreign overlay
+lawful attestation. And the former limits stay the former ones: the pass "be the first to pin another project's overlay
 in a fresh scope" is caught only by the same trusted list "project → its model", and the name of an assembly
 does not become a checkable identity (record 117).
 
 **Checks and the run.** Eight cases were added to `Tests/ExperimentFixes/DpoMutationOwnerIdentityTests.cs`:
-a lawful second co-owner makes a real training step, and the numbers of the weights change; a foreign
+a lawful second co-owner makes a real training step, and the numbers of the weights change; another
 project without declarations is refused before the weights are changed; only the holder declared: a refusal; only the
-newcomer declared: a refusal, that is, it does not let itself in; the ordinary path of issue brings the declaration from the
+newcomer declared: a refusal, that is, it does not let itself in; the ordinary issuing path brings the declaration from the
 admission, and without a declaration the list of the capability is empty; an already admitted co-owner passes a second
 honest pass from a lease without a declaration; mutuality is required with every admitted owner and not with the first
 that matched; a repeated pass with a wider declaration does not widen the saved snapshot, therefore a
 third project stays refused. The run was performed on the final source: the class of the owner is 27 of 27
 green by name (it was 19).
 
-The honest boundary of two of these cases is named in them themselves, and the reasons of the two lines are DIFFERENT. In
+The honest boundary of two of these cases is named in the cases themselves, and the reasons for the two lines are DIFFERENT. In
 the cases "foreign access" and "mutuality with all" the line about the step and the moments of the updater is vacuous by
 construction: the trainer of the first owner never steps there, while the refused side builds its
 own separate trainer object or does not build one at all, therefore the comparison will be green with any breakage of the
@@ -4188,29 +4188,29 @@ more modest: the harness is created with a zero dropout probability, therefore t
 zeros, and the comparison proves immobility but not the reproducibility of a rich random trajectory.
 The proof "before the weights are changed" in these two cases is carried by the comparison of the numbers of the weights.
 
-The sensitivity was taken by five real breakages of the product one at a time, each with the original
+The sensitivity was checked by five real deliberate corruptions of the product, one at a time, each with the original
 code returned and a repeated green run: the mutual condition was replaced by a one-sided one: three
 cases reddened; the check of declarations was removed altogether: seven reddened, including three former ones, because the
 same half of the check also holds the protection from a substitution; the early check "already admitted" was removed:
-exactly the case of the second honest pass reddened; the decision was taken by the first admitted owner that matched
-instead of by every one: exactly the case of mutuality with all reddened; the addition of a record was taken out
+exactly the case of the second honest pass reddened; the decision was based on the first admitted owner that matched
+instead of on every one: exactly the case of mutuality with all reddened; the addition of a record was taken out
 from under the guard so that a repeated pass overwrites the snapshot: exactly the case of the
 invariability of the snapshot reddened. All failures are a divergence of values (`Assert.Equal` of the outcome strings, in one
 case `Assert.False`), not a single failure by an exception. The third level of checking, a run of the neighbouring
-sets, is performed by the parent at acceptance, by its own instruction.
+sets, is performed by the parent at acceptance, at its own instruction.
 
-### Update of 24 November 2026 — issuing a right without a declared owner is closed, the check goes at every admitted mutation
+### Update of 24 November 2026 — issuing a right without a declared owner is closed, the check runs on every admitted mutation
 
 **Which statements of this section are outdated.** The paragraphs above written on 3 and 13 November 2026
 promise that the former path without a declared owner is kept entirely and that the whole check of the owner
 stands under the condition of a non-empty declaration. Since 24 November 2026 this is wrong, and it is exactly the part
 that protected the former path that became false. The former paragraphs are left as a description of the state BEFORE this
-date and are marked in place; the active description is here. Published by the accepted commit
+date and are marked in place; the current description is here. Published by the accepted commit
 `aedc9261789` on the branch `codex/dpo-implementation`; the product code and the checks came there
-as a draft from the middle of the work (`3329de4f3fb`) and were accepted at this tip.
+as a draft from the middle of the work (`3329de4f3fb`) and were accepted at this head.
 
 **What was broken.** The right to change live weights could be obtained without naming an owner. With an
-empty declaration the whole check of the owner left at its very first line, and the holder of such a right changed
+empty declaration the whole check of the owner exited at its very first line, and the holder of such a right changed
 the weights of ANY model passed to it without a single objection. That is, the "former path without a declared
 owner", which the former paragraphs protected on purpose, was the door of a blanket right.
 
@@ -4220,14 +4220,14 @@ declared owner of an issued capability became non-nullable by type
 is taken as it is; when it does not, the live identity of the issuer itself becomes the owner, from the same
 table of identifiers by which the sets of weights are identified, and the string begins with the word
 «выдающий:» (issuer) (the method that derives the owner from the issuer, `IssuerDerivedOwnerId`). The caller does not
-choose the owner in either of the two cases and cannot substitute it by a string.
+choose the owner in either of the two cases and cannot replace it with a string.
 
 Therefore the condition of entering the block of the owner check in the trainer narrowed from "there is a capability AND the
 declaration is not empty" to "there is a capability" (`11.DPO/DpoTrainer.cs`, near line 2235): ALL
 admitted mutations pass this block, without exceptions. An empty value of the owner no longer means
 skipping the check: it means a refusal with the named reason "the capability of changing live weights came
 without a declared owner" (the code `DPO_TRAINER_MUTATION_ADMISSION_WITHOUT_DECLARED_OWNER`), although
-after the issue was closed it should not appear any more.
+after the issuing was closed it should not appear any more.
 
 **The consequence that made the former text false, I name directly.** The refusal "a declared
 owner without a project recipient" (the code `DPO_TRAINER_DECLARED_OWNER_WITHOUT_PROJECT_RECIPIENT`,
@@ -4243,7 +4243,7 @@ check of the single use of the training graph of the policy
 (`DpoTrainer_StepUsesEachPolicyTrainingGraphExactlyOnce`) lost the freezing of all base quantities
 of the trained model: with a full freeze there is nothing to change, the set of actually changed weights is empty, and a
 capability with a declared owner is refused with the named code. Before, this check passed
-exactly because its capability did not declare an owner and the check of the owner left at once. Both assertions
+exactly because its capability did not declare an owner and the check of the owner exited at once. Both assertions
 of the check itself did not change by a single character, its named property, "every training graph of the policy
 is used exactly once", is kept verbatim, and the former setup line is kept as an
 executor's note next to it and not rewritten. This is not adjusting the expectation to a defect: a refusal with an empty
@@ -4256,17 +4256,17 @@ owner over a model where not a single quantity requires a gradient is refused wi
 a missing project binding must not be replaced by a common ban of all former calls. The public
 admitted constructor of the trainer without a recipient still passes and really trains ITS OWN
 model: the address of the lesson on this branch is computed without a recipient, by the live identities of those quantities
-of the trained model that require a gradient. What is refused now is a FOREIGN model under the same
+of the trained model that require a gradient. What is refused now is SOMEONE ELSE'S model under the same
 capability. Constructors with no server permission at all do not get here: they are stopped by the
-former refusal about the absence of a permission. The argument of the declared owner at the issue of a capability stayed
-optional, therefore the former issue calls compile without edits; the only thing that changed is that an
+former refusal about the absence of a permission. The argument of the declared owner in issuing a capability stayed
+optional, therefore the former issuing calls compile without edits; the only thing that changed is that an
 argument that was not passed no longer means a capability without an owner.
 
 **An open product boundary: now it is reachable, and this record does not repair it.** The paragraph
-"An open product boundary" and both amendments of 13 November 2026 above describe the branches of the trainer
+"An open product boundary" and both corrections of 13 November 2026 above describe the branches of the trainer
 factory without a recipient (`18.CapabilityTraining/LlmIngredientLogicalUnits.cs`, the branch of the
 prepared continuation and the branch with an empty set of overlays) and say that while the capability
-of such a branch does not declare an owner, it works as before. This state no longer exists: by the live
+of such a branch does not declare an owner, it works as before. This state no longer exists: according to the live
 code the capability on these branches always declares an owner, therefore both of them now ALWAYS go through
 the check of the owner. This does not give an indiscriminate refusal (they have an address without a recipient too), but the named
 refusal falls to them as soon as the set of actually changed weights turns out to be empty or unidentifiable.
@@ -4275,11 +4275,11 @@ record, and I do not pass it off as closed.
 
 **What this update does NOT claim.** It does not say that the name of an assembly became a checkable identity:
 under a permitted name one can still create one's own issuing object and obtain a right over ONE'S OWN
-model; what is closed is the right to FOREIGN live weights and not the right to exist. It does not say that the side
-"set of weights" is fixed by the issue as a whole: it is still entered by the first admitted move, because
+model; what is closed is the right to SOMEONE ELSE'S live weights and not the right to exist. It does not say that the side
+"set of weights" is pinned as a whole when the capability is issued: it is still entered by the first admitted move, because
 the issuer does not know the live identity of the weight objects in advance. It does not name a single number of a
-run: this is a repair of the documentation by the already accepted code, there were no builds and runs here, and the
-measurements and the sensitivity taken for the accepted work are described in its own commit and evidence.
+run: this is a repair of the documentation according to the already accepted code, there were no builds and runs here, and the
+measurements and the sensitivity checks of the accepted work are described in its own commit and evidence.
 The quality of training was not measured by this work.
 
 ## 27.TranslationDomain — comparing the real memory with an independent journal (3 November 2026, the sixth section of the repair)
@@ -4289,7 +4289,7 @@ records ("nine") and a digest of the expected journal. Neither says anything abo
 The number nine matches for many different states: spoil one translation, swap two
 records inside a cell, rename a key, move a record from one cell to another, and the number
 will stay nine. And a digest of the expected journal compared with itself is **always** equal to itself:
-such a check cannot fail on any state. If the journal of the expected is built by the same
+such a check cannot fail on any state. If the expected journal is built by the same
 code as the checked state, their agreement is the agreement of the code with itself.
 
 **What it became.** `27.TranslationDomain/TranslationKnnStateAudit.cs` appeared:
@@ -4303,12 +4303,12 @@ public static OperationResult<bool> RequireMemoryMatchesJournal(
     IReadOnlyList<TranslationKnnExpectedWrite> expectedJournal);
 ```
 
-The journal of the expected comes as **data** of the one who taught. The comparison calls neither the storage
-of the memory, nor the text parser, nor the key builder, otherwise it would check the code by its own code.
+The expected journal comes as **data** from whoever did the training. The comparison calls neither the storage
+of the memory, nor the text tokenizer, nor the key builder, otherwise it would check the code with its own code.
 A separate type of the expected record was chosen on purpose: the journal cannot be accidentally assembled from the checked
 checkpoint, because the checkpoint has its own record type and the substitution will not compile.
 Everything named by the section of the plan is compared: the composition of the cells, the source and the translation of every record,
-the multiplicities and the order inside a cell. The order is significant: a record laid later carries a stronger
+the multiplicities and the order inside a cell. The order is significant: a record added later carries a stronger
 training signal (`27.TranslationDomain/TranslationUnitContracts.cs`, `AddPair`).
 
 **Named refusals.** `KNN_AUDIT_MISSING_SIGNATURE` (a declared cell is absent),
@@ -4322,9 +4322,9 @@ additional sign: it was exactly the equality of the number that the former defec
 **Named unobserved boundaries that this comparison does NOT close.** First: the actual
 state is observed through the product export and not by reading the live structures in the memory of the process,
 therefore the comparison sees the picture of the export; it cannot notice a loss of records by the export itself.
-Second: the comparison proves that training **recorded** the expected and does not prove that reading
+Second: the comparison proves that training **recorded** what was expected and does not prove that reading
 uses it; which reader answered is checked separately by its own trace. Third: the rule of
-building the key by the parser is not rechecked, the keys come as declared data. Fourth:
+building the key by the tokenizer is not rechecked, the keys come as declared data. Fourth:
 the checkpoint of the memory has no namespace for the translation direction: this is a known separate
 item of the plan, and it is intentionally not widened here.
 
@@ -4333,9 +4333,9 @@ with the same number of records, the digest of a journal against itself on a mem
 a substituted cell key, a swap inside a cell, a record moved between cells, a substituted
 source with the same translation, an empty journal and a live case. The former rule is reproduced by two
 functions **of the input**; the dependence on the input is shown by a second input. In the live case the lesson
-goes through the ordinary product path of training, the state is taken by the product export,
+goes through the ordinary product path of training, the state is captured by the product export,
 the invariant "the memory holds only the source and the translation of this lesson" is checked independently, and the journal
-taken from a clean export is used **only** as a probe of the sensitivity to spoiling and is called
+taken from a clean export is used **only** as a probe of the sensitivity to corruption and is called
 so directly: it cannot be a proof of a match, because it was taken from the very checked
 state. There was no run: direct commands to build and run tests are forbidden by the permission
 policy, they are not called green.
@@ -4380,7 +4380,7 @@ this with the actual stream, including that the second end is really the next el
 
 **Named refusals instead of exceptions.** `E43_DUPLICATE_STREAM_KEY` (two streams named one
 key), `E43_MALFORMED_STREAM_HASH` (the fingerprint is not hexadecimal), `E43_SHORT_STREAM_HASH`
-(a cut fingerprint), `E43_STREAM_HASH_MISMATCH` (the declared fingerprint did not match the
+(a truncated fingerprint), `E43_STREAM_HASH_MISMATCH` (the declared fingerprint did not match the
 recomputed one), `E43_EMPTY_STREAM_KEY` (an empty key), `E43_UNKNOWN_STREAM` (an unknown
 project/file), `E43_WRONG_POSITION` (a position outside the stream or the second end is not the next one),
 `E43_VALUE_MISMATCH` (the value of an end is not the one in the stream). For this the result envelope
@@ -4391,10 +4391,10 @@ before.
 **The rule of the fingerprint is one for two places, and this is named directly.** The owner of the rule of encoding
 fields is declared in `18.CapabilityTraining/UnambiguousFieldEncoding.cs`, but it is internal, and the experiments assembly has no reference
 to that assembly, therefore a second implementation of the same rule lives in the experiments.
-The agreement of the two implementations is fixed by a check that computes one and the same input in both
+The agreement of the two implementations is pinned by a check that computes one and the same input in both
 ways and requires the fingerprints to be equal and the version of the rule to be equal.
 
-**The entrance of the replay buffer.** `Run(files, tier, projectId)`: the project was added as an optional
+**The entry point of the replay buffer.** `Run(files, tier, projectId)`: the project was added as an optional
 last argument with the value `experiments-v2-local`, therefore the former callers work without
 edits; the substituted value is visible in the report of the experiment next to the number of removed seams
 (`seamsRemoved`).
@@ -4417,8 +4417,8 @@ tests are forbidden by the permission policy, they are not called green.
 
 ## 44.DesignConversionDomain — the geometry of the scene reaches the visual critic (3 November 2026, a transfer from experiment one hundred and twenty-three)
 
-**What exactly was broken.** The markup critic unit gave a verdict about a scene whose input contract
-had no geometry at all: `BuildVerdictFromInputEvidence` composed the answer of
+**What exactly was broken.** The markup critic unit gave a verdict about a scene although its own input contract
+had no geometry at all: `BuildVerdictFromInputEvidence` composed the answer from
 `verdicts.Min(Score)` and `verdicts.All(Passed)` from the results of the quality check and the comparison
 artifacts. The experiment measured the consequence directly: on a substituted input the critic answered one and the same on
 all four scenes, exactly the threshold of degeneration, while on the actual relative rectangles
@@ -4473,7 +4473,7 @@ these are different things.
 
 > Note 17.11.2026 (executor): two statements of this paragraph have changed since then, and the
 > original wording is kept as a record of 3 November. First: "not a single product
-> caller passes the geometry, the path is open but empty" is no longer so: both entrances of the service of
+> caller passes the geometry, the path is open but empty" is no longer so: both entry points of the service of
 > converting designs now fill the geometry from the parse of the actual candidate. Second:
 > a producer of the rectangles of the scene is named, it is the reader of the candidate's parse. What did NOT change:
 > the set of features of the learned memory (`BuildCriticRuntimeFeatures`) still contains not
@@ -4495,8 +4495,8 @@ places.
 ## 44.DesignConversionDomain — the geometry reaches the critic on the machine branch (17 November 2026)
 
 **What stayed broken after the transfer of 3 November.** The path existed but was empty, and further on it
-broke off twice. The first break: neither of the two entrances of the service of converting designs filled the
-geometry, neither the ordinary evaluation entrance nor the entrance of a preference policy pair. The second break: the factory of the
+broke off twice. The first break: neither of the two entry points of the service of converting designs filled the
+geometry, neither the ordinary evaluation entry point nor the entry point of a preference policy pair. The second break: the factory of the
 machine snapshot of the flow gives back the passed flow as it is ONLY when there are neither critic weights, nor
 improver weights, nor a policy scorer; with any learned weights it creates **another** flow, and the
 critic with the geometry passed from outside did not get into it at all.
@@ -4515,7 +4515,7 @@ candidate and chooses the actual viewport.
 which the lesson differs: a shift of 10 in a canvas 1000 wide turns into 0.01 and gives another
 text of the feature. Therefore the shares stayed a notation for the evidence, while the memory counts in pixels.
 The text of the feature is the shift of the overlay relative to the button, the ratios of the sides and the difference of the layers; the identification of the
-viewport does not enter it, and moving the whole scene over the canvas does not change it.
+viewport is not part of it, and moving the whole scene over the canvas does not change it.
 
 **The extension of the geometry record.** `DesignConversionRelativeGeometry` received the **last
 optional** sixth field `DesignConversionSceneElementGeometry? Element = null`. The former
@@ -4560,11 +4560,11 @@ logical unit of the critic. Neither the geometry nor its answer moves the score,
 on any path. Restoring the memory from a checkpoint is NOT done and
 is NOT claimed: the four lessons live in the memory of the process. Generalization to new families of designs is not
 proven. The price of the connection is not measured. The agreement of the measurement units between the lessons and the readings
-is ensured by the construction of the check; the identification of the viewport does not enter the text of the feature, therefore
+is ensured by the construction of the check; the identification of the viewport is not part of the text of the feature, therefore
 this piece will not catch a mismatch of units between a lesson and a reading.
 
 **Checks.** `Tests/ExperimentFixes/GeometryCriticMachineSnapshotTests.cs`, five cases: one
-training of four lessons and two readings through the ordinary entrance of the service on the branch of the new flow with the wrapper
+training of four lessons and two readings through the ordinary entry point of the service on the branch of the new flow with the wrapper
 of the weights; the same on weights set by a checkpoint; the same on the composition "only the weights of the
 improver", where there is no wrapper and the memory goes as the third argument; a guarding case of the equality of the score, the
 decision and the defects with the memory and without it; an unlearned scene receives an honest "I do not know". Every case with
@@ -4582,10 +4582,10 @@ right, but a truthful "saved" was not returned, and the real reason of the refus
 version or a cancellation) was replaced by the code "the candidate could not be saved".
 
 **The new single definition of the bytes.** `TranslationAtomicJsonWriter.Utf8BytesOf(string?)`:
-the encoding is declared explicitly and without a byte order mark. The digest of the text, the record to disk and the comparison
+the encoding is declared explicitly and without a byte order mark. The digest of the text, the write to disk and the comparison
 after rereading use EXACTLY this array. Both writers, the synchronous `WriteAtomically` and the
 asynchronous `WriteAtomicallyAsync`, write bytes and not text, because the confirmation must not
-depend on by which of the two paths the file got to disk.
+depend on which of the two paths brought the file to disk.
 
 **What this does NOT change.** The signatures of both writers are the former ones, therefore not a single caller was edited:
 they are used by the record of the candidate and the export of the checkpoint of the translation machine. The absence of the mark does not harm text
@@ -4603,7 +4603,7 @@ was added to the slice. The fingerprints of the assemblies before and after diff
 every next token: from the token number i the token number i + 1 is predicted. The model was given
 THE WHOLE row entirely, including the very last token, although there is nothing left to predict from it: nothing
 stands after it. Because of this the whole row had to fit into the window of the model, and a lawful lesson longer
-than the window by one token was rejected entirely by capacity, before the first pass of the model: zero
+than the window by one token was rejected entirely for lack of capacity, before the first pass of the model: zero
 weight updates instead of training. The experiment `experiments-v2/RP01-MICRO/SC01` (attempt 0001) measured this
 directly: for a row 65 long with a window of 64 the updates became 0 → 200, the right tokens of the first training row
 3 of 49 → 4 of 49. Full right answers 0 of 2 → 0 of 2, that is, this is a repair of the capacity of the
@@ -4657,7 +4657,7 @@ material, the vocabulary and the frozen reference are the same.
 
 **What this does NOT change.** The path without the new profile stays byte for byte the former one: the number of scored rows
 is now taken from the length of the tokens, but with the full input this is exactly the former "rows of the model minus one",
-the order of the fractional operations and the operations themselves did not change. The former forms of the call are kept as default
+the order of the floating-point operations and the operations themselves did not change. The former forms of the call are kept as default
 values, therefore not a single caller in `14.ContinuousLearning` was edited. The signatures of the private
 helpers `ComputeTargetLogProbs` (four parameters) and of the primary constructor of the scoring graph (five
 values) are kept verbatim, because already existing checks call them by position.
@@ -4666,7 +4666,7 @@ values) are kept verbatim, because already existing checks call them by position
 exit code 0, 0 errors. The target run of the new class of checks: 4 of 4 green. The proof of
 sensitivity: with the new rule of capacity temporarily switched off, EXACTLY the deciding check failed
 (an accepted lesson of length window plus one was expected, the refusal
-`DPO_EXACT_MATERIAL_CAPACITY_EXCEEDED` was received), the other three stayed green; after the breakage was rolled back it is again
+`DPO_EXACT_MATERIAL_CAPACITY_EXCEEDED` was received), the other three stayed green; after the deliberate corruption was rolled back it is again
 4 of 4. The heavy check on the real trained weights of the donor assigned by the card (200 updates,
 824 forward and 404 backward passes) was NOT performed in this slice and is not called green.
 
@@ -4674,7 +4674,7 @@ sensitivity: with the new rule of capacity temporarily switched off, EXACTLY the
 
 **The assembly.** `44.DesignConversionDomain.dll`, the file `44.DesignConversionDomain/DesignConversionDpoPolicyBaseProvider.cs`.
 
-**The purpose in one sentence.** The narrow contract of continuation received an entrance by which the bridge of the policy
+**The purpose in one sentence.** The narrow contract of continuation received an entry point by which the bridge of the policy
 checkpoints asks the injected supplier for three independent comparison models by role instead
 of building a language model inside itself.
 
@@ -4682,7 +4682,7 @@ of building a language model inside itself.
 broke rule 2 of the project (external dependencies come through interfaces and not through concrete
 types). The invariant "the only source of models for the bridge is the injected supplier" stopped being
 true, and a check of the byte code caught this. The idea of the separation had already been written in the bridge itself
-by a comment of the former author: the fingerprint belongs to the bridge, while the models are given by the supplier.
+as a comment of the former author: the fingerprint belongs to the bridge, while the models are given by the supplier.
 
 ### IDesignConversionDpoPolicyContinuationProvider
 
@@ -4693,7 +4693,7 @@ public interface IDesignConversionDpoPolicyContinuationProvider
     : IDesignConversionDpoPolicyBaseProvider
 {
     // The refusal code is separate from the code about the preparation descriptor, so that a refusal on
-    // the path of continuation is identifiable exactly as the absence of the comparison entrance.
+    // the path of continuation is identifiable exactly as the absence of the comparison entry point.
     public const string VerificationModelSetUnavailableErrorCode =
         "DESIGN_CONVERSION_DPO_POLICY_BASE_VERIFICATION_MODEL_SET_UNAVAILABLE";
 
@@ -4708,10 +4708,10 @@ public interface IDesignConversionDpoPolicyContinuationProvider
 }
 ```
 
-**The default refusal is closed.** A supplier that did not override the comparison entrance does not pass the path of
+**By default the path is closed with a refusal.** A supplier that did not override the comparison entry point does not pass the path of
 continuation silently: it receives a refusal with the code
 `DESIGN_CONVERSION_DPO_POLICY_BASE_VERIFICATION_MODEL_SET_UNAVAILABLE`. The bridge answers with the same code
-when the injected supplier is not a continuation contract (the cast did not pass): a run with a
+when the injected supplier is not a continuation contract (the cast failed): a run with a
 continuation on a supplier without a continuation is inadmissible by construction.
 
 **The list of implementations is full, all six.** A partial synchronization is worse than an absent one, therefore
@@ -4719,10 +4719,10 @@ both the production and the test ones are listed:
 
 | Implementation | File | How it implements |
 |---|---|---|
-| `DesignConversionCheckpointBackedDpoPolicyBaseProvider` | `44.DesignConversionDomain/DesignConversionCheckpointBackedDpoPolicyBaseProvider.cs` | builds itself: a copy of the setting plus the seeding of the canonical topology by role |
+| `DesignConversionCheckpointBackedDpoPolicyBaseProvider` | `44.DesignConversionDomain/DesignConversionCheckpointBackedDpoPolicyBaseProvider.cs` | builds them itself: a copy of the setting plus the seeding of the canonical topology by role |
 | `DesignConversionRetainedDpoPolicyBaseProviderGateway` | `25.ModelServer/DesignConversion/DesignConversionRetainedDpoPolicyBaseComposition.cs` | passes to the bound trusted supplier; without a binding it refuses |
-| `DesignConversionDpoPolicyBaseTestProvider` | `Tests/DesignConversionDpoPolicyBaseTestProvider.cs` | builds itself, a separate counter of comparison requests |
-| `CountingContinuationProvider` | `Tests/DesignConversionDpoPolicyContinuationTests.cs` | builds itself, a separate counter |
+| `DesignConversionDpoPolicyBaseTestProvider` | `Tests/DesignConversionDpoPolicyBaseTestProvider.cs` | builds them itself, a separate counter of comparison requests |
+| `CountingContinuationProvider` | `Tests/DesignConversionDpoPolicyContinuationTests.cs` | builds them itself, a separate counter |
 | `RecordingContinuationProvider` | `Tests/DesignConversionDpoPromotedParentContinuationTests.cs` | passes to the inner one, a separate counter |
 | `RecordingEvaluatedContinuationProvider` | `Tests/DesignConversionDpoStorageTests.cs` | passes to the inner one, a separate counter |
 
@@ -4735,9 +4735,9 @@ checkpoint into the three models and computes the fingerprint **on its own side*
 even once after the transfer.
 
 **What the comparison set does NOT do.** It is expendable: a checkpoint is loaded into its models, and
-it does not touch the trained models. Therefore it comes by a separate entrance and not by a repeated
+it does not touch the trained models. Therefore it comes by a separate entry point and not by a repeated
 request for the set of trained models: the existing counter of requests to the supplier is not
-increased by this entrance, comparison requests have their own counter.
+increased by this entry point, comparison requests have their own counter.
 
 **An observation for future checks.** The role of a model (policy, reference, fresh load) affects the
 seeding of the canonical topology of small corrections but **does not survive the loading of a checkpoint**: after
@@ -4746,7 +4746,7 @@ only before the loading and only under deterministic seeding.
 
 ## The contract of the range of shares at the barrier of request routing — 13 November 2026
 
-The row of work "The router snapshot does not give itself a permission" (record R19 in the single registry of
+The work item "The router snapshot does not give itself a permission" (record R19 in the single registry of
 transfers `docs/plans/replanning-possible-diffs/fixes-based-on-experiments/01-registry.md`,
 the anchor `work-124-s03`).
 
@@ -4754,7 +4754,7 @@ the anchor `work-124-s03`).
 (`42.ProjectWikiDomain/ProjectWikiRequestRoutingTrainableModel.cs`) before opening a route
 checks the evidence of the barrier of the held-out check that arrived together with the snapshot of the model. Three of its
 numbers, the accuracy of the route, the share of wrong marks and the average confidence, are **shares**: each of
-them by meaning is "how many of all", that is, it lies between "none" and "all".
+them in meaning is "how many of all", that is, it lies between "none" and "all".
 
 **What changed in the behaviour.** Before, the barrier required only two things of these three numbers: to be a
 real measured number and to be not below the trusted threshold of this file (0.95 for the accuracy of the
@@ -4772,7 +4772,7 @@ readers. The same goes for a substitution of the
 second share (`request_routing_gate_wrong_annotation_rate_out_of_range`) and of the third one
 (`request_routing_gate_average_confidence_out_of_range`), and the same for a value below zero,
 for example −0.01: this is an unfit number and not a low result, therefore the reason is called the range
-and not "below the active threshold".
+and not "below the current threshold".
 
 **An honest example.** The accuracy of the route is 0.99, the share of wrong marks is exactly 1.0, the average confidence is
 exactly 1.0, the thresholds are trusted, the flag of being passed is set: the barrier does not refuse. The bounds are
@@ -4783,13 +4783,13 @@ runs, therefore a strict upper bound would be a false refusal.
 infinity) is still refused with the former reason "not measured"
 (`request_routing_gate_route_accuracy_not_measured` and its sisters) and not with the new reason of the range:
 the step of the range stands **after** the check of being measured. And it stands **before** the comparison of the saved thresholds
-with the active policy and before the comparisons with them.
+with the current policy and before the comparisons with them.
 
 **The named limits of this edit.**
 
 1. The common home of the rules is `42.ProjectWikiDomain/ProjectWikiMeasuredNumberRule.cs`. A
    second rule-predicate "a measured share" appeared there (`IsMeasuredFraction`). The rule of being measured
-   (`IsMeasured`) did **not change**: the doors of choice at the scores of routes ask it too, while a score is
+   (`IsMeasured`) did **not change**: the choice doors for route scores call it too, while a score is
    not a share and lawfully can be greater than one.
 2. The owner's decision extends **only** to the three shares of this barrier. A common ban of a
    meaningless range for the other numbers of the domain stays an open finding and waits for a separate
@@ -4804,12 +4804,12 @@ with the active policy and before the comparisons with them.
    marks are computed as an average of "zero or one" flags, the average confidence as an average of the
    confidence that is itself limited to a segment up to 0.99. An honest product path cannot give a share outside
    the segment. Two lawful exceptions: the empty barrier `MissingEvaluationGate()`
-   puts zeros, and `ToGateEvidence()` retells the fields of the snapshot read, and this is exactly the
+   puts zeros, and `ToGateEvidence()` repeats the fields of the snapshot that was read, and this is exactly the
    untrusted input against which the new step stands.
 5. Inside the segment the edit does **not** tell a real measurement from an invented one. A share that nobody
    measured but that lies in the segment, for example a route accuracy of 0.97 entered into the snapshot by
    hand, still opens the route: the step of the range asks only "is this a fit number
-   for a share" and not "where did it come from". Therefore the name of the row of work "The router snapshot does not
+   for a share" and not "where did it come from". Therefore the name of the work item "The router snapshot does not
    give itself a permission" sounds wider than what was done: only **leaving the segment** is closed and not the
    self-issue of a permission in general. The provenance of the number (who computed it and on which rows) is
    not checked by this edit and stays separate work.
@@ -4817,7 +4817,7 @@ with the active policy and before the comparisons with them.
 **Where it is checked.** `Tests/ExperimentFixes/RoutingGateTrustedThresholdTests.cs`, the second group of
 checks: three negative cases with one substituted share each, the lower bound −0.01 and a
 positive control of the bound "exactly 1.0". The acceptance goes by the ordinary path, through the ordinary unit of
-routing with an input snapshot. Five checks of the second circle by name: exactly zero is refused by the
+routing with an input snapshot. Five checks of the second round by name: exactly zero is refused by the
 threshold and not by the range (`SnapshotWithRouteAccuracyExactlyZero_IsRefusedByTheThresholdNotByTheRange`);
 an accuracy of 1.01 with an untrusted saved threshold is refused by the range first
 (`SnapshotWithRouteAccuracyAboveOneAndUntrustedThreshold_IsRefusedByTheRangeFirst`); an accuracy of 1.01
@@ -4825,22 +4825,22 @@ with a barrier of the snapshot that is not passed is refused by the range first 
 (`SnapshotWithRouteAccuracyAboveOneAndItsOwnFailedGate_IsRefusedByTheRangeFirst`); a direct check
 of the rule on unmeasured numbers (`MeasuredFractionRule_RefusesNumbersThatAreNotMeasured`); a direct
 check of the rule on the segment and both included bounds
-(`MeasuredFractionRule_RefusesOutsideTheRangeAndAcceptsBothEdges`). The sensitivity was taken by four
-breakages of the product one at a time with the code returned and a green run after every return; three of the
+(`MeasuredFractionRule_RefusesOutsideTheRangeAndAcceptsBothEdges`). The sensitivity was checked by four
+deliberate corruptions of the product, one at a time with the code returned and a green run after every return; three of the
 four were reddened by the named checks, while the fourth (removing the built-in guard of being measured
 inside the rule of the share) reddened nothing. This is a finding: "not a number" and both infinities are refused by the
 segment itself, therefore removing the guard does not change the behaviour and cannot serve as a meter.
 
-## 50.ProductHost — the ordinary server entrance for serving an already accepted trained state (17 November 2026)
+## 50.ProductHost — the ordinary server entry point for serving an already accepted trained state (17 November 2026)
 
-**What this is.** A SECOND, separate entrance was added to the server. It raises an already accepted trained
-state from disk and gives an ordinary request to the existing typed entrance of the assistant. The contract
-of the former entrance of a generated capability (`/api/v1/capabilities/execute`) was neither renamed nor
+**What this is.** A SECOND, separate entry point was added to the server. It loads an already accepted trained
+state from disk and gives an ordinary request to the existing typed entry point of the assistant. The contract
+of the former entry point of a generated capability (`/api/v1/capabilities/execute`) was neither renamed nor
 widened; its checks stayed as they were.
 
 **Routes.** `POST /api/v1/learned-domains/execute`: a body of exactly two string fields,
 `userPrompt` and `taskInput`, not a single extra field. `GET /api/v1/learned-domains/readiness`:
-the numbers of the composition and the honest signs of the boundaries. The caller does NOT pass the scenario, the topic, the binding of the handler, the checkpoint
+the numbers of the composition and the honest flags of the limits. The caller does NOT pass the scenario, the topic, the binding of the handler, the checkpoint
 and a ready admission decision: the topic is chosen only by the loaded memory, and the
 handler is assigned only by the catalogue on the server side. An attempt to pass a server trace key
 receives a named refusal of the product.
@@ -4850,11 +4850,11 @@ or an environment variable: the memory of choosing a topic (`--learned-domain-se
 topic (`--learned-domain-orchestration-recipient-checkpoint`), the translation recipient
 (`--learned-domain-translation-recipient-checkpoint`) and the root of the Wiki domain
 (`--learned-domain-wiki-root`). The rule of completeness: all four are configured: there is a profile; none is
-configured: the behaviour of the server is the former one; a part is configured: a refusal of the configuration. The profile of the learned entrance
+configured: the behaviour of the server is the former one; a part is configured: a refusal of the configuration. The profile of the learned entry point
 is resolved FIRST, before the profile of a generated capability.
 
-**Of what the composition is assembled.** The memory of choosing a topic and the two states of the recipients are raised
-by real product loadings (`OrchestrationPlanMachine.LoadCheckpointAsync`,
+**Of what the composition is assembled.** The memory of choosing a topic and the two states of the recipients are loaded
+by the real product loading calls (`OrchestrationPlanMachine.LoadCheckpointAsync`,
 `TranslationMachine.LoadCheckpointAsync`); the Wiki recipient is reassembled from its five real
 parts (`ProjectEvidenceIndex.LoadFromWikiDomain`, `WikiContextRetriever`,
 `ProjectWikiQueryPlanningFlow`, `ProjectLocalWikiModelUnit`, `ProjectAnswerVerifier`, then
@@ -4867,53 +4867,53 @@ The identifier of the project for the Wiki recipient is taken from the name of t
 root of Wiki; the conductor uses it once as the default value of a report field and overrides it
 by the data of the request.
 
-**THE HONEST LIMITS of this entrance.** There are six of them, and none is a trifle:
+**THE HONEST LIMITS of this entry point.** There are six of them, and none is a trifle:
 
-1. **This is the delivery of a SAVED capability and not the readiness of the product.** The signs `productReady`,
+1. **This is the delivery of a SAVED capability and not the readiness of the product.** The flags `productReady`,
    `performsTraining`, `dpoReady` and `teacherReady` are all `false`, both in the body of the answer and in the headers of the
-   server. This entrance neither measures nor claims the quality of the model.
-2. **There is no training on any branch.** The entrance only loads a state; not a single checkpoint is
+   server. This entry point neither measures nor claims the quality of the model.
+2. **There is no training on any branch.** The entry point only loads a state; not a single checkpoint is
    created or overwritten. An error of the native loading does NOT switch the server to another
    profile: with a configured learned profile and an unfit state the server honestly does not come up, with a
    named reason (`LEARNED_DOMAIN_SERVING_SELECTOR_RESTORE_FAILED` and the neighbouring codes), while an
    incomplete profile and an absent file give a refusal of the configuration.
-3. **Agent sessions are not saved on this entrance.** The product factory of the composition requires the contract
-   of a session storage, but this entrance does not keep sessions and does not offer to keep them: saving and reading
+3. **Agent sessions are not saved on this entry point.** The product factory of the composition requires the contract
+   of a session storage, but this entry point does not keep sessions and does not offer to keep them: saving and reading
    honestly refuse with the named code `LEARNED_DOMAIN_SERVING_SESSION_PERSISTENCE_UNAVAILABLE`, and the
    list of sessions is empty. This is declared both by the number `sessionPersistenceAvailable: false` in the readiness
-   and by the line of the boundary of the entrance. There is never a success without a record here.
+   and by the limit line of the entry point. There is never a success without an actual write here.
 4. **The behaviour with a generated profile that is fit at the same time has not been checked.** The negative cases
    were taken with the profile of a generated capability NOT configured; the harness of the generated profile is
-   declared closed inside a foreign check, and duplicating it for the sake of this case would go against a
+   declared private inside another check, and duplicating it for the sake of this case would go against a
    minimal transfer.
 5. **Only the orchestration topic was checked through the server.** The translation and Wiki recipients are admitted into the
    composition and counted by the number three in the readiness, but they did not answer through a request in any
    case. Their own answers are proven by the former check of the common composition and not by this entrance.
 6. **Load, simultaneous requests and cancellation of a request were not checked.** A cancellation code is declared both
-   in the composition and in the entrance, but it is not closed by an observation; there are no performance measurements here.
+   in the composition and in the entry point, but it is not closed by an observation; there are no performance measurements here.
 
 **Where it is checked.** `Tests/ProductHostLearnedDomainServingTests.cs`, three cases on a real
-raised loopback server. The deciding case
+running loopback server. The deciding case
 (`RestoredLearnedDomains_AnswerThroughRealHostEntry_WithRecipientVerdictInTheSameResponse`)
-raises the server ONLY by the four paths of the learned profile, sends ONE familiar request and
+starts the server with ONLY the four paths of the learned profile, sends ONE familiar request and
 compares BY VALUE: the chosen lesson `E2E-T3`, the binding `fbe-orchestration-ret-v1`, the topic
 `orchestration`, the route reference `TOPIC-ORCHESTRATION`, the content of the task delivered verbatim,
 the recipient's own verdict `ORCHESTRATION_PLAN_GENERATED`, the verdict of the container
 `LEARNED_DOMAIN_RECIPIENT_ANSWERED` and the verbatim body of the learned lesson in the answer. All these values
-stand in ONE answer: there is no second request for the sake of the verdict. In the same case the path of the former entrance answers 404:
+stand in ONE answer: there is no second request for the sake of the verdict. In the same case the path of the former entry point answers 404:
 its contract was not replaced. The negative case
 (`BrokenLearnedState_StopsStartupWithNamedReason_InsteadOfSilentlySwitchingProfile`) closes three
 unfit configurations. The third case
 (`LearnedProfileOnly_StartsDespiteInvalidReplayVerificationSetting_AndKeepsDecisiveValues`)
-checks the choice of the profile at the launch entrance: with a configured learned profile and a PRESENT but
+checks the choice of the profile at the launch entry point: with a configured learned profile and a PRESENT but
 unfit setting of the replay check the application is created and a familiar request answers with the former
 deciding values, while with no profiles at all the former refusal of the configuration stays.
-The sensitivity was taken by one edit within the bounds of the types of the composition: to ignore the
+The sensitivity was checked by one edit within the bounds of the types of the composition: to ignore the
 decision of the memory and always call the first registered recipient. The substitution gave the status 200 and a
 plausible text of the answer, but six deciding readings became empty: the red came by
 value (`ORCHESTRATION_PLAN_GENERATED` was expected, empty was received), and after the edit was rolled back the run is
-green on the final source. A reservation about the strength of this corruption: the first registered recipient
+green on the final source. A caveat about the strength of this corruption: the first registered recipient
 happens to be the recipient of the orchestration topic, therefore the corruption proved the detection of a LOSS of
 the product routing trace but not the detection of an answer of ANOTHER recipient.
-The regression of the former entrance is `Tests/ProductHostCapabilityServingTests.cs` as a whole, without edits in it.
+The regression of the former entry point is `Tests/ProductHostCapabilityServingTests.cs` as a whole, without edits in it.
 

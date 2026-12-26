@@ -1,7 +1,7 @@
-# Experiment 79: switching off the spoiled source is worth 25–30 times more than any tuning of the repair: the set recovered by 98.4 % instead of minus 19.4 %
+# Experiment 79: switching off the spoiled source is worth 25–30 times more than any tuning of the repair: the set recovered 98.4 % instead of minus 19.4 %
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is a real Transformer of the project with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -14,7 +14,7 @@ the prediction**.
 
 The raw files: [the summary](n63c-probe.json),
 [the arm where the source works](A_source_kept/dose-curve.json),
-[the arm where the source is switched off](B_source_cut/dose-curve.json), [the course of the work](progress.log),
+[the arm where the source is switched off](B_source_cut/dose-curve.json), [the work log](progress.log),
 the card: [COLLISION-SOURCE-CUTOFF-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-SOURCE-CUTOFF-01.md).
 
 ## What was checked and why only now
@@ -45,12 +45,12 @@ shift by a single bit.
 | far | −0.2692 | −0.2521 | **+0.0433** |
 | **the sum of the set** | **+1.0630** | **−0.2058** | **+1.0464** |
 
-**Kept of the advantage of the set: 98.4 % against minus 19.4 %.** The set practically returned to
+**Share of the advantage of the set kept: 98.4 % against minus 19.4 %.** The set practically returned to
 where it was before the spoiling.
 
 I predicted that switching off would be stronger than any lever on the side of the repair but **did not expect a full
-return**. The return turned out practically full, and the prediction missed in the good
-direction.
+return**. The return turned out practically full, and the prediction erred on the good
+side.
 
 ## Where the destruction really happens
 
@@ -102,10 +102,10 @@ took about **forty lessons** after the switching off.
 | the place of the collision | **86.1 %** |
 | near | 71.7 % |
 | middle | **49.5 %** |
-| far | above the reference point (it started in minus) |
+| far | above the reference point (it started below zero) |
 
-The sum returned by 98.4 % only because the far row rose above its
-negative reference point and covered the shortfall of the others. **By separate rows the return
+The sum recovered 98.4 % only because the far row rose above its
+negative reference point and covered the shortfall of the others. **Row by row the return
 is incomplete**, and the middle one, which the repair did not touch, recovered worst of all. One must not say
 "the set recovered completely"; the right thing is "the sum of the set recovered, separate
 rows did not".
@@ -113,13 +113,13 @@ rows did not".
 ## What follows from here for the product
 
 1. **The source must be repaired and not the schedule of the training.** This is the only lever in the thread
-   that gives an order of magnitude and not per cents.
+   that gives an order of magnitude and not percentages.
 2. **The price of delay is measured, and it is not linear.** Over two cycles the set lost 13 %, over
    the following three it went into minus. Detection becomes the more expensive, the longer it is put off.
-3. **After the switching off one must not be frightened by the sinking.** The set keeps falling for twenty more lessons, and this is
+3. **After the switching off there is no need to be alarmed by the sinking.** The set keeps falling for twenty more lessons, and this is
    a normal course and not a sign that the treatment does not work.
 4. **The switching off does not return separate rows completely.** The one that is not repaired returned
-   only by half. Therefore switching off the source and sharing the repair (experiment 75) are different
+   only halfway. Therefore switching off the source and sharing the repair (experiment 75) are different
    levers and they add up; a separate experiment must check them together.
 
 ## The limits
@@ -138,7 +138,7 @@ rows did not".
 6. **The advantage is measured** and not the overall quality of the model.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 
@@ -157,7 +157,7 @@ the external teacher: zero.
 > is kept.
 
 > A note of 24.10.2026 (the executor), after experiment 81: the wording "the price of delay is measured
-> and it is not linear" from this report **is confirmed and specified by a number**. Experiment 81 added two more to
+> and it is not linear" from this report **is confirmed and clarified by a number**. Experiment 81 added two more to
 > the point "after the 40th lesson" and received a curve: switching off after the 20th gives +0.887
 > (83.5 % of the reference point), after the 40th +1.046 (98.4 %), after the 80th **+0.015 (1.4 %)**, without
 > switching off −0.206. One step of the curve, from the 40th lesson to the 80th, eats 1.032 of the whole span of

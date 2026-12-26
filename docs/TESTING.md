@@ -1,10 +1,10 @@
 # Testing
 
-## The regression of the rights of the intermediate candidate of trained weights in the preference training transaction
+## Regression of the access rights of the intermediate trained-weights candidate in the preference-training transaction
 
 On the transaction path of preference training (DPO) the regression showed itself
 like this: the trainer of incremental learning, `IncrementalTrainer`, saved the
-intermediate file of the candidate of trained weights through saving an adapter by a
+intermediate file of the trained-weights candidate through an adapter save to a
 string path, `LlmModel.SaveAdapterCheckpoint(string)`. This path was given out by the
 reservation of the candidate, `FileDpoPairStore.CandidateReservation`, but the file itself
 was created by something that is not the protected storage. Therefore in Linux it could get access
@@ -15,7 +15,7 @@ mutation without an accepted exact candidate and returned
 `DPO_TRANSACTION_RECOVERY_REQUIRED`.
 
 The correction: the transaction trainer no longer creates the intermediate file of the
-candidate of trained weights itself. It passes the model into the saving of the candidate,
+candidate of trained weights itself. It passes the model to the candidate save,
 `CandidateReservation.SaveAdapterCheckpoint`, while the protected storage of pairs,
 `FileDpoPairStore`, under the current lease of the right to mutate the domain creates the file
 through a stream with access only for the owner. After opening, the storage checks
@@ -35,7 +35,7 @@ dotnet test Tests/LlmFromScratch.Tests.csproj --filter "FullyQualifiedName~Incre
 ```
 
 A green result proves only this slice with the intermediate candidate of
-trained weights and the related paths of binding the components. It does not replace the full
+trained weights and the related wiring paths of the components. It does not replace the full
 set of tests and does not prove a publication into the final registry of models.
 
 ## A cross-process check of the repository-owned DPO continuation
@@ -76,21 +76,21 @@ repo-shaped `training-data`/`training-artifacts` only inside a temporary fixture
 does not create canonical repo artifacts and is not a reason to add ignore
 rules: nothing under `training-artifacts` may be hidden by git ignores.
 
-## Restoring a broken-off publication of a Translation DPO checkpoint
+## Restoring an interrupted publication of a Translation DPO checkpoint
 
-Eight focused checks hold one human contract: if the publication of a
-Translation DPO checkpoint broke off, a repeat must finish the same
-repository-owned step and neither train the next one nor guess foreign bytes.
+Eight focused checks uphold one plain-language contract: if the publication of a
+Translation DPO checkpoint was interrupted, a repeat must finish the same
+repository-owned step and neither train the next one nor guess at bytes that belong to someone else.
 `Run_RepositoryOwnedModelCheckpointPendingTrainerFilesSealWithoutRetraining`
 creates the trainer's policy/metrics, an orphan `weights.bin` with the same bytes and a
 bound pending journal for the first checkpoint. The runner must finish writing the manifest,
 load the restored policy, write the report and delete the journal only after a
 successful report. `Run_RepositoryOwnedModelCheckpointPendingPublicationRecoversContinuationStepAfterParent`
-adds a sealed step 1 and a broken-off step 2: recovery must load the parent,
+adds a sealed step 1 and an interrupted step 2: recovery must load the parent,
 publish step 2 and not create step 3.
 
 Two additional TOCTOU checks close the window "checked the path, closed it,
-then opened already another file". `Run_RepositoryOwnedModelCheckpointPendingPublicationConsumesHeldParentWeights`
+then opened what was already a different file". `Run_RepositoryOwnedModelCheckpointPendingPublicationConsumesHeldParentWeights`
 tries to replace the parent's `weights.bin` after the hash/length check; the runner
 must either get a refusal of the OS to replace or still load the already held
 bytes. `Run_RepositoryOwnedModelCheckpointPendingPublicationConsumesHeldTrainerArtifacts`
@@ -135,7 +135,7 @@ A green check proves five things: `weights.bin` receives the LFS filter,
 the object in the Git commit is an LFS pointer, the local bare remote receives the LFS
 object, a fresh clone materializes the original small bytes instead of the pointer,
 and `RepositoryOwnedModelCheckpointLoader.LoadLatestCompatible` opens the cloned
-checkpoint as the latest compatible one by the same runtime/DPO fingerprints. If
+checkpoint as the latest compatible one according to the same runtime/DPO fingerprints. If
 `git lfs` is unavailable, the test must fail with an explicit reason of a prerequisite failure;
 a skip does not count as a proof.
 
@@ -229,15 +229,15 @@ check the custody boundary for this root: the public `PrepareForStrictReaders`
 narrows the existing clone-like `training-data/reference-corpora`, reports
 exactly this repo-relative root, a repeated launch is idempotent, and a symlink/hardlink
 leaf inside the root is fail-closed where the platform helper really created such an
-object. A separate compact test fixes that the internal DPO-only and model+DPO
+object. A separate compact test pins down that the internal DPO-only and model+DPO
 contexts do not prepare a clone-like reference root.
 
 `RepositoryOwnedReferenceCorpusManifestTests` checks the implemented
 disk-owned sealer/opener on top of this address. The successful scenario writes
 `corpus.json` and then `manifest.json`, nulls the in-memory corpus reference, and a
 fresh open restores an equivalent `FrozenReferenceCorpus` with the same
-entry ids, the train/held-out split and the paid-reference prohibition flags. The negative
-scenarios cover, fail-closed, a tampered payload byte, the manifest self-hash,
+entry ids, the train/held-out split and the paid-reference prohibition flags. The negative fail-closed
+scenarios cover a tampered payload byte, the manifest self-hash,
 the manifest identity, the entry count and an unsafe payload path escape. Checked separately are an
 idempotent repeat with the same bytes, a conflict for another version of the content under the same
 address and a refusal of a address/corpus version mismatch without creating a tree.
@@ -250,7 +250,7 @@ Unsafe slug/hash inputs fail before any `training-data` tree is created.
 `RepositoryOwnedReferenceMatchingCalibrationManifestTests` checks the new
 manifest-only sealer/opener. The successful scenario first seals the linked
 `FrozenReferenceCorpus`, then writes the calibration manifest, reopens it and checks
-the separate false-miss and false-hit IDs/rates. The negative scenarios cover, fail-closed,
+the separate false-miss and false-hit IDs/rates. The negative fail-closed scenarios cover
 the manifest self-hash, a linked-corpus path escape, the corpus hash/count,
 rule identity/version, known-set counts, false-miss and false-hit counts/rates/
 id-list and result-hash tampering, known-positive/known-negative PairId
@@ -267,7 +267,7 @@ a wrong subject or missing linked sealed corpus does not call the predicate and
 does not create a parallel manifest tree, and that predicate failure stops before
 writing any calibration file.
 
-`ReferenceMatchingRuleCalibrationTests` fixes the `ResultSha256` canonical
+`ReferenceMatchingRuleCalibrationTests` pins the `ResultSha256` canonical
 schema v2: the hash includes the complete ordered known-positive and
 known-negative PairId membership, not just denominators and false-id outcomes.
 
@@ -292,7 +292,7 @@ launch Qwen/Ollama, teacher/model inference, DPO generation or a training run,
 do not publish real corpus bytes into the canonical checkout and do not prove the quality of a
 future matching rule.
 
-`LanguageTranslateReferenceMatchingRuleTests` checks the first subject
+`LanguageTranslateReferenceMatchingRuleTests` checks the first subject-specific
 translation adapter on top of the generic frozen-reference calibration contract. The fixture
 creates only in-memory fake paid provenance with an explicit test-only comment:
 this is not a production paid corpus and not bytes under
@@ -317,7 +317,7 @@ artifact. The focused evidence covers the deterministic identity for
 `design-conversion`/`design-tree-to-markup`/`design-to-code`, binding policy
 `candidate expected_image_id/SHA-256 == frozen paid_reference expected_image_id/SHA-256`,
 `expected_markup_fingerprint` binding, local-PNG-only field-bound refs, no-match
-for a high-score decoy with a foreign expected reference, the mutation sensitivity by the
+for a high-score decoy with a foreign expected reference, the mutation sensitivity to the
 expected SHA, the markup fingerprint and the visual/markup thresholds, the fail-closed
 self-comparison image id/SHA, missing markup, malformed/wrong-schema/extra-field
 raw JSON, swapped roles, wrong subject/pattern, duplicate evidence refs,
@@ -366,15 +366,15 @@ in the answer but does not forbid extra ids. The new frozen-reference instrument
 separate and stricter: candidate/reference payloads must have exactly equal
 evidence-id sets.
 
-The batch routing next to this slice is fixed by exact class-boundary terms:
+The batch routing next to this slice is pinned by exact class-boundary terms:
 `FrozenReferenceCorpusTests` and `ReferenceMatchingRuleCalibrationTests` go in the
 existing group `teaching-translation-dpo`, because they check the generic
-calibration contract for the further boundary of training/translation/DPO, while
+calibration contract for the boundary of further training/translation/DPO, while
 `RepositoryOwnedReferenceCorpusManifestTests` goes in
 `repository-owned-training-artifacts`, because this is storage sealer/opener for
 repository-owned frozen reference corpus bytes.
 
-## A fast targeted run by changed test files
+## A fast targeted run from the changed test files
 
 If a small edit changed one or several test files, one can first
 get a human explanation of which main groups are affected:
@@ -383,7 +383,7 @@ get a human explanation of which main groups are affected:
 .\tools\test-batches\select-impacted-batches.ps1 -ChangedSince origin/codex/dpo-implementation
 ```
 
-`-ChangedSince` suits a delta already fixed between commits. For a
+`-ChangedSince` suits a delta between commits that is already committed. For a
 dirty working tree pass concrete files through `-ChangedPath` or
 `-ChangedPathsFile`, because uncommitted changes are not visible yet
 `git diff --name-only <base> HEAD`.
@@ -469,8 +469,8 @@ byte of the tracked evidence.
 
 A green result of such a slice proves only the portability of reading the current
 artifact refs and the protection from the old sibling checkout. It does not mean that the
-next separate red checks of the same group have already been repaired: the user
-screen of improvements still has to really show the adaptive task/plan/skills.
+next separate red checks of the same group have already been repaired: the user-facing
+improvements screen still has to actually show the adaptive task/plan/skills.
 
 ### A self-contained bundle for the OrchestrationReasoning checkpoint
 
@@ -542,7 +542,7 @@ or final extension readiness.
 The check of quality semantic gate 19 reads source/launcher files of three known
 host repositories only through a separate test-only whitelist: the Claude, Cursor and
 Codex host adapters. This whitelist contains exactly six canonical Windows
-refs and moves them under the runtime parent of the current `RepoRoot`, therefore the same
+refs and maps them under the runtime parent of the current `RepoRoot`, therefore the same
 test reads `C:\Projects\...` on Windows and the corresponding runtime path in
 Linux/WSL without a hardcoded `/mnt/c`.
 
@@ -610,11 +610,11 @@ check that is common to Windows and Linux.
 The rollback checks do not use Windows FileShare as a blocker. They go
 through an internal test seam right before the real restoration of the old
 `registry.json`: the seam throws `IOException`, the publication has already had time to leave a
-backup or a zero-byte absence marker, and the next launch of the registry must raise
+backup or a zero-byte absence marker, and the next launch of the registry must restore
 the previous state and remove the recovery garbage. In production this seam is always
 `null`, therefore the working behaviour does not change.
 
-The check of an unreadable ordinary file first looks at the ability of the platform.
+The check of an unreadable ordinary file first checks what the platform is able to do.
 Windows uses an exclusive handle. Linux is admitted only if a probe with
 `chmod 000` really receives `UnauthorizedAccessException`; a privileged
 Linux/WSL, where the process reads the file anyway, honestly gets a skip with a clear
@@ -629,7 +629,7 @@ dotnet build Tests/LlmFromScratch.Tests.csproj --no-restore --nologo
 dotnet vstest Tests/bin/Debug/net9.0/LlmFromScratch.Tests.dll --TestCaseFilter:"FullyQualifiedName=LlmFromScratch.Tests.WdaOrchestrationExperimentTests.WDA01_DocumentClassification_ClassifiesAllCanonicalSubPhases|FullyQualifiedName=LlmFromScratch.Tests.WdaOrchestrationExperimentTests.WDA01_Wave2CenterBatch001HeldOut_ClassifiesAllRows|FullyQualifiedName=LlmFromScratch.Tests.WdaOrchestrationExperimentTests.WDA01_SourceRootResolver_TranslatesWindowsOverrideToWslMount|FullyQualifiedName=LlmFromScratch.Tests.WdaOrchestrationExperimentTests.WDA01_SourceRootResolver_DiscoversMountedWindowsDocumentsProfileOnLinux|FullyQualifiedName=LlmFromScratch.Tests.WdaOrchestrationExperimentTests.WDA01_SourceRootResolver_RejectsInvalidNewOverrideBeforeLegacy|FullyQualifiedName=LlmFromScratch.Tests.WdaOrchestrationExperimentTests.WDA01_SourceRootResolver_FailsClosedWhenTwoMountedWindowsProfilesAreValid"
 ```
 
-For a test-only activation of a candidate of the check of the active product API target binding
+For a test-only candidate activation in the check of the active product API target binding
 (quality semantic gate 17, QSG-17) it is not enough that the files checkpoint/manifest
 simply exist, are parsed as JSON and have matching hashes. A candidate
 created by the check of the target/rollback/locator candidate set (quality semantic gate
@@ -657,7 +657,7 @@ hex, the refs must be only repo-relative: without rooted Windows/Unix paths, wit
 artifact roots and match the canonical checkpoint/manifest paths from the QSG-16
 `BuildMachineAssets`. QSG-17 has no right to complete an absent manifest
 ref or to synthesize a missing SHA from the current file: bad evidence fails before the
-production loader and the host-shaped probes with a human diagnosis, while a safe
+production loader and the host-shaped probes with a human-readable diagnostic, while a safe
 activation still compares the persisted hashes with the actual files.
 If the product API itself returns a failed `OperationResult` or an empty response,
 QSG-17 also, fail-closed, writes a diagnostic host runtime row with the error
@@ -800,7 +800,7 @@ row of `batches.tsv` by the name of the class and only then passes the exact nam
 methods to VSTest. A large exact filter is passed through a settings file (`.runsettings`),
 therefore long groups do not depend on the limit of Linux arguments. The checking
 script compares the results with the saved full list of tests and catches both
-missing methods and foreign methods in a closed group.
+missing methods and methods that do not belong in a closed group.
 
 The preparation of the full list of tests is also limited in time: the
 limit of a small portion is used (`--leaf-timeout`), and next to the cache the command, the
@@ -809,7 +809,7 @@ hung, the launcher returns an error and does not accept the old list of methods.
 
 The protection from a hung test process is checked by a separate short
 self-check without product tests. It creates a synthetic VSTest that
-writes a partial result and hangs, after which the launcher must break it off
+writes a partial result and hangs, after which the launcher must abort it
 by an external limit, save stdout/stderr, the command, `blame-hang.runsettings` and
 record the state of the small group as `LEAF_TIMED_OUT` and not as a green
 result from an old file.
@@ -836,7 +836,7 @@ bash tools/test-batches/run-test-batches.sh \
 ## A narrow check of restoring a publication journal that is split into separate files
 
 The test `LocalArtifactDb_ForcedRotationPreservesReplayRepairListAndRollback`
-is now meant for a real launch in Linux and not for a quiet successful
+is now meant for a real launch on Linux and not for a silent successful
 exit before the main logic. It checks the restoration of the list of local
 publications after a failure while writing this list, a repeat without creating a new
 model or sending the result, and a rollback to the previous active local model.
@@ -851,10 +851,10 @@ env -u PROJECT_WIKI_TRAINING_ARTIFACT_ROOT \
   --filter "FullyQualifiedName=DesignConversionDpoStorageTests.LocalArtifactDb_ForcedRotationPreservesReplayRepairListAndRollback"
 ```
 
-## A narrow check of carrying the publication journal of a local model over when it is full
+## A narrow check of the rollover of a local model's publication journal when it fills up
 
 Two checks of the publication journal of a local model are executed in Linux/WSL and do not
-quietly exit before the main logic. The first checks the carry-over of a pair of files when
+silently exit before the main logic. The first checks the rollover of a pair of files when
 the operation journal is already full while the projection file is still empty. The second checks the
 reverse case: only the projection file is full, but the new generation must be
 common to both sides of the journal. The neighbouring checks of the behaviour when a file is
@@ -869,12 +869,12 @@ env -u PROJECT_WIKI_TRAINING_ARTIFACT_ROOT \
 ```
 
 A green result of this command proves only the execution of two scenarios of
-carrying a full journal over. It does not replace the full set of tests of the project and
-does not close the behaviour when a file is locked.
+rollover when the journal fills up. It does not replace the full set of tests of the project and
+does not cover the behaviour when a file is locked.
 
 ## A focused check of the measurement noise passport
 
-The slice of the noise passport is checked point by point, without claiming a full-suite green. The basic command for a local build:
+The slice of the noise passport is checked in a targeted way, without claiming a full-suite green. The basic command for a local build:
 
 ```powershell
 dotnet build Tests\LlmFromScratch.Tests.csproj -c Release --nologo
@@ -898,12 +898,12 @@ filter is permitted, but it does not replace the manifest-bound evidence from ru
 dotnet test Tests\LlmFromScratch.Tests.csproj -c Release --no-build --nologo --filter "FullyQualifiedName~MeasurementNoisePolicyTests|FullyQualifiedName~DesignConversionG3NoiseFloorTests|FullyQualifiedName~DesignConversionMeasurementGateTests|FullyQualifiedName~ContinuousLearningTp1EvaluationScoringRunnerTests|FullyQualifiedName~ContinuousLearningTp1EvaluationReviewRunnerTests|FullyQualifiedName~DesignConversionG3AcceptancePolicyTests"
 ```
 
-The expected matrix of meaning: identical repeated scores give a sample stddev of `0` but not a zero floor from `2 * sqrt(p * (1 - p) / N)`; an improvement is accepted only strictly above the floor; an equality to the floor and a score inside the band of the measurement gate do not pass as a proven gain; the absence of a calibration stays the status `difference_not_proven_no_calibration`; until a real passport-bound calibration appears, the TP1 review accepts only `MeasurementNoiseFloor = null` and exactly this status; a foreign or inconsistent passport, including a foreign scorer id/version/normalization/metric profile, gives a fail-closed refusal.
+The expected semantic matrix: identical repeated scores give a sample stddev of `0` but not a zero floor from `2 * sqrt(p * (1 - p) / N)`; an improvement is accepted only strictly above the floor; a score equal to the floor and a score inside the band do not pass the measurement gate as a proven gain; the absence of a calibration stays the status `difference_not_proven_no_calibration`; until a real passport-bound calibration appears, the TP1 review accepts only `MeasurementNoiseFloor = null` and exactly this status; a passport of another instrument or an inconsistent passport, including another instrument's scorer id/version/normalization/metric profile, gives a fail-closed refusal.
 
 ### The compatibility of the measurement fingerprint when a noise passport is added
 
 The canonical fingerprint has two explicit versions. A request that has neither an
-expected identity of the scorer nor a noise passport is still serialized by the exact
+expected identity of the scorer nor a noise passport is still serialized with the exact
 historical bytes of the schema `design-conversion-caller-admission-measurement-v1`:
 markers of the absent new fields are not added there. Therefore existing
 records without a calibration need no migration, and the old independent hash references
@@ -918,7 +918,7 @@ fields are checked by the same limits of length and of the safe alphabet as in t
 passport. A passport without an expected identity is rejected before the hash is computed.
 
 The intermediate erroneous variant "the name v1 plus new passport fields" does not count
-as a synonym of either version. If such a fingerprint had time to get into a temporary
+as a synonym of either version. If such a fingerprint already got into a temporary
 artifact, it must not be rewritten from the old hash alone: the record is recreated from
 the full original request. The target manifest additionally launches three
 end-to-end independent references of the old format; changing their expected values for the sake of
@@ -995,7 +995,7 @@ dotnet test Tests\LlmFromScratch.Tests.csproj -c Release --nologo --filter "Full
 ```
 
 Manifest-bound evidence is launched without `-NoBuild`, so that the runner itself builds
-the current `DPO.dll` and `LlmFromScratch.Tests.dll`, and then the verifier fixes the
+the current `DPO.dll` and `LlmFromScratch.Tests.dll`, and then the verifier pins the
 focused scope and the ban on a full-suite claim:
 
 ```powershell
@@ -1008,15 +1008,15 @@ The expected scope: the root `state.txt` = `FINISHED`,
 `verification_scope=FOCUSED`, `full_suite_claim_allowed=false`, one manifest
 row, 25 exact FQNs and 25 physical xUnit rows, non-empty DLL
 `11.DPO/bin/Release/net9.0/DPO.dll` and
-`Tests/bin/Release/net9.0/LlmFromScratch.Tests.dll`. The status in meaning: the
+`Tests/bin/Release/net9.0/LlmFromScratch.Tests.dll`. The semantic status: the
 dataset prerequisite is ready, legacy rows have `Admission=null`, complete
 author/issuer rows with the exact-case `Prompt`/`Chosen`/`Rejected` create an admission
 through customs, the public `Rows` does not allow mutating the private snapshot by a downcast,
 duplicate/wrong-case core/admission fields fail closed, the paid side is readable but
-not trainable. The Roslyn semantic guard fixes customs as the only legal
+not trainable. The Roslyn semantic guard pins customs as the only legal
 product-training construction site; the translation held-out stays an explicit
 evaluation, while an external experiment counts as a historical prohibited/non-product
-site and does not enter the product allowlist. The self-fixture of the guard covers
+site and is not part of the product allowlist. The self-fixture of the guard covers
 unqualified, qualified, `global::`, type alias, namespace alias,
 a cross-file global alias from a separate source file, a target-typed return/local and a
 target-typed property initializer; the actual repo census compiles all scanned
@@ -1031,28 +1031,28 @@ separate focused manifest below.
 
 The check of the quarantine answers a simple human question: all old
 three-field pairs and old seed-run folders are recorded as a historical base, and
-not one such file can quietly become training material again. Therefore
+not one such file can become training material again unnoticed. Therefore
 it scans the historical `dpo-runs` inside the source artifacts of the project,
 for example `43.LearningLocalWikiData/artifacts/.../dpo-runs/.../dpo-pairs.jsonl`.
 
 The root `Results` and `TestResults` are not a source of training pairs. These are
 working folders of evidence of the current launches, service folders
 with limited rights can stay there. The scan of the quarantine must cut off only
-`Results/...` and `TestResults/...` from the root of the repository: a closed folder
+`Results/...` and `TestResults/...` from the root of the repository: an inaccessible folder
 of test results must not break the check of the manifest and must not get into the
 list of historical DPO artifacts. Nested folders with the same names are not
 hidden: `docs/plans/Results/...`, `artifacts/Results/...` or
 `training-data/.../Results/...` can be a real historical base, and
 the manifest must see the `dpo-runs` that lie there.
-The historical `artifacts` are not excluded at that, because it is in them that the
+The historical `artifacts` are not excluded in this case, because it is in them that the
 checked base lies. The old root `evidence/run` also counts as runtime output,
 but nested folders `evidence` inside the documentation or training-data are not
 hidden: if a historical `dpo-runs` appears there, the manifest must see
 and describe it.
 An ordinary folder of the project must not be skipped silently: a reading error outside the service
 runtime folders means a red check, because otherwise a real old
-training file can disappear from the walk without a record in the quarantine. The jsonl hashes
-are computed over canonical UTF-8 text without the service BOM and with the line
+training file can disappear from the traversal without a record in the quarantine. The jsonl hashes
+are computed over canonical UTF-8 text ignoring the service BOM and with the line
 breaks `LF`, so that one and the same git file is checked in the same way from Windows and
 Linux working copies.
 
@@ -1065,7 +1065,7 @@ wsl.exe -d Ubuntu-24.04 --cd /mnt/c/Projects/llm_mvp_core --exec /usr/bin/timeou
 ## A focused check of the DPO trainer pair admission door
 
 This slice checks the last fail-closed door right in
-`DpoTrainer`: all mutating entrances `Step`, `StepMany` and `StepVector` require a
+`DpoTrainer`: all mutating entry points `Step`, `StepMany` and `StepVector` require a
 passport before the server mutation permit is requested, before the optimizer/RNG mutation and the publication of
 checkpoint/artifacts. A missing admission gives a typed
 `DPO_PAIR_ADMISSION_MISSING`; `PaidExternalModel` on the chosen or the rejected side
@@ -1082,22 +1082,22 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\test-batches\verify-test-b
 
 The expected scope: `verification_scope=FOCUSED`,
 `full_suite_claim_allowed=false`, one manifest row, 23 exact FQNs and 23
-physical xUnit rows. The status in meaning: protected trainer entrances `3/3`,
+physical xUnit rows. The semantic status: protected trainer entrances `3/3`,
 a legacy `DpoDataset` batch stays `Admission=null`, a vector valid-first/bad-later
 and a null nested batch fail before the permit, the external historical experiment runner is not
 patched to mint an admission and also stops at the trainer door. A valid passport does not replace
 `DpoMutationAdmissionCapability`: an absent or a revoked permit keeps the old
 mutation-denied refusal without a change of the weights.
 
-## A focused check of comparing the owner at the boundary of changing live weights (13 November 2026)
+## A focused check of the owner reconciliation at the boundary of changing live weights (13 November 2026)
 
-This slice checks not the presence of a permission but the RIGHTNESS OF THE ADDRESS: whether the declared
+This slice checks not the presence of a permission but the CORRECTNESS OF THE ADDRESS: whether the declared
 owner matches the set of weights that will actually change. The class is
 `Tests/ExperimentFixes/DpoMutationOwnerIdentityTests.cs`, eleven checks. The six former ones
 work on fingerprint strings made different in advance and describe the boundary of the capability. The five added on
 13 November 2026 go along the real path "producer of the recipient → trainer": a pair of models with a
-reproducible filling, installed overlays with fixed seeds, a captured
-recipient, and the check fires right in the constructor of the trainer, before the results folder is
+reproducible filling, installed overlays with pinned seeds, a captured
+recipient, and the reconciliation fires right in the constructor of the trainer, before the results folder is
 created and before the first pass of the model.
 
 What exactly the added checks prove. An honest repeat of one owner over one real
@@ -1107,14 +1107,14 @@ file is refused with the named code `DPO_TRAINER_DECLARED_OWNER_OVER_FOREIGN_WEI
 recipients the content of the frozen reference, the names of the keys and the bytes of the weights match, and only
 the objects of the quantities stay different, and it is exactly this that the live identity of parameters distinguishes. The refusal
 happened before the weights were changed: the values of all quantities, the step and both moments of the optimizer, the state of the
-random stream were compared before and after and did not change. A second owner on weights already fixed
+random stream were compared before and after and did not change. A second owner on weights already pinned
 is refused with the code `DPO_TRAINER_WEIGHTS_CLAIMED_BY_ANOTHER_OWNER` through the common register of the issuer, while
 over its own set of weights it passes. The ordinary issuer
 (`ServerOwnedLegalTrainingTeacherAdmissionLease.IssueDpoTrainerMutationAdmissionCapability`)
 carries the declared owner from the server admission, and an empty assignment receives the named refusal
-`LEGAL_TRAINING_UNKNOWN_PROJECT_DESTINATION`. A second honest pass of the same project after the
+`LEGAL_TRAINING_UNKNOWN_PROJECT_DESTINATION`. A second honest attempt of the same project after the
 model is reloaded passes, because the half "owner → set of weights" acts within
-one lease; a substitution inside one lease is still refused at that.
+one lease; a substitution inside one lease is still refused.
 
 ```powershell
 dotnet build Tests\LlmFromScratch.Tests.csproj
@@ -1122,11 +1122,11 @@ dotnet test Tests\LlmFromScratch.Tests.csproj --no-build --filter "FullyQualifie
 ```
 
 The expected result is read BY THE NAMES of the checks and not by the field "total": it counts only what was selected
-by the filter. All eleven are green. The sensitivity was taken by returning the former formula of the fingerprint
+by the filter. All eleven are green. The sensitivity was checked by restoring the former formula of the fingerprint
 (the content of the reference plus the names of the keys, without the live part): exactly the substitution check
 `SubstitutingAnotherProjectsAdapterFromTheSameCheckpoint_IsRefusedBeforeAnyWeightChanges` fails, and it
 fails by a comparison of values (`Assert.Equal` expected the refusal code and observed "the substitution was accepted")
-and not by a crash of going out of bounds or dereferencing nothing.
+and not by an out-of-bounds crash or a null dereference.
 
 What this slice does not prove. It does not make the name of an assembly a checkable identity: under a permitted
 name one can issue a capability to oneself and declare any owner, and the first of the former checks
@@ -1150,7 +1150,7 @@ dotnet test Tests\LlmFromScratch.Tests.csproj -c Release --nologo --filter "Full
 ```
 
 Manifest-bound evidence is launched without `-NoBuild`: the runner itself builds the
-current Release DLLs, writes the physical TRX and fixes the focused scope.
+current Release DLLs, writes the physical TRX and pins the focused scope.
 The verifier is launched with the same manifest and `-Focused`.
 
 ```powershell
@@ -1184,67 +1184,67 @@ proof but does not set the dual-target corpus marker
 bypass the rich authorship contract and at the same time does not pretend to be a corpus-admission
 path, which is checked by separate atomic external-consumption tests.
 
-The order of the guards in the closed executor with legal authority is fixed separately:
+The order of the guards in the closed executor with legal authority is pinned separately:
 the absolute legal ban on using the output of a closed proprietary model
 as a training target is checked BEFORE the validity of the pair's passport.
-The pre-flight legal check gathers the different teacher passports of the training
+The pre-flight legal check gathers the distinct teacher passports of the training
 rows and judges them by the same primitive of legal authority as the combined
 pre-flight check, therefore the refusal stays identifiable as a legal one
 (`LEGAL_TEACHER_CLOSED_PROPRIETARY_DENIED`, `LEGAL_TEACHER_NOT_ALLOWLISTED`) and not
-as a refusal by a faulty record
+as a refusal because of a faulty record
 (`DESIGN_CONVERSION_DPO_PAIR_AUTHORSHIP_MISSING_OR_INVALID`). A strictly
 deterministic path without an external teacher does not get into the legal batch and
-passes as before. The order is fixed by the check
+passes as before. The order is pinned by the check
 `DpoTrainerPolicyCheckpointBridge_ClosedProprietaryTeacherDenialPrecedesAllowlistFailure`.
 
 
 The bridge no longer builds the comparison models of the proof that the continuation is unchanged
-itself. It asks the injected supplier for them through the entrance "give the comparison set"
+itself. It asks the injected supplier for them through the entry point "give the comparison set"
 of the narrow contract of continuation, while it still computes the fingerprint of the expected state
 on its own side. This restores rule 2 of the project ("fabric first"):
 the injected supplier became the only source of language models for the bridge, and the
 creation of a model no longer occurs in the bridge file even once. A continuation path on a
 supplier without a continuation contract, and also a supplier of a continuation contract
-that did not override the comparison entrance, refuse with the closed code
+that did not override the comparison entry point, refuse with the closed code
 `DESIGN_CONVERSION_DPO_POLICY_BASE_VERIFICATION_MODEL_SET_UNAVAILABLE`.
 
 The comparison set is expendable: the admitted checkpoint is loaded into it, and
-it does not touch the trained models. Therefore it comes by a separate entrance and not by a
+it does not touch the trained models. Therefore it comes through a separate entry point and not through a
 repeated request for the set of trained models: the counter of requests to the
-supplier is not increased by this entrance, comparison requests have their own counter.
+supplier is not increased by this entry point, comparison requests have their own counter.
 An observation that matters for future checks: the role of a model (policy, reference,
 fresh load) affects the seeding of the canonical topology of small corrections but **does not
 survive the loading of a checkpoint**: after the loading the state of the three roles is
 determined by the checkpoint itself. Therefore a comparison of the roles makes sense
 only before the loading and only under deterministic seeding; this is exactly how the
 check `ProviderSuppliedVerificationSetMatchesBridgeOwnedConstructionByteForByte` is built.
-The refusal of the cast and the default refusal are fixed by the check
+The refusal of the cast and the default refusal are pinned by the check
 `ContinuationVerificationSetIsFailClosedWithoutContinuationContract`.
 
 The boundary against forging the provenance of the execution state was widened by exactly one
 server fact. The detector of a claim of trained inference is built as a ban by
 default: any truthful provenance label that is not in the list of server
-facts without a right to power counts as a claim. The label "the repository contract
+facts without authority counts as a claim. The label "the repository contract
 of training pairs is valid" was put on this list because the gate that checks it
 concerns only the routes that are SWITCHED ON: with a switched-off contract there is nothing to
 decline, and `Ok(true)` answers the question "did the check decline the contract?" and does not
 claim that the contract exists. The mode is carried by the paired label "switched on", and it is
 truthfully False. This label is not a claim of being trained.
 
-Why putting it on the list did not become a hole for forgery, and this is fixed by a permanent check:
+Why putting it on the list did not become a hole for forgery, and this is pinned by a permanent check:
 `SubmitAndEvaluateAsync_ClientMetadataCannotForgeServerOwnedRepositoryOwnedDpoValidity`:
 what the client sent does not get into the provenance of the execution state at all, neither
 under the bare name of a server fact nor under the namespace of the request. The check
 distinguishes the owner of the value on purpose: the client sends a value
 OPPOSITE to the one that the server will compute, and the server's one must stay in the
 provenance. The sensitivity was proven by a mutation: with the entry removed from the list
-both checks redden, this one and the check of the trainable execution flow.
+both checks turn red, this one and the check of the trainable execution flow.
 The same separation of duties holds for `IncrementalTrainerDpoWiringTests`:
 a structurally bad teacher passport stays inside the pair as input data for the
 check of the trainer's admission, but a trusted object of the authorship of the `OpenTeacher` side
 is created only for a passport that already passes the production contract of a reference
 to an open teacher. Therefore the negative tests of bad passports get to the
-boundary of the trainer and do not fail prematurely inside the test harness.
+boundary of the trainer and do not fail prematurely inside the test fixture.
 Independent-preference proof is immutable payload-custody governance, so the
 fixture stamps it before custody binding; reviewer approval evidence remains a
 separate mutable transition that the local artifact DB later records and
@@ -1268,7 +1268,7 @@ dotnet test Tests\LlmFromScratch.Tests.csproj -c Release --nologo --filter "Full
 ```
 
 Manifest-bound evidence is launched without `-NoBuild`: the runner itself builds
-the current DLLs, writes the physical TRX and fixes the focused scope. The verifier must
+the current DLLs, writes the physical TRX and pins the focused scope. The verifier must
 be launched with the same manifest and `-Focused`.
 
 ```powershell
@@ -1309,7 +1309,7 @@ dotnet test Tests\LlmFromScratch.Tests.csproj -c Release --nologo --filter "Full
 ```
 
 Manifest-bound evidence is launched without `-NoBuild`: the runner itself builds
-the current DLLs, writes the physical TRX and fixes the focused scope. The verifier must
+the current DLLs, writes the physical TRX and pins the focused scope. The verifier must
 be launched with the same manifest and `-Focused`.
 
 ```powershell
@@ -1363,7 +1363,7 @@ bit-for-bit from the starting policy, fake repository-shaped temp root outside
 the live checkout, one valid DPO step, the SHA-256 of the policy before/after and non-empty final
 `dpo_policy_step_000001.bin` / `dpo_step_000001.json` inside the sealed
 `ArtifactAddress.CheckpointRoot`. The mutating-list test proves that the broker
-can replace a caller-owned element by another authorless row after the content is
+can replace a caller-owned element with another authorless row after the content is
 obtained, but the training still uses the captured original snapshot, and the content
 identity matches the original and not the replacement. The negative tests prove that a
 refusing broker and the same policy/reference object stop before
@@ -1389,7 +1389,7 @@ opened back from the repository manifest, the policy is loaded through START, on
 DPO step is performed through the server-owned lease, the child checkpoint `000002` is published
 as `weights.bin` + `manifest.json`, and the next START with the same LoRA description
 opens this checkpoint from disk and already sees step `000002`.
-The negative test replaces the pairs in the memory of the runner with the old receipt and must
+The negative test replaces the pairs in the memory of the runner while the old receipt is kept and must
 fail before training/publication: the child `weights.bin` and `manifest.json` do not
 appear. A separate negative test breaks the receipt as if the process had brought a
 DPO passport without an ordered list of pair files; the coordinator must return a
@@ -1412,7 +1412,7 @@ dependencies. The common types of the remote manifest/locator/proxy lie in
 `21.AgentInfrastructure/ModelServer/*`, so that `26.TrainableRouter` could
 route local bootstrap requests without a reference to the executable project
 `25.ModelServer`. The ModelServer itself goes on owning admission and the publication of
-checkpoints; the common transport does not become a second power over training.
+checkpoints; the common transport does not become a second authority over training.
 
 The main guard is
 `DistributedModelArchitectureTests.RemoteRoutingTransportLivesBelowModelServerAuthority`.
@@ -1432,16 +1432,16 @@ dotnet test Tests\LlmFromScratch.Tests.csproj --no-restore --nologo --filter "Fu
 ## A focused check of the honesty of the CrossStackBusinessFlowGraph seed
 
 This slice checks that the deterministic seed for the end-to-end business graph stays a
-cold-start baseline and not a ground for a semantic `Trusted` publication.
+cold-start baseline and not a basis for a semantic `Trusted` publication.
 The generator must build the full matrix of 10 domains x 5 rejected types without a
 hidden round index and without `Take(50)`. The independent validator computes the
 wrong-annotation rate and the matrix cells anew from the raw rows, compares the internal provenance
 proof, the split role and the SHA-256 of the exact ordered rows; the public `SourceKind` stays
 only a description and by itself gives no provenance.
 
-A separate check of the absence of a cut now goes through the same production
+A separate no-truncation check now goes through the same production
 seed/batch path but with a private test seam for 11 explicit domains: 11 domains x 5
-rejected types give 55 rows. This crosses the former boundary of 50 rows, therefore
+rejected types give 55 rows. This crosses the former limit of 50 rows, therefore
 a regression of the form `Take(50)` breaks the row count and the full matrix-cell check and is not
 masked by exactly 50 rows. This test does not prove the semantic quality of the
 answers, does not create a real DPO set and does not launch training.
@@ -1454,7 +1454,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\test-batches\verify-test-b
 
 The expected scope: `verification_scope=FOCUSED`,
 `full_suite_claim_allowed=false`, one manifest row, 16 exact method FQNs and 16
-physical xUnit rows. The status in meaning: the batch has
+physical xUnit rows. The semantic status: the batch has
 `SourceKind=DeterministicSeed`, `IndependentlyEvaluated=false` before the validator;
 the pipeline validates train and held-out separately, writes the generator self-score
 separately from the validator's recomputed rate, returns baseline/no semantic
@@ -1514,7 +1514,7 @@ dotnet test Tests\LlmFromScratch.Tests.csproj -c Release --nologo --filter "Full
 ```
 
 Manifest-bound evidence is launched without `-NoBuild`: the runner itself builds
-the current DLLs, writes the physical TRX and fixes the focused scope. The verifier must
+the current DLLs, writes the physical TRX and pins the focused scope. The verifier must
 be launched with the same manifest and `-Focused`.
 
 ```powershell
@@ -1538,7 +1538,7 @@ held-out/runtime inference `DpoBatch.Admission = null`.
 
 ## The contract and the real canary of the independent local Qwen judge
 
-The contract package does not address the model. It fixes the exact body of the request
+The contract package does not call the model. It pins the exact body of the request
 of the evaluation-only profile (`format=json`, `think=false`, `num_ctx=8192`,
 `temperature=0`, `seed=0`, `num_predict=256`), a separate limit of 120 seconds,
 the fingerprint of the profile, the invariability of the 30-second teacher-authoring request, a
@@ -1607,15 +1607,15 @@ canary stays unproven until the four production calls are finished.
 This slice checks the Prompt 12 checkpoint-mutation quarantine: the legacy/current
 read-only inspection stays permitted, but a continuation/mutable DPO base
 requires a live `DesignConversionDpoCheckpointMutationAdmission`. The admission is
-created only by the verifier factory after the current contract validation and a comparison of the
+created only by the verifier factory after the current contract validation and a reconciliation of the
 checkpoint SHA-256, byte length, file/relative identity, training-context schema,
 legal-teacher commitment fingerprint, the base checkpoint SHA and the source/training
 manifest SHA. The bridge no longer accepts an admission from a provider-returned
 `ModelSet`: the promoted parent creates a separate hidden bridge-proof one-shot
 source and a separate provider-transfer one-shot source, the bridge itself builds
 the expected fingerprint of the actual policy/reference/fresh-load weights from
-the admitted checkpoint A and rejects a custom provider that returns a
-public-contract-compatible but foreign mutable state.
+the admitted checkpoint A and rejects a custom provider that returns
+public-contract-compatible mutable state that belongs to something else.
 
 The test `ContractPair` does not store the checkpoint bytes in the public or
 the serializable graph either. The actual snapshot is passed to the helper separately: the verifier
@@ -1624,7 +1624,7 @@ bytes, derives the canonical file name from this independent step
 and creates an admission only after a match with the contract. A separate copy of the
 same immutable snapshot is given to the bridge as a one-time proof source. Therefore the
 parent and the child use the step directly from their own bridge result, a damaged
-and a cut checkpoint use the original actual step, while an agreed substitution of
+and a truncated checkpoint use the original actual step, while an agreed substitution of
 `DpoStepCount` + the file name + the artifact-set binding cannot attest itself.
 
 The targeted local check:
@@ -1634,7 +1634,7 @@ dotnet vstest Tests\bin\Release\net9.0\LlmFromScratch.Tests.dll --TestCaseFilter
 ```
 
 Manifest-bound evidence is launched without `-NoBuild`, so that the runner builds the
-current DLLs, writes the physical TRX and fixes the focused scope:
+current DLLs, writes the physical TRX and pins the focused scope:
 
 ```powershell
 $runRoot = "TestResults\design-conversion-checkpoint-mutation-admission-focused"
@@ -1652,7 +1652,7 @@ child checkpoint and the absence of raw checkpoint bytes in the serializable pai
 it does not replace the full
 DesignConversion or solution test suite.
 
-## A focused check of the endpoint codec of the loader of an activated checkpoint
+## A focused check of the endpoint codec of the activated-checkpoint loader
 
 This slice checks the address of a unit when an activated
 DesignConversion checkpoint is loaded from the repository manifest. A valid endpoint is
@@ -1702,7 +1702,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\test-batches\verify-test-b
 The expected scope: `verification_scope=FOCUSED`,
 `full_suite_claim_allowed=false`, one manifest row, 4 exact method FQNs and 4
 physical xUnit rows. Two mutation checks must fail closed before load,
-register and locate if the remote repository returned a `ManifestSha256` not of those
+register and locate if the remote repository returned a `ManifestSha256` that does not belong to those
 payload bytes. This slice is not a full-suite green and does not widen the contract of
 `RemoteUnitManifest` by separate remote `PolicyCheckpointSha256` /
 `RuntimeProvenanceSha256` fields.
@@ -1747,7 +1747,7 @@ dotnet test Tests\LlmFromScratch.Tests.csproj -c Release --nologo --filter $capa
 ```
 
 Manifest-bound evidence is launched without `-NoBuild`: the runner itself builds
-the current DLLs, writes the physical TRX and fixes the focused scope. The verifier must
+the current DLLs, writes the physical TRX and pins the focused scope. The verifier must
 be launched with the same manifest and `-Focused`.
 
 ```powershell
@@ -1787,13 +1787,13 @@ required threshold, the local publication stays not ready; the test isolation
 only guarantees that one and the same scenario gets one and the same start.
 
 Two checks of the module that carries trained weights over into a model for launching were clarified.
-If before the last record the former file was replaced by another physical file with
+If before the last write the former file was replaced by another physical file with
 the same content, the rollback cannot prove that the original file was kept. Therefore
 the module reports that the state of the publication is unknown and does not give an ordinary
-write error. If two parallel executors in turn record exactly one
-content, the second launch safely repeats the first. An attempt to replace
-existing data by a differing content is still checked separately.
-These checks concern only the replacement of a file and the order of records; they do not
+write error. If two parallel executors write exactly the same
+content in turn, the second launch safely repeats the first. An attempt to replace
+existing data with different content is still checked separately.
+These checks concern only the replacement of a file and the order of writes; they do not
 prove that all tests of the project passed.
 
 ## Reading old formats of training pairs in the protected Linux folder
@@ -1801,8 +1801,8 @@ prove that all tests of the project passed.
 The tests `DpoPairSchemaV2Tests` check that the already saved records of schema 1 and
 the historical records of schema 2 are read byte for byte: the identifier of the pair, the absence of new
 metadata and the literal JSON are not rewritten for the sake of the current version. These records
-are created by hand, past the ordinary writer, therefore in Linux the temporary folder
-of the fixture must be private for the owner at once. The pair file stays accessible
+are created by hand, bypassing the ordinary writer, therefore on Linux the temporary folder
+of the fixture must be private to the owner from the start. The pair file stays accessible
 only to the owner, as before.
 
 This does not weaken the protection of the storage. If a folder already exists with unsafe
@@ -1814,17 +1814,17 @@ confirm that an unsafe folder does not turn into published data.
 ## Saving and repeating two linked training pairs
 
 `DpoPairAtomicGroupPersistenceTests` checks a pair of linked records as one
-atomic group: a broken-off temporary file must not reveal one of the two
+atomic group: an incomplete temporary file must not reveal one of the two
 linked records, an old replay journal must reserve the whole group, and a
 finished transaction must leave one journal record that forbids
 processing the parent request again. Some of these scenarios create by hand
-a temporary file, a journal or saved model parameters, past the ordinary
+a temporary file, a journal or saved model parameters, bypassing the ordinary
 product writer.
 
 In Linux such test files must also be created through the protected file
 boundary with the owner's rights. Otherwise the test checks the accidental rights of the temporary
 folder of the test and neither the saving of two linked training pairs nor the repeat after
-a restart. At that the expected bytes, hashes, group identifiers and admission
+a restart. At the same time the expected bytes, hashes, group identifiers and admission
 rules do not change: unsafe folders and files are still checked by
 separate Linux refusal scenarios.
 
@@ -1857,7 +1857,7 @@ split-brain between two storages.
 
 Linux-only manifest
 `tools/test-batches/design-conversion-training-intake-dpo-pair-store-replay-focused.tsv`
-launches exactly three methods: an ordinary repeat after a restart, a competing
+launches exactly three methods: an ordinary repeat after a restart, a concurrent
 repeat and a refusal when an already bound native folder disappeared. In WSL
 the existence of the manifest and the absence of records in the old
 folder on `/mnt/c` are checked additionally.
@@ -1869,10 +1869,10 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\test-batches\verify-test-b
 ```
 
 The expected result is three executed and passed tests without exceptions. This
-narrow run proves only the unity of the pair store and the absence of a repeated
+narrow run proves only that there is a single pair store and that there is no repeated
 machine mutation; it does not replace the original group of tests and a full run of the solution.
 
-## Publishing a manifest by the ability of the platform and not by the name of the OS
+## Publishing a manifest based on the capability of the platform and not on the name of the OS
 
 `TeachingRegistryPersistenceTests.ManifestIdentityCustody_CapabilityContractPublishesOrFailsBeforeMutation`
 protects the contract of publishing the manifest of a trained capability. Historically
@@ -1882,19 +1882,19 @@ added this meaning changed: a supported platform must
 safely publish the manifest and read it through the inventory, while an
 unsupported platform must return the former stable refusal code before
 a folder or a file is created. The old string name of the refusal code is kept for the sake of the
-compatibility of journals, but the test no longer interprets it as a ban of Linux.
+compatibility of journals, but the test no longer interprets it as a ban on Linux.
 
 If the public constructor `JsonlDesignConversionLocalArtifactDb` changes,
-the check must cover two generations of entrances at the same time. The three former
+the check must cover two generations of entry points at the same time. The three former
 reflected signatures end with `provider=null` and are needed by old binary and
-reflection calls. The three present signatures additionally accept the scalar
+reflection calls. The three current signatures additionally accept the scalar
 settings of the storage of training pairs through the named argument
 `trainingIntakeDpoPairStoreOptions`. The overload priority must leave
-calls without these settings on the former entrance and calls with the settings on the present one;
+calls without these settings on the former entry point and calls with the settings on the current one;
 both paths must come to one common initialization.
 
 For the reflection contract of the method `Program.CreateLocalLoopbackRouteRegistry` the test
-fixes this order of the parameters by name: `artifactDb`,
+pins this order of the parameters by name: `artifactDb`,
 `dpoPolicyBaseProvider`, `measurementGateThresholdConfiguration`, then
 `trainingIntakeDpoPairStoreOptions`. The setting of the threshold of the measurement check
 must stay the third parameter and the setting of the storage of training pairs
@@ -1921,14 +1921,14 @@ at `TargetParameterCountException` before the admission of the corpus, the stora
 absence of changes of the model without a permission are checked.
 
 The scenarios of local publication that check the journal, the limit of its size,
-the lifetime of the server permission and the cleaning after a withdrawal use check pairs
+the lifetime of the server permission and the cleanup after a revocation use check pairs
 given in advance. The helper function separately checks
-the safety and the provenance of the content, the different sources and that these
+the preservation and the provenance of the content, the different sources and that these
 check data need no separate admission. Therefore the tests get to the section where the
-journal, the permission and the withdrawal are checked, without weakening the protection of training pairs.
+journal, the permission and the revocation are checked, without weakening the protection of training pairs.
 
 For pairs that need a separate admission of the data set, the local publication
-received only an internal entrance. It accepts an internal request with a
+received only an internal entry point. It accepts an internal request with a
 confirmation of the admission from the same process, compares again the current records, the
 proof of provenance, the confirmation of an independent comparison and the
 saved final result on a repeated request. The public entry point
@@ -1938,7 +1938,7 @@ before the model is changed.
 Historically this internal path stopped after one server external
 transaction for an already admitted group: the bridge of local publication could not yet
 accept a confirmed group. The current slice closes exactly this gap: after the
-external transaction is fixed, the local tail receives the child rows from the
+external transaction is committed, the local tail receives the child rows from the
 storage, continues the model locally, writes a local-only receipt and returns a
 durable local-ready record. This still does not mean a remote upload to the
 model server and does not mean an automatic activation of the model in production.
@@ -1947,13 +1947,13 @@ The scenario of an external teacher with a permission stays a separate open prob
 The old positive test in `Tests/DesignConversionDpoStorageTests.cs`
 (`LocalArtifactDb_RunTrainingIntakeAndPromoteLocalAsync_UsesInjectedLegalTeacherAuthorityForAllowlistedExternalTeacher`)
 was checked and now fails on a wrong authorship of an ordinary check pair. The record
-of an admitted data set and passing the power to the bridge of publishing weights are the
-next gaps and not the direct reason of the first refusal. This is neither
+of an admitted data set and handing the authority over to the bridge that publishes weights are the
+next gaps and not the direct cause of the first failure. This is neither
 a proof of the quality of the real Qwen model nor training of a working model.
 
 Separate negative checks hold the boundary of safety: a candidate without a
 confirmed independent comparison stays in quarantine, a valid pair without an
-internal confirmation of the admission does not pass the public entrance of local
+internal confirmation of the admission does not pass the public entry point of local
 publication, and a repeated request does not return the saved result if
 the confirmation of the independent comparison or the proof of provenance were substituted.
 
@@ -1977,13 +1977,13 @@ $filter = "FullyQualifiedName=Tests.DesignConversionDpoCorpusAdmissionTests.Loca
 wsl.exe -d Ubuntu-24.04 --cd /mnt/c/Projects/llm_mvp_core --exec /usr/bin/env -u PROJECT_WIKI_TRAINING_ARTIFACT_ROOT /usr/bin/timeout 180s dotnet test Tests/LlmFromScratch.Tests.csproj -c Release --no-build --nologo --filter $filter
 ```
 
-This run proves that the preparation of the test data and the entrance into the
+This run proves that the preparation of the test data and the entry into the
 check of the product work. It does not prove the quality of training, does not make the external
 teacher scenario green and does not replace all checks of the design-to-code module.
 
-## The actual folder of the pair storage in an atomic design-to-code record
+## The actual folder of the pair storage in an atomic design-to-code write
 
-The checks of an atomic record of training pairs must look not at the historical path
+The checks of an atomic write of training pairs must look not at the historical path
 under the root of artifacts but at the saved decision of the database about the folder. In WSL
 the protected storage can be in a separate folder inside Linux,
 therefore the test reads `PairStoreRootDirectory` from the current database and checks there the
@@ -2043,7 +2043,7 @@ normalization of errno `11` inside the acquire path of the sidecar, an unknown
 come both from the .NET opening of the file and from an explicit `flock`, but only inside
 `DesignConversionDeterministicMutationLock`. The cancellation scenarios must prove the
 absence of new bytes, of journal/cache mutations and of repeats before the lease is released;
-the checkpoint writer-lock scenarios check an exact conflict without a record of
+the checkpoint writer-lock scenarios check an exact conflict without writing
 checkpoint/temp. The Destination/index/journal read-only oracles stay separate
 checks and do not count as a proof of this lease contract.
 
@@ -2051,13 +2051,13 @@ checks and do not count as a proof of this lease contract.
 
 If a test proves Windows handle-relative semantics, Windows file-identity
 custody or a Windows retained capability, it must not fail in WSL only
-because the platform is another one. The right status of such a test outside Windows is
+because the platform is different. The right status of such a test outside Windows is
 `NotExecuted`: the test is visible in the report but honestly marked as requiring Windows.
 
 For this, Windows-only families use local `Fact`/`Theory`
 attributes that set `Skip` during the discovery of tests. The method
 `RequireWindows()` stays inside the body as a second safeguard: if a test
-was accidentally called past the xUnit discovery, it still will not begin to prove a
+was accidentally called bypassing the xUnit discovery, it still will not begin to prove a
 Windows contract on Linux. But `Assert.True(OperatingSystem.IsWindows())` alone
 does not suit a full WSL run: it turns the boundary of a platform into a red
 defect of the product and hinders seeing real failures.
@@ -2080,7 +2080,7 @@ wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/Projects/llm_mvp_core && dotnet vstes
 
 The control evidence of the slice of 26.08.2026 after a Linux build: `Failed 0`,
 `Passed 13`, `Skipped 97`, `Total 110`; all 97 rows `NotExecuted` carry the
-reason `WINDOWS_ONLY_CAPABILITY_ORACLE`. This is not a constant norm of a full
+reason `WINDOWS_ONLY_CAPABILITY_ORACLE`. This is not a permanent norm of a full
 run: in new runs the actual rows `UnitTestResult` have to be counted
 and not the field of the TRX header.
 
@@ -2089,13 +2089,13 @@ four checks of open files of Windows. The scenarios read like this:
 
 1. A repeated addition uses the ready index and does not reread the
    locked journal.
-2. A refusal to write into a locked journal does not add a new record to the index.
+2. A refused write into a locked journal does not add a new record to the index.
 3. The journal and the index are kept when replacing the file is forbidden, and then the same operation
    passes successfully on a repeated attempt.
 4. The confirmation is kept with a locked index, and a repeated request
    restores the index.
 
-After these human scenarios the command below lists the exact names
+After these plain-language scenarios the command below lists the exact names
 of the methods, so that the checker launches only the needed rows of tests. On Linux/WSL
 four Windows checks must give `NotExecuted` with a clear reason, while two
 neighbouring portable tests of rotating the publication journal must really
@@ -2113,7 +2113,7 @@ Windows; a separate launch in Windows with the same exact set is needed for that
 For a comparison with the full published ccda run the old
 fixed numbers of the previous carriers must not be carried over. The current pre-diff base over two
 test assemblies before this slice: `11308` total, `10820` passed, `396` failed and
-`92` NotExecuted by the actual rows `UnitTestResult`. The next full
+`92` NotExecuted according to the actual rows `UnitTestResult`. The next full
 run is recounted anew; the focused evidence `97` skipped above
 proves only these four families and does not replace the full Windows-lane debt.
 
@@ -2199,11 +2199,11 @@ Before the first batch the runner builds all executable files that the tests lat
 use as ready artifacts: the main test assembly, the assembly of switching on the
 design conversion model and the local server tool
 `tools/DesignConversionLiveLocalServer`. This is important for an honest red
-signal: the checks of the local server must fail by the behaviour of the product and not
+signal: the checks of the local server must fail because of the behaviour of the product and not
 because `DesignConversionLiveLocalServer.dll` was not prepared before
 the batches were launched. The key `--no-build` leaves this responsibility to the caller.
 
-If the last safety row with an asterisk (`*`) for a concrete test
+If the last catch-all row with an asterisk (`*`) for a concrete test
 assembly became really empty, the launcher must not turn this into a green
 results file (`TRX`). It writes a separate state `EMPTY_VERIFIED`,
 saves the full list of methods of the assembly and the proof that all methods have already been
@@ -2214,7 +2214,7 @@ separately from the passed tests: it has zero physical results
 of the main list of groups and rejects a named emptiness, an arbitrary list
 of groups or a choice of separate methods (`custom`/`focused`), an outdated receipt, an
 empty or unsuccessfully obtained list of tests (`ListTests`), a change of the
-saved list and a new method that should have got into the residue.
+saved list and a new method that should have got into the remainder.
 
 A short check of this branch is launched without a build and without the full set of tests:
 
@@ -2259,14 +2259,14 @@ wsl -d Ubuntu-24.04 -- bash -lc 'command -v chromium || command -v chromium-brow
 ```
 
 For a live-local check use a focused test or a runner with a TRX that does not
-replace the browser by a stub. If the browser is found but the PNG materialization did not
+replace the browser with a stub. If the browser is found but the PNG materialization did not
 pass, the expected public result is `browserRendererPngProofValid=false`,
 `browserRendererPngProofStartupStatus=bounded_non_ready` and a concrete
 `browserRendererPngProofNonReadyCode`, for example
 `MACHINE_BACKED_API_PNG_MATERIALIZATION_FAILED`.
 In a WSL/container launch from the user `root` the Chromium-family runtime
 requires `--no-sandbox`; the live-local provider adds it only in this
-Linux-root case, while the network contour stays closed through a strict CSP and
+Linux-root case, while the network perimeter stays closed through a strict CSP and
 `--host-resolver-rules=MAP * ~NOTFOUND`.
 The public response/status JSON for the same slice stays refs/hash-only:
 Linux temp paths such as `/tmp/design-conversion-live-local-server-tests/...`
@@ -2276,7 +2276,7 @@ green PNG proof must not reveal the local file topology of the testhost.
 The root `result.trx` appears only after a check of the current attempt:
 the file must not be empty, must be parsed as a TRX and must contain
 actual rows `UnitTestResult`. Therefore an old result in the root of a batch
-can no longer close a new broken-off launch: if `current-attempt.txt`
+can no longer close a new interrupted launch: if `current-attempt.txt`
 points at an attempt without `result.trx`, the verifier counts the batch as unclosed.
 The check is performed by a full XML parser through the standard library of
 Python 3 in WSL: the runner requires correct XML, at least one row
@@ -2303,7 +2303,7 @@ records `INVALID_TOO_FEW_ROWS`, and the checking script (`verifier`) returns an
 error even with `-AllowIncomplete`. This flag is needed only for an honest
 unfinished folder of results (`RunRoot`) after
 `MaxLeaves`/`MaxElapsedMinutes`; it does not launder an old green result below the
-minimum. Explicit `NotExecuted` enter `total` but are not added to `passed`.
+minimum. Explicit `NotExecuted` are counted in `total` but are not added to `passed`.
 
 ### The summarizer of batches already gathered
 
@@ -2317,7 +2317,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\test-batches\summarize-tes
 
 It does not launch tests again. Its task is to read the already created
 `journal.tsv`, the closed `result.trx` and, if a batch was divided into small portions,
-`leaf-journal.tsv`; then to write two human files next to the result:
+`leaf-journal.tsv`; then to write two human-readable files next to the result:
 `summary.md` and `notrun-report.md`. This is a separate layer on top of the launcher:
 the launcher saves the attempts, the checking script catches a broken structure, and the
 summarizer answers a human "how many in total, how many passed, how many failed, what was not
@@ -2326,7 +2326,7 @@ executed".
 The summarizer counts the physical rows `UnitTestResult` and not the header `Counters`.
 This is important for WSL runs: in some TRX the header reports zero
 `notExecuted`, although the result rows themselves are honestly marked as `NotExecuted`.
-The summarizer also does not glue identical test names from different assemblies: if two
+The summarizer also does not merge identical test names from different assemblies: if two
 assemblies gave two physical rows with one `testName`, these are two result rows
 until a separate architectural decision about deduplication. A timeout of a small portion
 without a readable TRX gets into `notrun-report.md` as a separate row with the number
@@ -2338,7 +2338,7 @@ The fast self-check of the summarizer:
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\test-batches\summarize-test-batches.ps1 -SelfCheck
 ```
 
-#### An addition of 12.11.2026: the origin of the numbers and the refusal for unproven completeness
+#### An addition of 12.11.2026: the origin of the numbers and the refusal because of unproven completeness
 
 This is an addition to the section above; the former wordings stay in force.
 
@@ -2347,12 +2347,12 @@ with an absent `result.trx` was added to the numbers read from
 real results files, and after the addition they could not be told apart: a journal without
 a raw file turned into "the tests passed completely". Now `summary.md`
 has the line `Происхождение чисел: TRX | JOURNAL_ONLY | MIXED | NONE` (origin of the numbers; the last one means
-"there is not a single number in the result"; this is an ordinary outcome for a spoiled confirmed
+"there is not a single number in the result"; this is an ordinary outcome for a corrupted, confirmed
 empty group whose claimed total count is not imported into the result), two counters,
 `заявлено журналом без сырого файла результатов` (claimed by the journal without a raw results file) and
 `заявлено ИСПОЛНЕННЫМИ без сырого подтверждения (NOT_PROVEN_RAW)` (claimed EXECUTED without a raw confirmation), and in the table of batches the columns
 `Происхождение` (origin) and `Не доказано сырым` (not proven by raw data). The line
-`Подтверждённой полнотой этот итог НЕ является...` (this result is NOT a confirmed completeness) is printed only with a non-zero count of unchecked ones.
+`Подтверждённой полнотой этот итог НЕ является...` (this result is NOT a confirmed completeness) is printed only with a non-zero count of unverified ones.
 
 A batch with a declared and absent `result.trx` no longer counts as read
 and moves the run into an unclosed state; therefore the counter was renamed to
@@ -2362,7 +2362,7 @@ checks and are not touched by this gate.
 
 All four branches with journal numbers read the ones claimed as executed from the
 journal row. Therefore a row of a skip or of an empty group that claims
-executed checks is named by a warning with the name of the batch and the number, does not
+executed checks is reported by a warning with the name of the batch and the number, does not
 get into the confirmed ones and gives the exit code `66`. For a confirmed empty
 group the claimed total count is intentionally not imported into the result: the lie is caught by the count of the
 ones claimed as executed and not by arithmetic, therefore the line about the ones claimed
@@ -2378,7 +2378,7 @@ read to the end" from "the numbers are not proven". The external output was supp
 means only "I am reading an honestly unfinished folder of results" and still does
 not launder an old green result below the minimum. Now it is additionally said directly:
 it does not permit accepting numbers **without proof**. Unproven
-completeness is a separate trouble with its own exit code `66`, and the flag does not suppress it.
+completeness is a separate problem with its own exit code `66`, and the flag does not suppress it.
 
 The self-check creates a temporary synthetic folder under the ignored
 `TestResults/`, checks the traps "a wrong TRX header" and "an identical test name
@@ -2396,7 +2396,7 @@ bash tools/test-batches/run-test-batches.sh \
 
 A red batch counts as a closed result: it gave a results file and the exact
 numbers of the failures. Only a batch without evidence counts as unclosed: for example,
-one broken off by the time limit without `result.trx` or a launch that left
+one interrupted by the time limit without `result.trx` or a launch that left
 only the state `STARTED`. This difference is important for training: a red result
 shows what to repair next, while an unclosed result gives no right to move the
 lock of the full check.
@@ -2455,7 +2455,7 @@ that saves progress more often. The default mode is `pack`: the runner with a fr
 `dotnet vstest /ListTests` enumerates the methods of the current DLL under the effective filter and
 groups the cases of one theory into one method FQN. The indivisible unit by default is
 `class:<FQN>`: `[Collection(..., DisableParallelization = true)]` by itself
-is a scheduling mark and not a proof of a common state, because
+is a scheduling label and not a proof of a common state, because
 leaves are executed sequentially and without parallel processes anyway. Into the
 unit `collection:<name>` the runner joins classes only when the original
 `CollectionDefinition` is really bound to `ICollectionFixture<...>` or when the
@@ -2463,7 +2463,7 @@ existing manifest `tools/test-batches/leaf-shared-collections.tsv` explicitly
 marks the collection as shared-state. If a fixture binding is visible in the sources
 but the name `CollectionDefinition` cannot be resolved, the planning stops
 fail-closed: it is better not to launch a leaf than to cut a common fixture unnoticed.
-The goal of 35–40 physical rows and the limit of 60 rows are applied only between such
+The target of 35–40 physical rows and the limit of 60 rows are applied only between such
 whole units: the runner has no right to cut one class or a real shared
 collection for the sake of a nice size. If one indivisible unit is larger than the limit, it
 gets into a separate oversized leaf with a reason in `leaf-oversized-units.tsv`.
@@ -2472,13 +2472,13 @@ only explicitly, when the operator consciously takes apart an oversized pack tha
 again; `off` returns the old behaviour "one batch, one VSTest".
 
 The class `DesignConversionLiveLocalServerTests` is the only canonical
-exception from the ordinary packing of the local host: it is measurably too large
+exception to the ordinary packing of the local host: it is measurably too large
 for one portion, therefore it lives in the group
 `design-conversion-live-local-server-method-diagnostic` and is launched one
 method at a time. This does not extend `method-diagnostic` to all classes of
 `design-conversion-local-host`: the other server classes stay in the ordinary
 packing. If this class or its xUnit collection gets a real common
-resource of tests (`IClassFixture<...>`, `ICollectionFixture<...>` or a record in
+resource of tests (`IClassFixture<...>`, `ICollectionFixture<...>` or a write into
 `leaf-shared-collections.tsv`), the planning of the new group must stop
 fail-closed and not silently cut the common resource. For this one route the
 source map does not try to be a full C# compiler: any list of base
@@ -2510,7 +2510,7 @@ Substring filters inside a leaf are forbidden, so that the method `Foo.Bar` does
 `Foo.BarExtended`. A closed leaf additionally compares the TRX membership: the verifier and the
 runner read the physical `UnitTestResult`, link `testId` with
 `UnitTest/TestMethod className+name` and check that every row belongs to the
-exact method set of the leaf, without foreign/missing/extra rows. The plan of the leaves is tied
+exact method set of the leaf, without rows that belong elsewhere, missing rows or extra rows. The plan of the leaves is tied
 to a fingerprint: the current `HEAD`, the SHA-256 of the test DLL, the SHA-256 of the runner and of the verifier,
 the SHA-256 of `batches.tsv`, the selected effective filter, the operating system, the version and
 the details of .NET/runtime/testhost, the leaf timeout/session/hang/max-limit settings,
@@ -2540,9 +2540,9 @@ batch-01-design-conversion-live-local-server-method-diagnostic/
     leaf-methods.tsv            ← every discovered method in exactly one leaf + class/unit
     leaf-pack-report.tsv        ← class/unit/shared-collection split count and the pack summary
     leaf-oversized-units.tsv    ← indivisible units larger than the hard cap
-    leaf-runsettings.xml        ← the runsettings XML whose SHA enters the fingerprint
-    leaf-testhost-files.tsv     ← testhost/TestPlatform files whose SHA enters the fingerprint
-    leaf-journal.tsv            ← a row per every leaf attempt
+    leaf-runsettings.xml        ← the runsettings XML whose SHA is part of the fingerprint
+    leaf-testhost-files.tsv     ← testhost/TestPlatform files whose SHA is part of the fingerprint
+    leaf-journal.tsv            ← a row for every leaf attempt
     leaf-001/
         current-attempt.txt
         attempt-0001/
@@ -2564,19 +2564,19 @@ and not `FINISHED`; the verifier accepts such a partial run only with an explici
 run.
 
 The parent folder of a group of small portions (`leaf-pack`) is not skipped
-as a ready group (`batch`) before the entrance into `run_leaf_batch`: otherwise an old plan could
-bypass the comparison of the fingerprint (`fingerprint`) of the current code, DLL, filter and
+as a ready group (`batch`) before the entry into `run_leaf_batch`: otherwise an old plan could
+bypass the reconciliation of the fingerprint (`fingerprint`) of the current code, DLL, filter and
 settings. A repeat inside `run_leaf_batch` skips only the already closed portions
-(`leaf`), while the final minimum is still recounted by their TRX.
+(`leaf`), while the final minimum is still recounted from their TRX.
 
 The resumption is done by the same command and the same `RunRoot`. `journal.tsv`
 stays an append-only journal of events: the row `LEAF_INCOMPLETE` of the first
 pass is not deleted, while the later terminal row of the same batch becomes the
-current projection. The runner summary and the verifier print the projected counts by the
+current projection. The runner summary and the verifier print the projected counts from the
 last row of every batch in the order of the manifest, while the raw event count is given
 separately as `run_root_raw_journal_rows`. If the resume reached `FINISHED`, the
-old `incomplete-reason.txt` is deleted atomically, so that yesterday's reason of the
-break is not read as the current status.
+old `incomplete-reason.txt` is deleted atomically, so that yesterday's cause of the
+interruption is not read as the current status.
 
 A good example: one batch first recorded `LEAF_INCOMPLETE` and then on a repeat
 of the same command was closed as `COMPLETED_GREEN`; projected rows = 1, raw journal rows
@@ -2658,7 +2658,7 @@ The ladder of batches is now checked by a separate command:
 tools\test-batches\verify-test-batches.ps1
 ```
 
-It prints human counters: how many public test classes were left
+It prints human-readable counters: how many public test classes were left
 without a batch, how many classes received a duplicate assignment, how many
 indivisible serial groups were broken and whether the separate Windows assembly of
 the desktop panel is taken into account. Additionally the verifier checks that the late residual
@@ -2668,12 +2668,12 @@ count as a problem and not as a ready batch. A second self-check creates a
 syntactically correct XML with one `Passed` row and a false `executed=0`:
 both the runner and the verifier must reject it as a contradictory result.
 
-So that this check does not spend time on one and the same walk over the list of groups for
+So that this check does not spend time on one and the same traversal of the list of groups for
 every exact rule, the checking script builds once a map "class and
 assembly → the first group" for the current main list. The map lives only inside
 one launch. If a rule is called with changed rows, without the needed key
 or with an arbitrary list, the checking script returns to a fresh computation of the
-assignment by the first match; therefore a lost class does not hide, while a foreign
+assignment by the first match; therefore a lost class does not hide, while another
 assembly, a similar class name and the same short name in another namespace
 cannot be included into the target group by mistake.
 
@@ -2681,7 +2681,7 @@ The same checking script parses the filters of the rows of the list of groups in
 positive and negative conditions and reuses them in the main loop.
 This acceleration acts only inside one launch and only with an exact
 match of the original filter string; a changed string, including a change of the
-case of an operator name, is checked by the fresh old way. An unclear branch of a
+case of an operator name, is checked afresh by the old path. An unclear branch of a
 filter stays lazy: a matched early branch passes, while a reachable
 unsupported branch gives an error, as before the acceleration.
 
@@ -2718,8 +2718,8 @@ An additional check is also tied to the current list (`focused manifest`): the s
 of the list file, `selected_filter` in `leaf-fingerprint.tsv` and the union of
 `leaf-methods.tsv` must exactly match the exact methods of the current
 `BatchesFile`. If the manifest is replaced after the run by another valid
-exact list, the verifier must end red, even when the old TRX is
-parsed by itself.
+exact list, the verifier must end red, even when the old TRX by itself
+parses correctly.
 
 A good example of a focused check:
 
@@ -2740,7 +2740,7 @@ tools\test-batches\verify-test-batches.ps1 -Focused
 The first and the second examples try to pass off an exact-method focused manifest as an
 ordinary canonical run; the third switches focused on with the default canonical
 ladder. Old roots without `verification-scope.tsv` stay readable:
-an ordinary 18-row ladder receives the mark `CANONICAL_LEGACY`, while an old
+an ordinary 18-row ladder receives the label `CANONICAL_LEGACY`, while an old
 focused root is accepted only with explicit `-Focused` and a custom manifest as
 `FOCUSED_LEGACY`.
 
@@ -2751,9 +2751,9 @@ The states `RUNNING`/`STARTED`/unknown ones are forbidden, closed red and green
 batches must have a parsable TRX with actual result rows, and the numbers in
 the current row of the journal must match the TRX. A platform skip is accepted
 only as an explicit `SKIPPED_PLATFORM` with a reason, the number of rows not executed and
-without a fictitious green result; the focused verifier in this only case does not
+without a fictitious green result; the focused verifier in this single case does not
 require a leaf/TRX but compares `total` with the current manifest `min_rows`; the raw rows
-of the journal stay visible by a separate counter.
+of the journal stay visible as a separate counter.
 
 The separate assembly of the desktop observation panel (`Tests.ApiDashboardWpf`) targets
 Windows and contains nine checks. In Linux/WSL it is not removed from the plan:
@@ -2769,11 +2769,11 @@ sources now have exactly one public test class of this assembly,
 it covers `ApiDashboardWindowInteractiveTests` and the methods of the form
 `ApiDashboardWindowInteractiveTests.SomeFact` but does not capture a future
 `ApiDashboardWindowInteractiveTestsLookalike`. Such a lookalike class must
-receive a separate human route and not get into the WPF batch by accident.
+receive a separate human-named route and not get into the WPF batch by accident.
 After this edit the canonical TSV contained 24 groups: 23 with an explicit
-`FullyQualifiedName~...` signal and one wildcard residue
+`FullyQualifiedName~...` signal and one wildcard remainder
 `core-m-z-and-remainder`. The active weak snapshot shrank to eight rows; the next
-server-owned replay/passport slice compresses the residue once more.
+server-owned replay/passport slice shrinks the remainder once more.
 This is a source-only proof of the map and not a proof of the Windows/WPF runtime:
 the window and automation still require a separate Windows launch.
 
@@ -2787,8 +2787,8 @@ class-boundary filter
 the dot after the name of the class is needed for the runtime `Class.Method`, but it does not capture a
 future `ServerOwnedLogicalCapabilityReplayVerificationCompositionTestsLookalike`.
 After this compression the canonical TSV contained 25 groups: 24 rows with an explicit
-`FullyQualifiedName~...` signal and one wildcard residue
-`core-m-z-and-remainder`; the next Phase 08 lifecycle slice compresses the residue
+`FullyQualifiedName~...` signal and one wildcard remainder
+`core-m-z-and-remainder`; the next Phase 08 lifecycle slice shrinks the remainder
 once more.
 
 The group `phase08-common-user-two-leg-lifecycle` separates one class,
@@ -2799,7 +2799,7 @@ The TSV uses the class-boundary filter
 the dot is needed so that VSTest matches `Class.Method` but a future
 `Phase08CommonUserTwoLegLifecycleTestsLookalike` does not get into this short
 group. After the previous Phase 08 compression there historically were 26 groups and six
-weak rows. After the singleton slice there historically became 27 groups: 26
+weak rows. After the singleton slice there were historically 27 groups: 26
 named and one residual. The slice of the structure of flows and of the hierarchy of correcting
 a result historically brought the ladder to 28 groups: 27 named and one
 residual. The three groups of recording pairs, of executing a graph and of the protected folder
@@ -2827,7 +2827,7 @@ launch does not check the whole project. The neighbouring classes
 `ConcurrentExecutionIsolationTests` and `DeduplicationTests` from the same file
 stay in their groups. The filter
 `FullyQualifiedName~LlmFromScratch.Tests.SingletonIdentityTests.` is given as a
-technical example after the human description: the final dot separates the name
+technical example after the plain-language description: the final dot separates the name
 of the needed class from similar names such as `SingletonIdentityTestsLookalike`. At the
 moment of the singleton slice there were 27 groups: 26 named and one residual; this is
 a historical count after the next separation. The slice of the structure of flows and
@@ -2837,7 +2837,7 @@ a graph and of the protected folder of saved models brought the ladder to 31
 groups: 30 named and one residual. The next separation of the slow
 local server brought the current list to 32 groups: 31 named and one
 residual. The list of classes without their own exact route is now empty;
-this does not remove the safety residual row.
+this does not remove the catch-all residual row.
 The original list of classes without an exact route stays immutable: new classes must not
 be added to it.
 
@@ -2884,10 +2884,10 @@ pairs and rows of corrections. The class has six ordinary tests, therefore `min_
 means six executions and not the quality of training. The filter
 `FullyQualifiedName~ResultGapPhase07DpoWriterTests.` ends with a dot:
 it keeps the launch on the full name of the class and does not capture a similar name.
-In the TSV this exact row stands with the early order 11, right after
+In the TSV this exact row stands early, at order 11, right after
 `design-conversion-remainder-n-z`, that is, before the wide `dynamic-graph`,
 `teaching-translation-dpo` and `orchestration-skills-wiki`: the launcher checks the
-groups by the first match and does not have time to take it into a wide route by a
+groups by the first match and never gets as far as putting it into a wide route by a
 word from the name of a method.
 
 A short launch of recording pairs:
@@ -2908,7 +2908,7 @@ tests and two tests with two sets of input data give 18 executions, therefore
 `min_rows=18`. The filter
 `FullyQualifiedName~SingleCombinationGraphCandidateRunnerTests.` also
 ends with a dot and keeps the launch on the full name of the class.
-This exact row stands with the early order 12, before the wide graph, training and
+This exact row stands early, at order 12, before the wide graph, training and
 orchestration groups. Therefore all 18 rows of test execution stay in their own
 group,
 including the method
@@ -2951,9 +2951,9 @@ the physical rows, while `TestSuiteBatchInventoryGuardTests` and
 referred to an unknown physical row, recorded a duplicate or hid the
 Windows-only WPF assembly outside logical batch 16.
 
-When extending the ladder first choose the human logical batch by the seven
+When extending the ladder first choose the human logical batch according to the seven
 rules in the header of `batches.tsv`, then add or refine a physical row.
-If a new test raises a process, a server, a browser or another common runtime
+If a new test starts a process, a server, a browser or another common runtime
 resource, it is the author's duty to give it an existing or a new
 group that forbids parallelism; otherwise the first-match classification goes by the
 discovered assembly + class FQN. Theories and data rows affect the runtime weight and
@@ -2967,13 +2967,13 @@ empty by a separate state and not by an empty launch of tests.
 `LanguageTranslateReferenceMatchingRuleTests` is addressed by the existing row
 `core-g-l` next to `LanguageTranslateHeldOutScorerTests` through the exact
 `FullyQualifiedName~LlmFromScratch.Tests.LanguageTranslateReferenceMatchingRuleTests.`, therefore the new
-class does not widen the wildcard residue and does not require a second batch canon.
+class does not widen the wildcard remainder and does not require a second batch canon.
 `ProjectWikiCodeDocumentationReferenceMatchingRuleTests`,
 `ProjectWikiAngularCodeDocumentationReferenceMatchingRuleTests` and
 `ProjectWikiSqlCodeDocumentationReferenceMatchingRuleTests` are addressed by the
 existing ProjectWiki group `orchestration-skills-wiki`, because their fully
 qualified class names contain `ProjectWiki`, and this row has the filter
-`FullyQualifiedName~ProjectWiki` before the wildcard residue. Therefore for this slice
+`FullyQualifiedName~ProjectWiki` before the wildcard remainder. Therefore for this slice
 `tools/test-batches/batches.tsv` does not change.
 
 `OrchestrationReferenceMatchingRuleTests` checks only the new code-level
@@ -2983,7 +2983,7 @@ tests create in-memory fake paid provenance for the
 `FrozenReferenceCorpus` fixture but do not create a production paid corpus, DPO rows,
 teacher calls, model weights, checkpoints or training artifacts. The positive
 case proves that prose descriptions are not an authority: the match
-is built by the exact bindings (`reference_case_id`, `scenario_id`,
+is built from the exact bindings (`reference_case_id`, `scenario_id`,
 `source_entity_fingerprint`), step-id coverage, ordered step sequence,
 DAG/topologically-forward dependency edge set, the phase-tag set and the step-to-phase
 assignment. The negative cases mutate role/envelope, the bindings, the order,
@@ -3032,7 +3032,7 @@ compares the weak part of the result with
 `Tests/TestSuiteBatchLegacySnapshot.txt`.
 The runner is responsible for launching rows and recording evidence, the verifier for
 the validity of RunRoot/TRX, and the inventory guard catches a drift before the launch: a new assembly
-without a manifest row, a class that accidentally got into the wildcard residue, a broken
+without a manifest row, a class that accidentally got into the wildcard remainder, a broken
 indivisible group or a manual exact-method filter inside the canonical TSV.
 
 The active snapshot is not refreshed automatically and is no longer a full
@@ -3044,14 +3044,14 @@ of flows/the hierarchy of correcting a result, recording pairs, executing a grap
 the protected folder of saved models were separated, the list of classes without their own
 exact route is empty.
 It stores only old weak
-classes that so far
-get into the wildcard residue without an explicit `FullyQualifiedName~...` rule.
+classes that for now
+get into the wildcard remainder without an explicit `FullyQualifiedName~...` rule.
 The immutable baseline of these old weak rows lies in
 `Tests/TestSuiteBatchLegacyWeakBaseline.txt`: the active snapshot can only
-shrink when a class receives a strong route. A new weak class is not
-added to the snapshot; the right repair is to give it a human prefix in
+shrink, which happens when a class receives a strong route. A new weak class is not
+added to the snapshot; the right repair is to give it a human-readable prefix in
 `batches.tsv` or consciously choose an existing group. The body of the baseline is
-additionally fixed by an external SHA-256 anchor in `TestSuiteBatchManifest`,
+additionally pinned by an external SHA-256 anchor in `TestSuiteBatchManifest`,
 therefore adding a new weak class to the active snapshot and to the
 baseline at the same time is rejected even with correctly recomputed header hashes. The hash
 is computed over the LF canon of the body and does not depend on a CRLF/LF checkout. The tests themselves do not
@@ -3086,20 +3086,20 @@ delete only the exact child folders created by this check
 (`test-batch-ladder-*`). Do not delete the whole `TestResults/` and do not move these
 folders into the tracked tree.
 
-The group `training-entrypoints-and-admission` is taken out in the canonical TSV separately from the
-wildcard residue. It catches six input classes of training:
+The group `training-entrypoints-and-admission` is moved into the canonical TSV separately from the
+wildcard remainder. It catches six input classes of training:
 `DpoTrainerPairAdmissionTests`, `LegacyDpoArtifactQuarantineManifestTests`,
 `ModelConfigTests`, `PretrainingRunnerTests`, `SchedulerTests` and
-`TrainerTests`. This is a fast route for the nearest edits of training: a failure in
+`TrainerTests`. This is a fast route for the upcoming edits of training: a failure in
 this group shows a problem of the admission of a pair, of the quarantine of old DPO artifacts,
-of the model config, of the basic trainer, of pretraining or of the scheduler and not the noise of a
+of the model config, of the base trainer, of pretraining or of the scheduler and not the noise of a
 large residual batch.
 
-The group `model-core-math-tokenizer` is taken out in the canonical TSV separately from the
-wildcard residue. It catches sixteen classes of the mathematics of the model, tensors,
+The group `model-core-math-tokenizer` is moved into the canonical TSV separately from the
+wildcard remainder. It catches sixteen classes of the mathematics of the model, tensors,
 sampling, the tokenizer and the transformer, so that breakages of the computing kernel of the model
-are checked by a separate understandable route and not together with unrelated residues
-by the letters M-Z.
+are checked by a separate understandable route and not together with unrelated remainder groups
+for the letters M-Z.
 In the TSV this group is listed by full class names: `MachineLearningTests`,
 `MatrixAlgorithmsTests`, `MeanPoolingTests`, `NpyReaderTests`,
 `NpyWriterTests`, `P08SamplerCompositionTests`,
@@ -3108,7 +3108,7 @@ In the TSV this group is listed by full class names: `MachineLearningTests`,
 `TextGeneratorSeededSamplingTests`, `TokenizerEdgeCaseTests`, `TokenizerTests`,
 `TransformerKnnTokenizerE15Tests` and `TransformerModelTests`. These are intentionally not the
 short words `Tokenizer`, `Transformer`, `Tensor` or `Npy`: the VSTest
-runtime filter looks at the full name of a method and could accidentally capture a method of a foreign
+runtime filter looks at the full name of a method and could accidentally capture a method of another
 class.
 
 The sixteenth class of this group is the checks of sequential cut-offs when the
@@ -3116,12 +3116,12 @@ next token is chosen (`P08SamplerCompositionTests` in the folder `Tests/Experime
 It got here because it checks the same mathematics of choosing a token as
 `SamplerTests`: first a mask by the number of candidates, then a cut-off by the sum of
 probabilities over the candidates already selected. The explicit full prefix in the TSV was added
-at once together with the class: a new class without a human address would fail the inventory of
+at once together with the class: a new class without a human-readable address would fail the inventory of
 test groups (`new_test_class_without_strong_batch_signal`), while adding such a
 class to the active snapshot of weak classes is forbidden by the rules of the snapshot itself.
 
-The group `semantic-compiler-search-vector` is taken out in the canonical TSV separately from the
-wildcard residue. It catches ten classes of semantic compilation, search and
+The group `semantic-compiler-search-vector` is moved into the canonical TSV separately from the
+wildcard remainder. It catches ten classes of semantic compilation, search and
 vector search: `OssEquivalentsTests`, `OssEquivalentsV4Tests`,
 `PatternFusionTests`, `RoslynCodeAnalyzerTests`, `SearchEngineTests`,
 `SemanticCompiler29Tests`, `SemanticCompilerTests`, `SemanticNlpTests`,
@@ -3129,20 +3129,20 @@ vector search: `OssEquivalentsTests`, `OssEquivalentsV4Tests`,
 edits of search and of the semantic compiler: it shows a problem in this
 surface separately from the common `core-m-z-and-remainder`. The TSV uses
 full class names with the namespace `LlmFromScratch.Tests`, so as not to catch a
-similar method of a foreign class. This batch does not equal a full green suite:
+similar method of another class. This batch does not equal a full green suite:
 after it a canonical summary over all groups is still needed.
 
 The group `orchestration-routing-product-boundaries` is taken out in the canonical TSV
-separately from the wildcard residue. It catches seven classes of the path of connecting the product:
+separately from the wildcard remainder. It catches seven classes of the path of connecting the product:
 `MultiSubPhaseRouterLearnedAuthorityTests`, `OrchestratorModelTests`,
 `PluginBoundaryTests`, `PromptRoutingInputCompilerUnitTests`,
 `ReflectionWiringTests`, `SolutionProductProjectRegistrationTests` and
 `ThinClientApiContractTests`. These checks cover the path "prompt -> compiled
 request -> route choice -> orchestrator/model -> reflection wiring ->
-plugin/thin-client boundary" by a short separate signal. The TSV uses
+plugin/thin-client boundary" with a short separate signal. The TSV uses
 full class-level `FullyQualifiedName~...` terms; `ProjectTaskOrchestrationPipelineTests`
 is not included here, because it already receives a strong route in the group
-`orchestration-skills-wiki` earlier by the first-match ladder.
+`orchestration-skills-wiki` earlier in the first-match ladder.
 
 A short launch of the new group:
 
@@ -3161,7 +3161,7 @@ watch over the honesty of the test machine itself: `CrossStackFlowSeedHonestyTes
 `MeasurementNoisePolicyTests`, `TestOwnedOutputRootTests`,
 `TestSuiteBatchInventoryGuardTests` and `WorkLeftRagEvidenceIndexTests`. Here
 the isolation of temporary files, the RAG inventory, the measurement noise policy and
-the guard of dividing tests are checked. They no longer hide in the wildcard residue, therefore
+the guard of dividing tests are checked. They no longer hide in the wildcard remainder, therefore
 a breakage of a batch tool gets a short address.
 
 A short launch of the new group:
@@ -3173,7 +3173,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\test-batches\verify-test-b
 ```
 
 This targeted run is needed for a fast check of the infrastructure of tests and
-measurements. It is not a full-suite green and does not speak about the state of all
+measurements. It is not a full-suite green and says nothing about the state of all
 project tests.
 
 A short launch of the server-owned replay/passport group:
@@ -3185,7 +3185,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\test-batches\verify-test-b
 ```
 
 This targeted run proves only the server replay/passport group; it is not a
-full-suite green and does not close the remaining classes of the wildcard residue.
+full-suite green and does not close the remaining classes of the wildcard remainder.
 
 The group `model-activation` separates six classes of the separate assembly of switching on the
 design conversion model:
@@ -3199,7 +3199,7 @@ are recorded by class-boundary terms with a dot after the name of the class, for
 `FullyQualifiedName~DesignConversionHumanApprovalTests.`. This is not a short
 substring: the VSTest runtime filter matches `Class.Method` but does not match a
 future `ClassLookalike.Method`. A new similar class will stay outside
-`model-activation` and will require a separate human route and will not
+`model-activation` and will require a separate human-named route and will not
 silently change the time of the run.
 
 A short launch of the group of switching on the model:
@@ -3219,7 +3219,7 @@ The command `activate-local-promotion` checks the safe path of switching on an a
 ready local promotion record. An external caller does not bring
 `DesignConversionPromotedModelActivationRecord`, `Publication`, `Candidate` or
 filesystem paths. It passes only the tenant/auth/idempotency/expected generation
-and a selector of safe scalars:
+and a selector built from safe scalars:
 
 ```json
 {
@@ -3242,7 +3242,7 @@ The meaning of the boundary: the private checkpoint/artifact paths stay only in 
 server-owned durable local-promotion journal. The API reads
 `ListTrainingIntakeLocalPromotionRecordsAsync`, filters exactly one ready
 record of the same tenant by the exact selector, checks that this row is
-current, and only then gives the full internal activation record into the existing
+current, and only then passes the full internal activation record to the existing
 `DesignConversionModelActivationRegistry.ActivateAsync`. `promote-local` does not
 become an auto-activation because of this.
 
@@ -3274,30 +3274,30 @@ portion, results file and exact `FullyQualifiedName=...` filter. For
 `TestSuiteBatchInventoryGuardTests` itself checks heavy mutations of the manifest,
 the snapshot and the verifier: one hung method now leaves a debt only for its own
 portion, while the RAG and measurement methods that already passed keep separate journals,
-results files and fingerprints. At that `tools/test-batches/batches.tsv`
+results files and fingerprints. At the same time `tools/test-batches/batches.tsv`
 still assigns whole classes, so that the static inventory does not lose a class and does
 not give a duplicate. For `design-conversion-dpo-storage` the mode `class-method-pack`
 divides by methods only the global class `DesignConversionDpoStorageTests` and
 isolates the historically slow method of confirming candidates but does not let
-this mode pass to neighbouring classes or other groups. When an interrupted
+this mode spread to neighbouring classes or other groups. When an interrupted
 run is continued, the mode, the settings file and the correspondence of the classes to the
 sources are compared; the results of the former division do not suit a new plan.
 
 For the guard methods that check several mutations of one list of groups
 inside one test the snapshot of the inventory must be built once and passed into all
-checks. A repeated full walk for every mutation turns one leaf into a series
+checks. A repeated full traversal for every mutation turns one leaf into a series
 of heavy scans: on a hang such a method loses resumability and can
 wreck the whole diagnostic run.
 
 For a short check `-MaxLeaves` or `-MaxElapsedMinutes` can be added.
 This is an honest limited set: the verifier with `-AllowIncomplete` will keep the already
 closed leaves and explicitly show how many remain. Such a set helps to
-hand the check over between sittings but does not replace a full run of the chosen group
+hand the check over between invocations but does not replace a full run of the chosen group
 and all the more is not a green full run of all tests.
 
-`-MaxLeaves` counts new attempts to execute portions (`leaf`) in total per one
+`-MaxLeaves` counts new attempts to execute portions (`leaf`) in total per
 call of the launcher (`runner`), even if the chosen list passes through
-several groups. For example, with a limit of 3 the first sitting can execute two portions
+several groups. For example, with a limit of 3 the first invocation can execute two portions
 of the first group and one portion of the next; the third group will not begin an extra test until
 the next continuation with the same `RunRoot`. A repeat of the same command with the same
 `RunRoot` receives a new budget, skips the already closed portions and continues from
@@ -3310,7 +3310,7 @@ therefore the wrapper refuses such a combination before WSL; the unlimited
 `-LeafMode off -MaxLeaves 0` stays an ordinary launch.
 
 `-MaxElapsedMinutes` is checked before the next portion is launched. It does not promise
-to stop the total time of the command hard at exactly this minute and does not break off an already
+to stop the total time of the command hard at exactly this minute and does not abort an already
 started VSTest in the middle; a separate attempt keeps its own timeouts.
 The limits are recorded in `verification-scope.tsv` as an honest context of the current
 call, but the control fingerprint of the plan (`fingerprint`) goes on depending
@@ -3318,7 +3318,7 @@ only on the meaning of the plan: override/mode/filter/source-map/test DLL/runset
 Therefore a change of the budget is permitted, while a change of the override or of a filter is still
 refused, fail-closed.
 
-With an automatic launch of the PowerShell wrapper this time limit is so far
+With an automatic launch of the PowerShell wrapper this time limit is for now
 counted separately in every child process. The total time of the whole command
 can be longer; in this correction only the limit of the number of
 portions became common (`MaxLeaves`).
@@ -3334,7 +3334,7 @@ bash tools/test-batches/run-test-batches.sh --no-build --self-check-invocation-b
 The separate self-check of the PowerShell wrapper does not launch product .NET tests:
 it performs a controlled substitution of the choice of groups and of the Linux launch (`fake selector`,
 `fake WSL`), checks the common budget between the additional and the main child
-processes, a stable continuation of the additional check, a refusal of bad
+processes, a stable continuation of the additional check, the rejection of bad
 evidence and that the stdout of a child process does not become the exit code:
 
 ```powershell
@@ -3344,21 +3344,21 @@ pwsh -NoProfile -File .\tools\test-batches\self-check-wrapper-budget.ps1 -Eviden
 For an audit of resume `RunRoot/run-invocations.tsv` is written next to it. This is neither a
 fingerprint nor a condition of the compatibility of the plan but an append-only history of calls:
 the runner first checks the existing chain and then appends exactly one
-new row. The first row stores the budget of the first sitting, the second the budget of
+new row. The first row stores the budget of the first invocation, the second the budget of
 the next one, and so on. Every row contains an ordinal invocation-id, the
 UTC time, the chosen groups, the requested and the actual leaf mode, `MaxLeaves`,
 `MaxElapsedMinutes`, the hash of all previous rows and the hash of the row itself. The verifier
 checks this chain and the link with `journal.tsv`, therefore an absent or a
-spoiled header, a deletion of an early sitting, a broken sequence, a
+corrupted header, a deletion of an early invocation, a broken sequence, a
 duplicate id, text instead of a numeric budget or a substitution of an old row
-becomes separate red evidence and not a quiet loss of history.
+becomes separate red evidence and not a silent loss of history.
 
 In this group the RAG inventory must work both under Windows and from WSL. The product loader
 for the evidence index converts a Windows-absolute path of the form `C:\...` into
-`/mnt/c/...` before any gluing of paths, therefore a refusal is not masked by a
+`/mnt/c/...` before any joining of paths, therefore a refusal is not masked by a
 relative Linux tail. The WorkLeft test sources are first checked in the
 live folder of the session and then in `archive`, where the old files were moved
-after the consolidation of 25.08.2026; the expected hashes do not change at that.
+after the consolidation of 25.08.2026; the expected hashes do not change in the process.
 
 ## A focused check of the quarantine of old DPO artifacts
 
@@ -3393,8 +3393,8 @@ full run, does not launch training and does not permit a semantic
 publication of old pairs.
 
 `DesignConversionLocalIndependentQwenRuntimeCanaryTests` stays in the common
-inventory but not in the weak snapshot: by the first-match ladder it receives the strong
-signal `DesignConversionL` and gets into the DesignConversion residue from A to M. This
+inventory but not in the weak snapshot: in the first-match ladder it receives the strong
+signal `DesignConversionL` and gets into the DesignConversion remainder from A to M. This
 membership does not accept real answers of Qwen and does not change the boundary of quality:
 the contract evidence stays a separate layer of 24 of 24, while the runtime canary without a
 Windows opt-in, the model and the three production pins stays at 0 of 4 accepted
@@ -3410,7 +3410,7 @@ for the next tests. The final `upload-artifact` is launched with `if: always()`
 and attaches all TRX/log/state/exit files that had time to appear. Only
 after the upload a separate aggregation gate reads all six folders and makes the job
 red if at least one folder is absent, does not contain a non-empty TRX, has a state other than
-`COMPLETED_GREEN` or a non-zero exit. If GitHub killed a step by timeout,
+`COMPLETED_GREEN` or a non-zero exit. If GitHub killed a step on timeout,
 `state.txt` will stay `RUNNING`, and the final gate will honestly show an unclosed
 test instead of a silent loss of evidence.
 
@@ -3419,9 +3419,9 @@ test instead of a silent loss of evidence.
 The file `conversion-results.jsonl` stays the authoritative journal of the results of
 Design-to-Code. The file `conversion-results.index.json` is a derived accelerator of
 reading: it can be built anew from the journal, therefore a failure of its publication
-after a successful JSONL record returns an honest successful result with the signs
+after a successful JSONL write returns an honest successful result with the flags
 "the index is deferred" and "cross-file atomicity is not claimed". The old bytes of the index
-do not change at that, the temporary `*.write.tmp` is deleted, and the next record
+do not change, the temporary `*.write.tmp` is deleted, and the next write
 restores the index from the whole authoritative journal.
 
 This failure should not be imitated by holding the destination file through
@@ -3444,17 +3444,17 @@ This focused run expects at least eight physical xUnit rows without
 skips. It proves only the boundary of the authoritative journal and of the derived
 index; the right to declare the whole set of tests green stays `false`.
 
-## A portable refusal to write the authoritative JSONL journal
+## A portable refused write of the authoritative JSONL journal
 
-A refusal of the `conversion-results.jsonl` record itself differs from a refusal of the derived
+A refused write of `conversion-results.jsonl` itself differs from a refusal of the derived
 index: the operation returns a typed safe error, while the original bytes
 of the journal and of the index stay unchanged. The journal must not be held with `FileShare.Read` for
 such a check: Windows forbids a competing write, while Linux/WSL can
 permit it. The test uses the already existing internal callback right before
 the authority file is opened and throws `IOException` exactly once. The next
-record by the same instance must end within a limited time, which
-proves that the gate was released; a fresh reader and the physical lines confirm the
-only record without a duplicate, while no temporary `*.tmp` files are left.
+write by the same instance must end within a limited time, which
+proves that the gate was released; a fresh reader and the physical lines confirm a
+single record without a duplicate, while no temporary `*.tmp` files are left.
 
 The narrow manifest contains the changed negative test and four unique
 positive neighbours: the ordinary first/second append, waiting for the mutation lease, an
@@ -3467,7 +3467,7 @@ tools\test-batches\verify-test-batches.ps1 -BatchesFile tools\test-batches\desig
 ```
 
 At least five physical xUnit rows are expected, without failures and skips. This
-run proves only the refusal and the restoration of writing the authoritative journal;
+run proves only the refused write of the authoritative journal and its recovery;
 it is not a full run of the tests.
 
 ## A portable refusal to publish the training journals
@@ -3487,7 +3487,7 @@ stops the replacement of a file in Windows but may not stop it in Linux/WSL.
 A one-time callback through `Interlocked` throws `IOException` exactly on
 the first attempt to publish. The tests check the old bytes of the journal, the absence of
 `*.copyonwrite.tmp`, a stable safe error without a path and private markers,
-the release of the gate and the only record after a repeat by the same instance.
+the release of the gate and a single record after a repeat by the same instance.
 
 First the build in the permitted WSL environment and a targeted check of the three negative
 methods:
@@ -3527,7 +3527,7 @@ Two negative tests check that the target bytes are unchanged, an exact stable
 error without a path and private markers, the absence of pending/temp/stage traces and a
 successful repeat by the same database object within ten seconds. The repeat calls the callback
 a second time and adds exactly one record without a duplicate. Four positive neighbours
-protect the ordinary two records and replay, waiting for the common mutation lease for the
+protect the ordinary two writes and replay, waiting for the common mutation lease for the
 promotion and the rollback, and a single rollback after an unfinished promotion.
 
 The build of the test project and a targeted check of the two negative methods:
@@ -3562,8 +3562,8 @@ set of tests or gives the right to declare it green.
 
 The activation registry first creates a new temporary file, writes JSON without a BOM,
 performs an asynchronous flush and a forced flush to disk, closes the file and
-only then atomically replaces the active snapshot. The internal test callback
-is placed between the reliable record of the temporary file and the replacement. In production it is
+only then atomically replaces the current snapshot. The internal test callback
+is placed between the durable write of the temporary file and the replacement. In production it is
 `null`, does not receive a path, JSON, a tenant or an operation key and therefore does not
 widen the surface of leakage.
 
@@ -3606,7 +3606,7 @@ Design-to-Code is measured on Linux/WSL over `/mnt/c`. The error was not in the 
 open file was still held to prove ownership, the final name was
 visible in the folder and at the same time could not be opened for reading. The
 "physical file object" here means the same file on disk and not a
-new name with similar bytes. The checksum is the SHA-256 by which the tests
+new name with similar bytes. The checksum is the SHA-256 with which the tests
 check that the content was not substituted. The observer is a handler of the stages of
 saving through which the bridge confirms the ownership of the files; the tests
 additionally observe its work.
@@ -3623,7 +3623,7 @@ wsl.exe -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/Projects/llm_mvp_core && env -u P
 wsl.exe -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/Projects/llm_mvp_core && env -u PROJECT_WIKI_TRAINING_ARTIFACT_ROOT timeout 180s dotnet test Tests/bin/Release/net9.0/LlmFromScratch.Tests.dll --filter "FullyQualifiedName=DesignConversionDpoStorageTests.DpoTrainer_LinuxNoObserverPublicationUsesRealProofAndPublishesPolicyAndMetrics|FullyQualifiedName=DesignConversionDpoStorageTests.DpoTrainer_ForeignHardLinkedFinalReplacementIsRejectedAndPreserved"'
 ```
 
-The physical TRX/XML has to be checked by the full names of the methods and the outcome of every
+The physical TRX/XML has to be checked against the full names of the methods and the outcome of every
 row; the header `Passed!` is not by itself sufficient proof.
 Seven rows in two portions are not a full run of the whole class or of the whole
 set of tests.
@@ -3632,11 +3632,11 @@ set of tests.
 
 > Note 2026-09-01 (executor): the exact dual-target external-teacher
 > aggregate now separates two duties. The external teacher request
-> is written off and committed exactly once, only to fix the reference
+> is written off and committed exactly once, only to pin the reference
 > pairs. After this the ordinary local runner receives store-minted child records and
 > must really continue the local model; the successful path is accepted only
 > when a continue-training probe proves that the checkpoint changed after a fresh
-> load. This is neither a flag of readiness nor a repeated consumption of the external teacher.
+> load. This is neither a readiness flag nor a repeated consumption of the external teacher.
 > After a store-owned committed external consumption the bridge does not hold the parent
 > lease for the composite and does not write off the original teacher request again: the bridge
 > receives two store-minted child passports from the committed transaction/group
@@ -3646,11 +3646,11 @@ set of tests.
 > revealed.
 > For a committed external promotion the bridge receives a separate store-minted
 > transfer-row override: the ordinary evaluated packing takes the materialized
-> `TrainRecords`, while the identity/source sets are compared with the consumed partition.
+> `TrainRecords`, while the identity/source sets are reconciled with the consumed partition.
 > The positive storage helper moves one held-out child into the same
 > review-pending lifecycle as the train children: first Save writes
 > a public row without the raw payload, then the approval mints persisted
-> custody evidence, and the bridge reveals the held-out already from the storage evidence
+> custody evidence, and the bridge now reveals the held-out from the storage evidence
 > and not from the caller's in-memory row. The helper does not assemble custody by hand:
 > after the runtime-approved metadata and the artifact proof refs it reuses the
 > canonical `AttachOptimizerPayloadCustody` with the original real html/css.
@@ -3658,7 +3658,7 @@ set of tests.
 > Intent but does not skip the validation of the state machine: Prepare/Intent are brought up
 > before the pair-store/result gates, while Prepared/Committed stay only in
 > `StorePromoteLocalIdempotencyResultAsync`.
-> The Prepared journal hashes must also rest on pair-store rows:
+> The Prepared journal hashes must also be based on pair-store rows:
 > the committed external path writes store-minted transfer pairs through the same
 > `PersistFinalTrainingIntakeDpoPairsBeforeRunner`, without substituting the caller's
 > originals and without skipping the pair-store evidence.
@@ -3667,11 +3667,11 @@ set of tests.
 > and the check before the publication reread the training-intake records; for the
 > committed external path only two train rows are replaced by store-minted
 > transfer rows, while the held-out exam stays a fresh read. If a held-out row
-> changes after the runner, the local publication must stop closed before
+> changes after the runner, the local publication must stop, fail-closed, before
 > upload/activation.
 > A focused exact run must check two different things: the external reference was consumed
 > once, while a replay calls neither an external teacher request nor a local
-> continuation of training any more; at that the first launch must have
+> continuation of training any more; at the same time the first launch must have
 > `CheckpointMutated=true`, a verified continue-training and a promoted checkpoint
 > different from the checkpoint of the external transaction.
 
@@ -3684,14 +3684,14 @@ the trained model must stop before three actions: before the one-time
 receipt of the admission is spent, before the training machine is launched and before the
 supplier of the base policy is called. After this a repeated request with the same receipt
 and corrected settings must pass the whole local tail: one
-server external transaction fixes the reference pair, then the ordinary
+server external transaction pins the reference pair, then the ordinary
 local runner continues the model on store-minted child pairs, the bridge
 saves the checkpoint, writes a local-only receipt, checks a fresh load and
 returns a durable local-ready model record. This proves that a bad
 request did not burn the one-time admission, and a good request no longer gets stuck after
 external-consumption commit.
 
-This bridge checks four human scenarios. The successful scenario:
+This bridge checks four plain-language scenarios. The successful scenario:
 the admitted corpus keeps the train/held-out partition, the custody commitment, the
 child identities and the source-proof identities; two training rows become
 store-owned child transfer rows, while the held-out rows stay an exam and do not
@@ -3714,9 +3714,9 @@ promotion.
 The second group concerns ordinary rows with an open teacher. The teacher's passport
 says which model took part but does not say who wrote each side of the
 pair. Therefore the helper function of the tests now adds an explicit authorship
-before the hidden content of the pair is bound to the hashes. At that a row with the status
-"waits for a check" without a separate independent proof of preference
-is still not admitted into the trainer's input. The neighbouring successful test checks
+before the hidden content of the pair is bound to the hashes. At the same time a row with the status
+"awaiting a check" without a separate independent proof of preference
+is still not admitted through the trainer's entry point. The neighbouring successful test checks
 a separate path of measuring and saving the model: the authorship and the teacher's permission
 are checked for the training and the held-out check examples.
 
@@ -3731,8 +3731,8 @@ timeout 360s dotnet test Tests/LlmFromScratch.Tests.csproj --no-build --filter '
 ```
 
 The results of this Debug run: the solution build returned code `1` only because of
-six WSL errors of the absent WindowsDesktop SDK in desktop projects; at
-that `44.DesignConversionDomain` and `Tests/LlmFromScratch.Tests.csproj`
+six WSL errors of the absent WindowsDesktop SDK in desktop projects, while
+`44.DesignConversionDomain` and `Tests/LlmFromScratch.Tests.csproj`
 compiled. The primary corpus replay test passed `1/1`. The corpus-neighbour
 set passed `9/9`: these are four named tests where the invalid bridge options
 expand into six physical theory rows. The generic committed-external
@@ -3760,17 +3760,17 @@ threshold. This must leave the journal internally valid: the repeat must get
 to the comparison of the threshold rules and stop exactly there, without launching training,
 a publication or an activation of the model.
 
-The working writer of the operation journal always ends every record with a CRLF line.
+The working writer of the operation journal always ends every record as a CRLF-terminated line.
 Therefore the tests that change the records of this journal by hand must also write
 CRLF. If an ordinary writing of lines with LF is used on Linux, the reader rightly
 considers the file damaged and returns a refusal of the operation state earlier than the needed
 check. Such a result does not prove the behaviour of an old valid journal;
 it proves only the protection from a broken file.
 
-The short check of this slice consists of three points of meaning: an old valid
+The short check of this slice consists of three semantic points: an old valid
 journal without the version of the rule must fail on a conflict of the threshold rule; the current
 journal with the version of the rule must be repeated without new training; an intentionally
-spoiled chain of operations must still stop as a damaged
+corrupted chain of operations must still stop as a damaged
 operation journal.
 
 ## Holding the publication artifacts during a deferred loading
@@ -3795,8 +3795,8 @@ is stopped before the system call as a wrong input leaf component, while
 damaged or substituted saved files are still checked by
 separate scenarios of a refusal of the storage.
 
-In the same small sheet there is a check of cleaning after a non-fatal primary error and a
+In the same small sheet there is a check of cleanup after a non-fatal primary error and a
 fatal error of releasing the reservation. The current Linux implementation can already
 delete the temporary file that belongs to the attempt through the held descriptor, therefore
 a repeat after such an error must get to a successful publication of the step and not
-fix an old collision of a temporary file.
+lock in an old collision of a temporary file.

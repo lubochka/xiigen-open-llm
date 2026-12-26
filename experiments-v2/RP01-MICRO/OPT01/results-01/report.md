@@ -1,7 +1,7 @@
 # Experiment 64: 387 050 bytes per update: the first value in this series that can be named honestly
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is the Transformer of the project with low-rank adapters, preference training.
+The trainable unit is the Transformer of the project with low-rank adapters, preference training.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -9,7 +9,7 @@ execution_status: `COMPLETED`.
 learning_validity: `VALID_FOR_NAMED_UNIT`: the training matched byte for byte in all six runs;
 the trained start is confirmed: both lessons are answered completely right, 33 characters of 33.
 hypothesis_status: `SUPPORTED_FOR_NAMED_METRIC`, the axis: allocated bytes per update.
-The sign declared in advance is fulfilled: the ranges of three repetitions **do not overlap**.
+The criterion declared in advance is met: the ranges of three repetitions **do not overlap**.
 
 The raw files: [the summary](verdict.json), six directories `run-NN-X`,
 the card: [OPTIMIZER-STEP-READ-QUALIFIED-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/OPTIMIZER-STEP-READ-QUALIFIED-01.md).

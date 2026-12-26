@@ -1,7 +1,7 @@
 # GRAD-ACCUM-COPY-01: the external copy of the first contribution of the gradient is removed
 
 The domain: the documentation of C#. The executor: the default model of the session (Claude Opus 5 in Claude Code).
-The checker: a separate independent check was not performed; everything below is a self-check by the saved raw files.
+The checker: a separate independent check was not performed; everything below is a self-check against the saved raw files.
 The status: execution_status `COMPLETED`; learning_validity `VALID_FOR_NAMED_UNIT`; hypothesis_status `SUPPORTED_FOR_NAMED_METRIC` (the axis is the allocated bytes of one real preference update).
 
 The source of the code: commit `883496bca18113bf37e0afe683c75b05a0075048`. The common trained start: the family `h512-postfix-one/v1`, `learning_qualified=true`, optimizerStep 1000, the acquired row `simulation-csharp-doc-f06-008`.
@@ -14,7 +14,7 @@ One branch of one method, `00.TensorCore/Core/TensorOps.cs::AccumulateGrad`, the
 - **Arm A** (the source): `target.Grad = new Tensor(gradToAdd.Data.ToArray(), gradToAdd.Shape);`: the array is copied by the external `ToArray`, then the constructor of the tensor copies it once more into the storage.
 - **Arm B** (the factor): `target.Grad = new Tensor(gradToAdd.Data, gradToAdd.Shape);`: the external copy is removed, the protective copy of the constructor is kept.
 
-The same are: the branch `+=`, the early exit `if (!target.RequiresGrad) return`, `Tensor`/`TensorStorage`, the shapes, the order of the graph traversal, the masks, the preference trainer, the model, the reference, the q/v-LoRA adapters, the optimizer, the random number generator and the publication. The trained unit is the former Student q/v-LoRA (16 trained tensors of the adapters, 53 248 values). The counter of the first arrivals of the gradient is added to the common copy of the core and is called identically in both arms; it only increases two static numbers.
+The same are: the branch `+=`, the early exit `if (!target.RequiresGrad) return`, `Tensor`/`TensorStorage`, the shapes, the order of the graph traversal, the masks, the preference trainer, the model, the reference, the q/v-LoRA adapters, the optimizer, the random number generator and the publication. The trainable unit is the same Student q/v-LoRA as before (16 trainable tensors of the adapters, 53 248 values). The counter of the first arrivals of the gradient is added to the common copy of the core and is called identically in both arms; it only increases two static numbers.
 
 ## What it was checked on
 
@@ -59,7 +59,7 @@ The inner segments of the transition, ms: the reference passes 4266.5 (A) agains
 
 ## The gains and the deteriorations
 
-**The gain on the assigned axis.** One and the same real training transition allocated 85 955 672 bytes less in arm B (−4.652 % of 1 847 691 280). The computed removed quantity by the trace is 85 970 112 bytes (4 bytes × 21 492 528 values over 424 reached first arrivals of the gradient); the measurement differs from the computation by 14 440 bytes, that is by 0.017 %. This is an agreement of a computation and a measurement and not a substitution of one for the other.
+**The gain on the assigned axis.** One and the same real training transition allocated 85 955 672 bytes less in arm B (−4.652 % of 1 847 691 280). The removed quantity calculated from the trace is 85 970 112 bytes (4 bytes × 21 492 528 values over 424 reached first arrivals of the gradient); the measurement differs from the computation by 14 440 bytes, that is by 0.017 %. This is an agreement of a computation and a measurement and not a substitution of one for the other.
 
 **The equivalence of the training is kept.** The weights of the adapters after the transition, the file of the final weights, the shift of the weights, the loss and the reward gap, the optimizer step and the whole panel DIAG_TRAIN matched; `allEqual=true` in `comparison.json`. The order of the gradient accumulation and the ownership of the array are not violated: the number of the reached first arrivals and the total length of the arrays are the same in the arms.
 

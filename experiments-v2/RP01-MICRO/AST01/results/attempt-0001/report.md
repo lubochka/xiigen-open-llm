@@ -1,6 +1,6 @@
 # AST-SIB-CACHE-01: a cache of the neighbouring positions inside training: the state is the same, 93.6% fewer allocations on the wide tree
 
-One thing was changed: inside `TrainFromSource` the position of a node among the children and the number of the children of the parent are counted once per parent and are kept in the cache of one call. The public `Extract(node, fileId)` and the path of a request are untouched: in arm B it still calls `siblings.IndexOf(node)` (Native/B.cs:58). The real `StructuralKnnPredictor.TrainFromSource` from the pinned source `0b76ab9` (blob `b3aa5d37`) was really trained: one training in each of four fresh processes, the memory of the model grew from 0 to 5122 pairs (the narrow profile) and to 4106 pairs (the wide one). The whole section of training was measured, the Roslyn parse, the traversal of the nodes, the extraction of the vectors, the writing `_training`, by the allocated bytes of the thread and `Stopwatch`. The other readings matched: the trained state is bitwise identical in both arms, all 16 answers after training matched, zero divergences.
+One thing was changed: inside `TrainFromSource` the position of a node among the children and the number of the children of the parent are counted once per parent and are kept in the cache of one call. The public `Extract(node, fileId)` and the path of a request are untouched: in arm B it still calls `siblings.IndexOf(node)` (Native/B.cs:58). What was actually trained was the real `StructuralKnnPredictor.TrainFromSource` from the pinned source `0b76ab9` (blob `b3aa5d37`): one training in each of four fresh processes, the memory of the model grew from 0 to 5122 pairs (the narrow profile) and to 4106 pairs (the wide one). The whole section of training was measured, the Roslyn parse, the traversal of the nodes, the extraction of the vectors, the writing `_training`, by the allocated bytes of the thread and `Stopwatch`. The other readings matched: the trained state is bitwise identical in both arms, all 16 answers after training matched, zero divergences.
 
 ## Results
 
@@ -24,7 +24,7 @@ The gain: fewer allocations with bitwise the same trained state, 93.6% on the wi
 
 The deteriorations: not a single measured one. B holds two dictionaries for the time of one call; their cost is already included in the shown allocations.
 
-Honestly about time: every arm is one cold process, and the first JIT enters the marked section. For the narrow profile the difference of 18 ms is comparable with this noise and is not presented as a stable acceleration. For the wide profile the difference of 210 ms (8.4 times) matches the deterministic saving of allocations (15.5 times) in direction and order, and arm A was performed last there, so the order does not explain it.
+Honestly about time: every arm is one cold process, and the first JIT falls inside the marked section. For the narrow profile the difference of 18 ms is comparable with this noise and is not presented as a stable acceleration. For the wide profile the difference of 210 ms (8.4 times) matches the deterministic saving of allocations (15.5 times) in direction and order, and arm A was performed last there, so the order does not explain it.
 
 ## The limits
 

@@ -1,7 +1,7 @@
 # Experiment 74: the conclusion of experiment 73 stood but with a correction: ordinary forgetting gives from 8 to 41 % of the damage to the neighbours, the contradiction multiplies it 2.5–12.8 times
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is a real Transformer of the project with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -23,7 +23,7 @@ minus, and I made a strong conclusion from this. The conclusion had a hole, and 
 experiment 57 to experiment 73 there was no control for ordinary forgetting.** Any training on one row
 shifts the weights and may worsen the others; a contradiction is not needed for that.
 
-This experiment closes the hole. Arm B teaches a hundred lessons with **the same text that is pinned
+This experiment closes the hole. Arm B is trained for a hundred lessons on **the same text that is pinned
 by the preference**: there is no contradiction at all.
 
 ## Two built-in checks are passed
@@ -54,13 +54,13 @@ From here a direct count:
 **The conclusion of experiment 73 stood but needs a correction.**
 
 The main thing stood: **without the contradiction the neighbours stay in plus** (+0.154 and +0.177), and with
-the contradiction **both go into minus**. The qualitative difference, the crossing of zero, is completely on
-the account of the contradiction. It is exactly what turns "became worse" into "prefers the wrong text".
+the contradiction **both go into minus**. The qualitative difference, the crossing of zero, is entirely due to
+the contradiction. It is exactly what turns "became worse" into "prefers the wrong text".
 
 The correction is essential: **ordinary forgetting is not zero.** For the second untrained row it
 gives 41 % of the whole damage; this part would have happened with any training, even an ideally right one.
 To say "the whole damage to the neighbours is from the collision of versions" would be wrong, and in the report of experiment 73
-I specify this by a separate note.
+I clarify this with a separate note.
 
 **Ordinary forgetting in its pure form is visible as a by-product.** In the arm without the contradiction the trained row
 keeps improving (+0.130 over a hundred lessons), and the neighbouring ones sink slightly. This is a textbook

@@ -1,7 +1,7 @@
 # Experiment 92: ten right lessons after a spoiled portion are enough to remove three quarters of the damage, and as many lessons as there were bad ones return the row into plus
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -14,7 +14,7 @@ the size is **underestimated**: I expected +0.05…+0.40, it came out **+0.5087*
 The raw files: [the summary](n63c-probe.json),
 [the portion at the very end](A_batch_at_very_end/dose-curve.json),
 [the portion and ten corrections](B_batch_then_ten_fixes/dose-curve.json),
-[the course of the work](progress.log),
+[the work log](progress.log),
 the card: [COLLISION-POST-BATCH-RECOVERY-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-POST-BATCH-RECOVERY-01.md).
 
 ## Both built-in checks are passed
@@ -40,7 +40,7 @@ I predicted a return to +0.05…+0.40. It came out **+0.5087**, better than I ex
 
 ## Symmetry: three lessons down, three lessons up
 
-| Lesson | The advantage of the affected row | What was taught |
+| Lesson | The advantage of the affected row | What it was trained on |
 |---:|---:|---|
 | 80 | +0.9558 | right |
 | **83** | **−0.0008** | wrong, **went into minus** |
@@ -101,7 +101,7 @@ is, the pause cures the affected row partly at the expense of the neighbours.
 6. **The advantage is measured** and not the overall quality of the model.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 
@@ -111,16 +111,16 @@ teacher: zero.
 
 > A note of 24.10.2026 (the executor), after experiment 93: the limit named here, that the corrections
 > go only to the affected row, **is closed**. Experiment 93 distributed the same ten lessons
-> of recovery in a circle over all four rows of the set. The affected row came out at **+0.2251**
+> of recovery round-robin over all four rows of the set. The affected row came out at **+0.2251**
 > instead of +0.5087, that is a narrow recovery is **twice as good** for it; but the sum of the set
 > was **+0.7090** against +0.2331, that is a wide one is **three times better** for the set. All three
-> outside rows rose **above their reference points** at the wide recovery, while
+> outside rows rose **above their reference points** with the wide recovery, while
 > here they stayed in minus. The price noted in this report, that the middle row
 > lost from the narrow pause, is confirmed and explained: this is the same fork "the set or the affected
 > row" from experiments 84 and 85, now shown on a budget of ten lessons too. The original
 > text is kept.
 
-> A note of 24.10.2026 (the executor), after experiment 97: the conclusion about the crossing of zero by the affected
+> Note of 24.10.2026 (executor), after experiment 97: the conclusion about the crossing of zero by the affected
 > row **is narrowed to the learning rate 3e-3**, at which all experiments of the thread from the 57th to
 > the 96th went. Experiment 97 repeated the same spoiling at a rate ten times lower: the affected row
 > **never went into minus**, the bottom after the portion was **+0.1810** instead of −0.4759, with
@@ -136,5 +136,5 @@ teacher: zero.
 > extended a narrow repair from ten lessons to twenty at the same rate 3e-3 and measured:
 > the first ten lessons gave +0.9846, the second ten only +0.1278, that is seven and a
 > half times less. Over twenty lessons 77.7 % of the pit is won back; the former ceiling of
-> +0.9558 the repair did not reach (the end is +0.6365). So the return of the repair decreases sharply, and the plan
+> +0.9558 was not reached by the repair (the end is +0.6365). So the return of the repair decreases sharply, and the plan
 > "let us finish it with ten more lessons" does not work. The original text is kept.

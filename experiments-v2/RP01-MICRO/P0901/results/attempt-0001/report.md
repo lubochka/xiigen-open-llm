@@ -19,7 +19,7 @@ One factor: by which of the two open product entries **one and the same** traine
 
 There are **no copies of the product algorithm at all** in this experiment: both arms are real product methods of one and the same file. Only the line of the call in the host of the experiment differs. The exact text of the difference is assembled during the run from the real bytes of both files and lies in `one-factor.diff`; the fingerprints are there too: the file of the model `2306b84a8487bc21…`, the file of the host `f55033d86980494f…`. The algorithms of attention and positions did not change, only measurements are added.
 
-Where the lesson writes the skill and who reads it: the lesson is written by the ordinary trainer `04.TrainingLoop/Trainer.cs::TrainSupervisedNextTokenStep` into the q/v adapters (`lora.block_0000.q_proj.lora_a`, `…q_proj.lora_b`, `…v_proj.lora_a`, `…v_proj.lora_b`) through `AdamW`; it is read by both arms and by the ordinary generator of the answer `09.Inference/TextGenerator.cs::GenerateDetailed`.
+Where a lesson writes the skill and who reads it: the lesson is written by the ordinary trainer `04.TrainingLoop/Trainer.cs::TrainSupervisedNextTokenStep` into the q/v adapters (`lora.block_0000.q_proj.lora_a`, `…q_proj.lora_b`, `…v_proj.lora_a`, `…v_proj.lora_b`) through `AdamW`; it is read by both arms and by the ordinary generator of the answer `09.Inference/TextGenerator.cs::GenerateDetailed`.
 
 ## What it was checked on
 

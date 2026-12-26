@@ -1,7 +1,7 @@
 # FROZEN-BROADCAST-MAP-01: do not store the reverse mapping of indices in a frozen multiplication
 
 The domain: the documentation of C#. The executor: the default model of the session (Claude Opus 5 in Claude Code).
-The checker: a separate independent check was not performed; everything below is a self-check by the saved raw files.
+The checker: a separate independent check was not performed; everything below is a self-check against the saved raw files.
 The status: execution_status `COMPLETED`; learning_validity `VALID_FOR_NAMED_UNIT`; hypothesis_status `SUPPORTED_FOR_NAMED_METRIC` (the axis is the allocated bytes of one real preference update).
 
 The source of the code: commit `883496bca18113bf37e0afe683c75b05a0075048`. The common trained start: the family `h512-postfix-one/v1`, `learning_qualified=true`, optimizerStep 1000, the acquired row `simulation-csharp-doc-f06-008`.

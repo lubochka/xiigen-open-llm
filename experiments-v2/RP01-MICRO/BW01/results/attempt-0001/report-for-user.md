@@ -8,14 +8,14 @@ How it is built now: the text is cut into chunks, and for **every occurrence** o
 
 The repetitions **must not** be thrown out: the frequency is exactly the signal by which the next merge is chosen. If duplicates are simply removed, another vocabulary comes out.
 
-- **Arm A, as it is now:** an own list for every occurrence.
+- **Arm A, as it is now:** a separate list of its own for every occurrence.
 - **Arm B, the correction:** one list per unique string of a chunk plus the number "how many times it occurred". At the count of pairs the contribution is multiplied by this number, and the gluing is applied once to the representative.
 
 One single factor, only this. The frequencies, the order of the first appearances, the choice of the merge, the stop conditions, the encoding, the saving and the loading did not change. The diagnostic counters are the same in both arms so as not to make either of them cheaper.
 
 ## The divergences worth knowing
 
-The controller that launches four processes and gathers the results fell, after four successful trainings, at the reading of its own receipts: it looked for the names of the fields in the wrong letter case. I **did not repeat** the trainings: this is forbidden and not needed, all four receipts already lay on the disk. I repaired the reading and finished the comparison by the recorded data, without a single new training or encoding.
+The controller that launches four processes and gathers the results crashed, after four successful trainings, while reading its own receipts: it looked for the names of the fields in the wrong letter case. I **did not repeat** the trainings: this is forbidden and not needed, all four receipts already lay on the disk. I repaired the reading and finished the comparison from the recorded data, without a single new training or encoding.
 
 ## The result
 
@@ -44,7 +44,7 @@ The training here is real, and this is visible: there were zero merges, there ar
 
 **The gain:** with a matched fingerprint of the trained state and bitwise identical answers of the examination 80.5% less memory was allocated in both profiles; there are 89–92% fewer processed positions of pairs and 94% fewer calls of the gluing.
 
-**The deteriorations next to it:** there is not a single measured deterioration. Honest reservations are still needed: the time and the processor time are measured by one launch per arm of about 35 milliseconds; the zero processor time of the corrected arm on the documentation profile is below the step of the system counter and not "without any work at all". And the diagnostic count of unique chunks is performed in both arms, so the price of the original arm is not absolutely clean here.
+**The deteriorations next to it:** there is not a single measured deterioration. Honest reservations are still needed: the time and the processor time are measured with one launch per arm lasting about 35 milliseconds; the zero processor time of the corrected arm on the documentation profile is below the step of the system counter and not "without any work at all". And the diagnostic count of unique chunks is performed in both arms, so the price of the original arm is not absolutely clean here.
 
 ## The three statuses separately
 
@@ -56,13 +56,13 @@ The training here is real, and this is visible: there were zero merges, there ar
 
 ## What is written to the disk
 
-The directory of the results: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\BW01\results\attempt-0001`. In it: the design of the attempt; for each of the four processes the full receipt (the corpus and its fingerprint, the state before and after, all examination rows with the numbers of tokens and the restored text, the counters of the work, the price) and its output; the summary comparison; the course of the launch; the technical report, the candidate of the change and this report.
+The directory of the results: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\BW01\results\attempt-0001`. In it: the design of the attempt; for each of the four processes the full receipt (the corpus and its fingerprint, the state before and after, all examination rows with the numbers of tokens and the restored text, the counters of the work, the price) and its output; the summary comparison; the course of the launch; the technical report, the candidate change and this report.
 
 The copies of the logic: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\BW01`, one unchanged copy of the splitter of the text and two copies of the vocabulary, arm A and arm B; next to it the file of the differences between them. The training data are copied byte for byte into `in\fixture.json`.
 
-Facts about the launch: two builds and one launch of the four processes; after the fall of the controller, one rebuild of the controller and a finishing of the comparison without training. The service files with the commands lie outside the project, in the temporary directory of the session, because a direct build command in the shell is forbidden by the policy.
+Facts about the launch: two builds and one launch of the four processes; after the controller crashed, one rebuild of the controller and the completion of the comparison without training. The service files with the commands lie outside the project, in the temporary directory of the session, because a direct build command in the shell is forbidden by the policy.
 
-I did not touch the card, other experiments and the product code. I did not launch tests: by your rule they are not needed for these experiments.
+I did not touch the card, other experiments and the product code. I did not launch tests: under your rule they are not needed for these experiments.
 
 ## What the experiment did not prove
 
@@ -78,4 +78,4 @@ I did not commit. The branch is `codex/dpo-implementation`, the same as it was. 
 
 ## What is next
 
-By the route of the card the next one is "the keys of the features of the wiki" (number 29 in the index). It waits for your word: if you say "go on", I take it.
+According to the card's route, the next one is "the keys of the features of the wiki" (number 29 in the index). It waits for your word: if you say "go on", I will take it.

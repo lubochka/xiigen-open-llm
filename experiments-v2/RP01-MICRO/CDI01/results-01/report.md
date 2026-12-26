@@ -1,6 +1,6 @@
 # Experiment 58: mixing in the corrected text does not save the advantage, but it reduces the damage 28 times and is the only one that improves the examination
 
-23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code. The trained
+23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code. The trainable
 unit is a real Transformer of the project with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.

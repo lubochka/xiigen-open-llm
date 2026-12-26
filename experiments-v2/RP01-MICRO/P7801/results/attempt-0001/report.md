@@ -199,7 +199,7 @@ The proposed candidate of an edit (a minimal one, for a decision of the owner):
 2. To add into the calling code `18.CapabilityTraining/LlmIngredientLogicalUnits.cs` (line 1499) a record of the reason of the exit from the loop: "a plateau" against "the limit of steps". Now by the returned number of steps these two cases cannot be distinguished when there turned out to be exactly as many steps as the limit.
 3. As a separate decision: to check that the window is strictly less than the limit of steps, or to admit explicitly that a window equal to the limit switches off the check of convergence.
 
-These three items are a candidate for a decision of Luba and not an edit performed. No new starts were made for the sake of composing the report. This work order does not allow me to record the candidate into the common register `required-changes.md` (the allowed area of writing is only the directory `P7801`), therefore it is left to the parent-architect.
+These three items are a candidate for a decision of Luba and not an edit performed. No new launches were made for the sake of writing the report. This work order does not allow me to record the candidate into the common register `required-changes.md` (the allowed area of writing is only the directory `P7801`), therefore it is left to the parent-architect.
 
 ## The files created
 

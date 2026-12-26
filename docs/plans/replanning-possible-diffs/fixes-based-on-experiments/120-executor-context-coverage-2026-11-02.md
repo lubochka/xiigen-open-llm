@@ -133,7 +133,7 @@ The risks refer to 120§5, the local text assigns its own factor: TOK in P100 is
 | [JSON-OPTIONS-REUSE-01.md](../experimets/cards/JSON-OPTIONS-REUSE-01.md) | TRANSLATION | `cf8cdae129c284f89a5682592824fd29d1360695e46674cf5104f7fe573671d3` |
 | [KH-COST-01.md](../experimets/cards/KH-COST-01.md) | COMPILER, LEARN | `fab629dd6b803b4df66055510d1faf4d06bbe5e5d3644f8d98ce7713ab858e31` |
 | [KH-EXT-01.md](../experimets/cards/KH-EXT-01.md) | COMPILER, LEARN | `4a24392dd4b27f6cd82ddde219cc41fe84cc94939b8b5a9c57c5e6fc6a4fadc2` |
-| [KN-ROUTER-LEARNED-KEY-01.md](../experimets/cards/KN-ROUTER-LEARNED-KEY-01.md) | ROUTE, STATE | `3bbb0b523d5d9002b55a9ea8e48d36f83c24fb7a1fe54ebb30654734ba7a687a` |
+| [KN-ROUTER-LEARNED-KEY-01.md](../experimets/cards/KN-ROUTER-LEARNED-KEY-01.md) | ROUTE, STATE | `de612f938cb060a123b3e6bdbca1f06953fce19308a31d95a615bd1633fd12b7` |
 | [KNN-DOMAIN-CONSTRUCTOR-ROUTE-01.md](../experimets/cards/KNN-DOMAIN-CONSTRUCTOR-ROUTE-01.md) | ROUTE, STATE | `3cd9631d151571dfce1fa64d828f0ecd69d239612dfb364b1c45102ba0056d59` |
 | [KNN-DOMAIN-PRINCIPLES-01-fixtures.md](../experimets/cards/KNN-DOMAIN-PRINCIPLES-01-fixtures.md) | FIXTURE_ONLY; the data of KNN-DOMAIN-PRINCIPLES-01, a separate run N/A | `aa698d54eb0644bc9ebdff6d320fd4431c53c28872a26a61bc2879e262629442` |
 | [KNN-DOMAIN-PRINCIPLES-01.md](../experimets/cards/KNN-DOMAIN-PRINCIPLES-01.md) | ROUTE, STATE | `55950b0612509a774f8c0bd6f93c8da918e8c466e3dbc97ff689de3f6d835515` |
@@ -449,13 +449,13 @@ The local entry is mandatory for the chosen owner; the examples do not add forei
 | [114-post88-addressed-repair-plan-2026-11-01.md](114-post88-addressed-repair-plan-2026-11-01.md) — 8. RF05 — the decision is taken, the measurement passport is still needed | ROUTE, FLOW |
 | [116-post88-deep-transfer-audit-and-repair-plan-2026-11-01.md](116-post88-deep-transfer-audit-and-repair-plan-2026-11-01.md) — RF02/RF09: four more gaps and one unverified case | RUN |
 | [12-bpe-no-match-copy.md](12-bpe-no-match-copy.md) — Separation from the late FIX-BW | BPE |
-| [13-dpo-reference-cache.md](13-dpo-reference-cache.md) — A clarification by the new audit of 27 October: FIX-LC | LEARN, STATE |
-| [14-wiki-routing-taxonomy.md](14-wiki-routing-taxonomy.md) — A clarification by the new audit of 27 October: FIX-WT | ROUTE |
-| [16-replay-domain-retention.md](16-replay-domain-retention.md) — A clarification by the new audit of 27 October: FIX-N63R | LEARN, STATE |
-| [17-dpo-sft-correction-collision.md](17-dpo-sft-correction-collision.md) — A clarification by the new audit of 27 October: FIX-N63C | LEARN |
-| [18-contextual-dictionary-learning-coverage.md](18-contextual-dictionary-learning-coverage.md) — A clarification by the new audit of 27 October: TEST-TCTX | TRANSLATION |
-| [19-translation-memory-coverage.md](19-translation-memory-coverage.md) — A clarification by the new audit of 27 October: TEST-TMEM | TRANSLATION, STATE |
-| [20-prompt-domain-e2e.md](20-prompt-domain-e2e.md) — A clarification by the new audit of 27 October: FIX-E2E | FLOW, ROUTE |
+| [13-dpo-reference-cache.md](13-dpo-reference-cache.md) — Clarification based on the new audit of 27 October: FIX-LC | LEARN, STATE |
+| [14-wiki-routing-taxonomy.md](14-wiki-routing-taxonomy.md) — Clarification based on the new audit of 27 October: FIX-WT | ROUTE |
+| [16-replay-domain-retention.md](16-replay-domain-retention.md) — Clarification based on the new audit of 27 October: FIX-N63R | LEARN, STATE |
+| [17-dpo-sft-correction-collision.md](17-dpo-sft-correction-collision.md) — Clarification based on the new audit of 27 October: FIX-N63C | LEARN |
+| [18-contextual-dictionary-learning-coverage.md](18-contextual-dictionary-learning-coverage.md) — Clarification based on the new audit of 27 October: TEST-TCTX | TRANSLATION |
+| [19-translation-memory-coverage.md](19-translation-memory-coverage.md) — Clarification based on the new audit of 27 October: TEST-TMEM | TRANSLATION, STATE |
+| [20-prompt-domain-e2e.md](20-prompt-domain-e2e.md) — Clarification based on the new audit of 27 October: FIX-E2E | FLOW, ROUTE |
 | [20-prompt-domain-e2e.md](20-prompt-domain-e2e.md) — 7. The connection of the new MC/PD/MS with the already chosen E2E architecture | FLOW, ROUTE |
 | [20-prompt-domain-e2e.md](20-prompt-domain-e2e.md) — 9. The connection of FIX-GB / FIX-RMS / FIX-BW with the same prompt→domain E2E | FLOW, ROUTE |
 | [20-prompt-domain-e2e.md](20-prompt-domain-e2e.md) — 10. FIX-WK: keep the meaning of the learned Wiki keys at the handoff and the restart | STATE |
@@ -463,36 +463,36 @@ The local entry is mandatory for the chosen owner; the examples do not add forei
 | [20-prompt-domain-e2e.md](20-prompt-domain-e2e.md) — 12. FIX-KS / FIX-NH / TEST-SK: keep the boundaries of the recipients in the same E2E | STATE |
 | [20-prompt-domain-e2e.md](20-prompt-domain-e2e.md) — 13. FIX-AST: the downstream C# memory does not become a router | STATE |
 | [20-prompt-domain-e2e.md](20-prompt-domain-e2e.md) — 14. FIX-NG / FIX-BR: keep the subject boundaries of the two new learner candidates | STATE |
-| [21-sft-optimizer-continuity.md](21-sft-optimizer-continuity.md) — A clarification by the new audit of 27 October: FIX-MC | LEARN, STATE |
-| [22-dpo-valid-length.md](22-dpo-valid-length.md) — A clarification by the new audit of 27 October: FIX-PD | LEARN, TOK |
-| [23-sft-response-mask.md](23-sft-response-mask.md) — A clarification by the new audit of 27 October: FIX-MS | LEARN |
-| [25-dpo-sft-order-learning-coverage.md](25-dpo-sft-order-learning-coverage.md) — A clarification by the new audit of 27 October: TEST-ORDER | LEARN |
-| [26-method-knn-training-admission.md](26-method-knn-training-admission.md) — A clarification by the new audit of 27 October: FIX-KHE | COMPILER, ATOMIC |
-| [28-dpo-tokenizer-snapshot.md](28-dpo-tokenizer-snapshot.md) — A clarification by the new audit of 27 October: FIX-TS | BPE, STATE |
-| [29-matmul-right-gradient-locality.md](29-matmul-right-gradient-locality.md) — A clarification by the new audit of 27 October: FIX-GB | CORE |
-| [30-broadcast-coordinate-allocation.md](30-broadcast-coordinate-allocation.md) — A clarification by the new audit of 27 October: FIX-RMS | CORE |
-| [32-wiki-feature-key-isolation.md](32-wiki-feature-key-isolation.md) — A clarification by the new audit of 27 October: FIX-WK | ROUTE, FEATURE |
-| [33-wiki-training-feature-reuse.md](33-wiki-training-feature-reuse.md) — A clarification by the new audit of 27 October: FIX-WC | ROUTE, LEARN |
+| [21-sft-optimizer-continuity.md](21-sft-optimizer-continuity.md) — Clarification based on the new audit of 27 October: FIX-MC | LEARN, STATE |
+| [22-dpo-valid-length.md](22-dpo-valid-length.md) — Clarification based on the new audit of 27 October: FIX-PD | LEARN, TOK |
+| [23-sft-response-mask.md](23-sft-response-mask.md) — Clarification based on the new audit of 27 October: FIX-MS | LEARN |
+| [25-dpo-sft-order-learning-coverage.md](25-dpo-sft-order-learning-coverage.md) — Clarification based on the new audit of 27 October: TEST-ORDER | LEARN |
+| [26-method-knn-training-admission.md](26-method-knn-training-admission.md) — Clarification based on the new audit of 27 October: FIX-KHE | COMPILER, ATOMIC |
+| [28-dpo-tokenizer-snapshot.md](28-dpo-tokenizer-snapshot.md) — Clarification based on the new audit of 27 October: FIX-TS | BPE, STATE |
+| [29-matmul-right-gradient-locality.md](29-matmul-right-gradient-locality.md) — Clarification based on the new audit of 27 October: FIX-GB | CORE |
+| [30-broadcast-coordinate-allocation.md](30-broadcast-coordinate-allocation.md) — Clarification based on the new audit of 27 October: FIX-RMS | CORE |
+| [32-wiki-feature-key-isolation.md](32-wiki-feature-key-isolation.md) — Clarification based on the new audit of 27 October: FIX-WK | ROUTE, FEATURE |
+| [33-wiki-training-feature-reuse.md](33-wiki-training-feature-reuse.md) — Clarification based on the new audit of 27 October: FIX-WC | ROUTE, LEARN |
 | [33-wiki-training-feature-reuse.md](33-wiki-training-feature-reuse.md) — Independence from FIX-WK and FIX-WT | ROUTE, LEARN |
-| [36-dpo-scored-row-head.md](36-dpo-scored-row-head.md) — A clarification by the new audit of 27 October: FIX-NH | LEARN, CORE |
+| [36-dpo-scored-row-head.md](36-dpo-scored-row-head.md) — Clarification based on the new audit of 27 October: FIX-NH | LEARN, CORE |
 | [37-structural-knn-learning-coverage.md](37-structural-knn-learning-coverage.md) — The link with the late FIX-AST | COMPILER |
-| [41-grad-accum-copy.md](41-grad-accum-copy.md) — A clarification by the new audit of 27 October: FIX-AGC | CORE |
-| [42-frozen-broadcast-map.md](42-frozen-broadcast-map.md) — A clarification by the new audit of 27 October: FIX-FBM | CORE |
-| [44-rms-row-reduce.md](44-rms-row-reduce.md) — A clarification by the new audit of 27 October: FIX-RRD | CORE |
-| [45-attention-transpose-strides.md](45-attention-transpose-strides.md) — A clarification by the new audit of 27 October: FIX-ATS | CORE |
-| [46-training-json-options-reuse.md](46-training-json-options-reuse.md) — A clarification by the new audit of 27 October: FIX-JO | TRANSLATION |
-| [47-silu-sigmoid-reuse.md](47-silu-sigmoid-reuse.md) — A clarification by the new audit of 27 October: FIX-SSR | CORE |
-| [48-learned-route-body-identity.md](48-learned-route-body-identity.md) — A clarification by the new audit of 27 October: FIX-IM | FLOW, STATE |
-| [49-router-learned-key-normalization.md](49-router-learned-key-normalization.md) — A clarification by the new audit of 27 October: FIX-KR | ROUTE, STATE |
-| [50-hnsw-training-query-norm.md](50-hnsw-training-query-norm.md) — A clarification by the new audit of 27 October: FIX-HNQ | STATE |
-| [52-translation-training-identity-index.md](52-translation-training-identity-index.md) — A clarification by the new audit of 27 October: FIX-IDX | TRANSLATION, STATE |
-| [54-frozen-base-check-scope.md](54-frozen-base-check-scope.md) — A clarification by the new audit of 27 October: FIX-FBC | STATE, CORE |
-| [55-frozen-linear-transpose-cache.md](55-frozen-linear-transpose-cache.md) — A clarification by the new audit of 27 October: FIX-LFT | CORE, LEARN |
-| [58-optimizer-step-metadata-read.md](58-optimizer-step-metadata-read.md) — A clarification by the new audit of 27 October: FIX-OSR | LEARN, STATE |
-| [59-collision-repair-transfer.md](59-collision-repair-transfer.md) — A clarification by the new audit of 27 October: TEST-COLLISION-REPAIR | LEARN, METRIC |
-| [60-backward-softmax-scratch.md](60-backward-softmax-scratch.md) — A clarification by the new audit of 27 October: FIX-BWS | CORE |
-| [61-initial-gradient-owned-copy.md](61-initial-gradient-owned-copy.md) — A clarification by the new audit of 27 October: FIX-IGC | CORE |
-| [62-supervised-framing-and-learning-readout.md](62-supervised-framing-and-learning-readout.md) — A clarification by the new audit of 27 October: FIX-SEP | TOK, LEARN |
+| [41-grad-accum-copy.md](41-grad-accum-copy.md) — Clarification based on the new audit of 27 October: FIX-AGC | CORE |
+| [42-frozen-broadcast-map.md](42-frozen-broadcast-map.md) — Clarification based on the new audit of 27 October: FIX-FBM | CORE |
+| [44-rms-row-reduce.md](44-rms-row-reduce.md) — Clarification based on the new audit of 27 October: FIX-RRD | CORE |
+| [45-attention-transpose-strides.md](45-attention-transpose-strides.md) — Clarification based on the new audit of 27 October: FIX-ATS | CORE |
+| [46-training-json-options-reuse.md](46-training-json-options-reuse.md) — Clarification based on the new audit of 27 October: FIX-JO | TRANSLATION |
+| [47-silu-sigmoid-reuse.md](47-silu-sigmoid-reuse.md) — Clarification based on the new audit of 27 October: FIX-SSR | CORE |
+| [48-learned-route-body-identity.md](48-learned-route-body-identity.md) — Clarification based on the new audit of 27 October: FIX-IM | FLOW, STATE |
+| [49-router-learned-key-normalization.md](49-router-learned-key-normalization.md) — Clarification based on the new audit of 27 October: FIX-KR | ROUTE, STATE |
+| [50-hnsw-training-query-norm.md](50-hnsw-training-query-norm.md) — Clarification based on the new audit of 27 October: FIX-HNQ | STATE |
+| [52-translation-training-identity-index.md](52-translation-training-identity-index.md) — Clarification based on the new audit of 27 October: FIX-IDX | TRANSLATION, STATE |
+| [54-frozen-base-check-scope.md](54-frozen-base-check-scope.md) — Clarification based on the new audit of 27 October: FIX-FBC | STATE, CORE |
+| [55-frozen-linear-transpose-cache.md](55-frozen-linear-transpose-cache.md) — Clarification based on the new audit of 27 October: FIX-LFT | CORE, LEARN |
+| [58-optimizer-step-metadata-read.md](58-optimizer-step-metadata-read.md) — Clarification based on the new audit of 27 October: FIX-OSR | LEARN, STATE |
+| [59-collision-repair-transfer.md](59-collision-repair-transfer.md) — Clarification based on the new audit of 27 October: TEST-COLLISION-REPAIR | LEARN, METRIC |
+| [60-backward-softmax-scratch.md](60-backward-softmax-scratch.md) — Clarification based on the new audit of 27 October: FIX-BWS | CORE |
+| [61-initial-gradient-owned-copy.md](61-initial-gradient-owned-copy.md) — Clarification based on the new audit of 27 October: FIX-IGC | CORE |
+| [62-supervised-framing-and-learning-readout.md](62-supervised-framing-and-learning-readout.md) — Clarification based on the new audit of 27 October: FIX-SEP | TOK, LEARN |
 | [65-transfer-repair-plan-2026-10-27.md](65-transfer-repair-plan-2026-10-27.md) — 2. R1 — the memory after a refusal and after a new admissible training | STATE |
 | [65-transfer-repair-plan-2026-10-27.md](65-transfer-repair-plan-2026-10-27.md) — 3. R2 — the exact factor of FIX-ATS | STATE, LEARN, RUN |
 | [65-transfer-repair-plan-2026-10-27.md](65-transfer-repair-plan-2026-10-27.md) — 4. R3 — the SVD shared core and the real Run | STATE, LEARN, RUN |

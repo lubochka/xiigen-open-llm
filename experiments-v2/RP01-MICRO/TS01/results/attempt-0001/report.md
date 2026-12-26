@@ -46,6 +46,6 @@ The gain: with completely matching inputs, update and final weights the preparat
 
 The deteriorations next to it: the time of the preparation of B is higher by 374.8 ms, the processor time by 125 ms; this is the first and only call in the process, no causality is established. The peak of the memory of the process of B is higher by 131 MB. The time of the training step differs by 12.6 s, but the factor does not concern this phase.
 
-## The border of the conclusion and the candidate of a correction
+## The limit of the conclusion and the candidate correction
 
 The update is performed, but the answers of the panel did not change: both rows were exact and remained exact; this is a retention, not a growth of the quality. A held-out sample and a generation were not measured. The saving is proportional to the number of pairs in a preparation: on one pair there is none. The equivalence is proved for an owner that does not change the tokenizer in parallel. The candidate is in `candidate.md`, the product was not changed.

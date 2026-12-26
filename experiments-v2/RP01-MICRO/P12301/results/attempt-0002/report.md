@@ -41,7 +41,7 @@ The single factor is **the bridge between the scene of the layout and the traine
   the exact addresses of the methods, and a direct call of the live product is stronger than a copy. The product code and
   the product tests are not changed by a single byte.
 
-Where the lesson writes the skill and who reads it: the lesson is put into the memory of nearest examples
+Where a lesson writes the skill and who reads it: the lesson is put into the memory of nearest examples
 (the word-piece vocabulary `01.Tokenizer:BpeTokenizer` plus the neighbour index
 `06.VectorSearch:HnswIndex`), and it is read by the ordinary answerer of the same block,
 `ExecuteAsync`. The features that reach the memory are built by an invariant translator:

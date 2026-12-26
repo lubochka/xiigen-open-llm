@@ -24,7 +24,7 @@ practice. The composition of the arms matches character for character.
 The labels of the lessons from the raw readings: in both arms exactly **100** foreign lessons and exactly **10**
 lessons of the neighbouring row. In arm A it is 90 + 10 + 10, in arm B 60 + 10 + 40. In the window both have
 15 spoiled and 15 correcting lessons of each of the two rows; the repair is 60 lessons of the repairing
-row; there is not a single one of the filler `filler-far`, and not a single slow lesson `pre-far-slow`.
+row; there is not a single filler `filler-far` and not a single slow lesson `pre-far-slow`.
 
 ## The built-in checks: a match byte for byte
 
@@ -182,7 +182,7 @@ lessons" are taken from experiments 119 and 120, where the close practice was th
 ten lessons of the neighbouring one; this is not an ideally comparable end of the scale. In both arms the row
 `Magnitude` is not a clean held-out measure: it is taught directly. The foreign row is one
 concrete row, the farthest one, `Negate`; it receives lessons in both arms and is not an untouched
-control. One form of the mistake, a swap of the branches. The rate of all lessons is one, `3e-3`; preference
+control. One form of the error is a swap of the branches. The rate of all lessons is one, `3e-3`; preference
 steps are not used, and the declared deviation from the card (`1e-5`) is recorded in
 the passport of the run. The node records the right characters of the answer only for the repairing row.
 The acquisition is common, 60 updates, 22 right characters of 23, there is no exact match of the answer.

@@ -5,9 +5,9 @@
 
 [Contract 120](../../fixes-based-on-experiments/120-executor-context-and-test-repair-contract-2026-11-02.md) is mandatory: before a new audit/assignment read freshly and in full local/canonical AGENTS, CLAUDE, the 12 main skills and the additional experiment-design/test-integrity by role; restore truncations. The model is the default one without an override. This entry does not permit a run and does not change the data, budget, commands or the queue.
 
-**The addressed boundary LEARN/METRIC:** Keep the assigned lesson/RowId and before→factor→after by an independent gold; margin/hash/update do not replace the right answer. The positive control holds the former right answer, the negative one shows a lost/unacquired row; gained/lost TRAIN and EXAM separately. Distinguish the scale, the denominator, the trajectory mean, last-pre-update and the final checkpoint; unknown is not 0. The negative witness is an identical outcome at gained/lost or a substitution of the final by the average; the positive one — the same raw give the right row-by-row output. A recount of the kept raw is a separate check of the meter with Train0; it does NOT replace the mandatory updates/training cycle of this card. Do not add new unassigned auxiliary training; a source proof, a scientific launch and a formatter check have different statuses.
+**The addressed boundary LEARN/METRIC:** Keep the assigned lesson/RowId and before→factor→after against the independent gold; margin/hash/update do not replace the right answer. The positive control holds the earlier correct answer, the negative one shows a lost/unacquired row; gained/lost TRAIN and EXAM separately. Distinguish the scale, the denominator, the trajectory mean, last-pre-update and the final checkpoint; unknown is not 0. The negative witness is an identical outcome at gained/lost or a substitution of the final by the average; the positive one — the same raw give the right row-by-row output. A recount of the kept raw is a separate check of the meter with Train0; it does NOT replace the mandatory updates/training cycle of this card. Do not add new unassigned auxiliary training; a source proof, a scientific launch and a formatter check have different statuses.
 
-**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value by an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Pass to the author unavailable source data, a disputed contract or the need of a new API/scientific experiment; do not replace them with a convenient analogue. With the current assignment for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
+**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value according to an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Hand over to the author any unavailable source data, a disputed contract or the need for a new API/scientific experiment; do not replace them with a convenient analogue. With the current task for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
 <!-- EXECUTOR-CONTEXT-120:END -->
 
 
@@ -18,7 +18,7 @@
 <!-- END full-catalogue-learning-2026-10-27 -->
 <!-- BEGIN result-navigation-2026-10-27 -->
 **Accounting of the execution of 27.10.2026: RESULT_RECORDED:** [report 1](<C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/CDG47/results-01/report.md>).
-These are links to the saved results, not a new run and not a general verdict of success of the whole card. The lower preliminary protocol is kept; its old NOT_RUN does not cancel the found run. A later new recipe is not counted as executed merely because of a historical report. A repeat of the original scenario is not assigned by this update.
+These are links to the saved results, not a new run and not a general verdict of success of the whole card. The preliminary protocol below is kept; its old NOT_RUN does not cancel the found run. A later new recipe is not counted as executed merely because of a historical report. A repeat of the original scenario is not assigned by this update.
 
 **Continuation:** [the single index and the new queue Q](00-execution-index.md#next-contract). The presence of open corrections does not mean an absence of new experiments. Before any repeat reconcile the exact ID/attempt with the report; do not launch an already completed run and do not overwrite its output. On STOP/NEXT from Luba stop the previous work immediately; do not continue its reports, retries or checks instead of the new ID.
 <!-- END result-navigation-2026-10-27 -->
@@ -39,7 +39,7 @@ foreign lessons at all.
 | Model | Foreign lessons | Own lessons after the foreign ones | The rise of the neighbour |
 |---|---:|---:|---:|
 | Short window, experiment 116 | 0 | — | +0.113648 |
-| One hundred lessons to its own row, experiments 117 and 118 | 0 | — | +0.158957 |
+| One hundred lessons for its own row, experiments 117 and 118 | 0 | — | +0.158957 |
 | Long window, experiment 117 | 0 | — | +0.172254 |
 | **Own row last, experiment 120** | **100** | **80** | **+0.120240** |
 | Expensive foreign lessons, experiments 118–120 | 100 | 0 | +0.028757 |
@@ -89,7 +89,7 @@ The share is given next to it as the second yardstick and only where the pit is 
 1. **The composition of both arms by the labels of the lessons** — the first check, before any conclusions: in both
    arms exactly 100 lessons `pre-far` at the start, then 10 or 40 lessons `corrected` before the window,
    in the window 15 spoiled and 15 correcting for each of the two rows, 60 lessons of repair,
-   there is not a single one of the filler `filler-far`, and not a single slow lesson `pre-far-slow`.
+   there is not a single filler `filler-far` and not a single slow lesson `pre-far-slow`.
 2. **The absolute rise of the row `Sign` over sixty lessons of repair in each arm** — the main
    yardstick. A comparison with four known values: +0.002593 and +0.028757 (there was no own row
    after the foreign ones), +0.120240 (eighty lessons of its own row), +0.113648…+0.172254
@@ -172,7 +172,7 @@ lesson, which at a difference of thirty lessons gives about +0.014 and approxima
 the effect being separated. The zero point of the curve is a reference, and not a measurement: in it eighty
 lessons of its own row stand before the foreign ones, and not after. The foreign row is one concrete one — the farthest
 `Negate`; the fourth row receives lessons in both arms and is not an untouched control.
-One form of the error — a permutation of the branches. The speed of all lessons is one, `3e-3`; preference
+One form of the error is a swap of the branches. The speed of all lessons is one, `3e-3`; preference
 steps are not used. Experiments 87 and 97–99 showed that the numbers are tied to the row and to the rate,
 so the numbers refer to these rows and this rate, and only the sign transfers. The node records the right
 characters of the answer only for the repairing row. The acquisition is common and goes at `3e-3`.

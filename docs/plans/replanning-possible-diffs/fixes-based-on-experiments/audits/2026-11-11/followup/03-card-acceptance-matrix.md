@@ -1,0 +1,32 @@
+# Map of addressed strengthenings and future acceptance
+
+Date: 11 November 2026. Listed here are the existing documents that were really changed. All checks in the last column are requirements of the future repair, unless they are separately named as an analytical recount already performed. There is no new native PASS.
+
+14 core cards/contracts + 1 core repair-plan + 3 planning setups = 18 existing documents of this continuation. In the union with the former 11 and four overlaps — 24 unique cards/contracts and, separately, the plan. The original bytes of all 18 files are preserved.
+
+| Document | Ground | What was strengthened | Distinguishing acceptance |
+|---|---|---|---|
+| [core: P48-weighting-curriculum.md](../../../../experimets/cards/P48-weighting-curriculum.md) | F04/B06; F10 | Finite verdict separate from whole-run/CE | Late assert, a neighbouring failed case, missing TRX; backward-order kept |
+| [core: P49-probe-warm-start.md](../../../../experimets/cards/P49-probe-warm-start.md) | F07 and F04 | Input novelty does not equal pair novelty | Actual e-t1/e-t2, three groups 2+1+1; finalizer after late asserts |
+| [core: P50-graph-dependencies.md](../../../../experimets/cards/P50-graph-dependencies.md) | F05 | The guard controls the validity/hypothesis/actual exit | Lessons8→9, unknown step, missing stage through the same host |
+| [core: P52-semantic-annotation.md](../../../../experimets/cards/P52-semantic-annotation.md) | F06/B03 and B05/B06 | Ceiling 2/4 separate from cold0/4 and from a different attempt | Gold oracle, path/hash/JSON pointer, owner before RunArm |
+| [core: P54-phrase-composition.md](../../../../experimets/cards/P54-phrase-composition.md) | F01/B01, F02 | The best admissible plan and a matched resource window | Both interval witnesses, ordinary reader, reverse mutation, boundaries |
+| [core: P58-feedback-learning.md](../../../../experimets/cards/P58-feedback-learning.md) | F04/F13, B05/B06 | Reachable invalid/no-contrast and stage ledger | TRAIN acquisition, equal-start/instrument failure; healthy main105/56 |
+| [core: 03-test-and-execution-contract.md](../../../03-test-and-execution-contract.md) | F03/F04, B05–B09 | Owner before preparation/Train; the terminal belongs to the runner | Untracked collision, concurrency, late failure, missing raw, bounded incomplete |
+| [core: 04-evidence-and-novelty.md](../../../04-evidence-and-novelty.md) | F06, B07, ROW124 | Level of proof and immutable correction | Independent oracle; raw parse separate from recount; method/computed hashes |
+| [core: 106-feedback-and-transition-memory-plan-2026-10-30.md](../../../106-feedback-and-transition-memory-plan-2026-10-30.md) | F09/B10; review R2/R3 | Server-owned canonical receipts and in-flight claim | True echo, forged text, 2 deliveries/1 dose, failure-after-Train, trusted restore |
+| [core: 15-prompt-flow-retention.md](../../../15-prompt-flow-retention.md) | F08/B11; review R4 | PairId immutable; whole candidate import | Changed duplicate before mutation; incompatible member; intact old state |
+| [core: 20-prompt-domain-e2e.md](../../../20-prompt-domain-e2e.md) | F08/B11 and B12 | FlowRef/revision/PairId/body/recipient is one chain | Stale/empty/foreign body; exact/reordered/no-overlap; actual fallback |
+| [core: 32-wiki-feature-key-isolation.md](../../../32-wiki-feature-key-isolation.md) | Prevention of F02/F11 | Its own resource admission and separate axes | Do not carry the FIX-WC admission over to FIX-WK; epoch ledger; resource mutation |
+| [core: 48-learned-route-body-identity.md](../../../48-learned-route-body-identity.md) | F08/B11, B12 | Body from the active revision, not from a FlowRef alone | A→B1→B2, ID order, conflicting payload/checkpoint |
+| [core: repair-plan.md](../repair-plan.md) | Review R1–R5 and B06 | The repair construction brought to an executable contract | Atomic claim, authoritative records restore, PairId integrity, actual P49 row |
+| [planning: 28-NEW-PROJECTWIKI-MEMORY-CONSUMPTION-AND-CORRECTION-ID-2026-10-16.md](https://github.com/lubochka/xiigen-planning/blob/405e7e5bcfc245c4f68980175e57912dfd108b96/llm%20mvp/design%20to%20code%20session/replanning/possibleDifs/28-NEW-PROJECTWIKI-MEMORY-CONSUMPTION-AND-CORRECTION-ID-2026-10-16.md) | F08/B11, B12, temporal correction | The current FIX-P118 kept and the active revision clarified | Exact vs paraphrase; duplicate identity; import and empty neighbor |
+| [planning: 29-NEW-REJECTED-ANNOTATION-IN-TRAIN-ONLY-KNN-KEY-2026-10-16.md](https://github.com/lubochka/xiigen-planning/blob/405e7e5bcfc245c4f68980175e57912dfd108b96/llm%20mvp/design%20to%20code%20session/replanning/possibleDifs/29-NEW-REJECTED-ANNOTATION-IN-TRAIN-ONLY-KNN-KEY-2026-10-16.md) | F06/F09; prevention of leakage | Address/translation/cold/ceiling and runtime availability of the label | Reached reader vs masking; canonical provenance; source-disjoint scope |
+| [planning: 60-01-NEW-CURRICULUM-FEEDBACK-AND-UNIT-MEASUREMENT-SEAMS-2026-10-19.md](https://github.com/lubochka/xiigen-planning/blob/405e7e5bcfc245c4f68980175e57912dfd108b96/llm%20mvp/design%20to%20code%20session/replanning/possibleDifs/60-01-NEW-CURRICULUM-FEEDBACK-AND-UNIT-MEASUREMENT-SEAMS-2026-10-19.md) | F04/F13 | Physical expense and a negative executor path | Partial/no-contrast ledger; artificial child; no journal-only PASS |
+| [core: 109-p53-p55-transfer-plan-2026-10-30.md](../../../109-p53-p55-transfer-plan-2026-10-30.md) | Late DRAFT B01 and repetition of F02 | The exact-count helper without wiring is acknowledged; component cost, product A/B and the new regression cap are separated | 9-token scope; mixed denominator; strict< caps admit some >5%; actual path after wiring |
+
+## Limit of automatic strengthening
+
+The common contract 03/04 extends the measurement and execution requirements to the next slices, but does not claim that the defect was found in every neighbour. The preventive requirements keep each card's own data/learner/consumer/threshold/dose. A new scientific repetition does not arise from the insertion of a document.
+
+The full base/new Git blobs, SHA256, offset/size of the insertion, preservation of the former bytes and the historical union are listed in [document-change-manifest.json](document-change-manifest.json). The source of the conclusions is [the reconciled audit addendum](02-audit-and-repair-addendum.md); the implementation sequence is [the repair plan](../repair-plan.md).

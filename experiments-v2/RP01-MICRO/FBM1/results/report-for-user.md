@@ -82,7 +82,7 @@ The trained model here remembers one row; this is a narrow memorization and neit
 
 ## About Git
 
-I commit and push by your instruction in this assignment: all files are added completely, the commit is named by the number of the experiment, the branch is the former one, `codex/dpo-implementation`. The large weight files go through the large file storage, as in the neighbouring experiments. The product code was not changed: the source was read only from the pinned state, there are no edits in `00.TensorCore`.
+I commit and push at your instruction in this assignment: all files are added completely, the commit is named after the number of the experiment, the branch stays the same as before, `codex/dpo-implementation`. The large weight files go through the large file storage, as in the neighbouring experiments. The product code was not changed: the source was read only from the pinned state, there are no edits in `00.TensorCore`.
 
 I wrote out a candidate: `candidate.md` and one short record in the summary list of changes; a measured saving with a completely matched result of the training deserves this.
 

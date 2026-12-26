@@ -160,7 +160,7 @@ Any further experiment of the thread is obliged to record the held-out rows and 
 8. **The state of the optimizer is common to the two trainers**, as in all arms of the thread beginning with experiment 119.
 9. **The row Magnitude is not a clean held-out yardstick**: it is taught directly in the block before the window,
    therefore its fall in the arm "thirty five" is a forgetting of what was learned and not a spoiling of something untouched.
-10. All readings were taken with a forced feed of the right prefix; free generation was not
+10. All readings were taken with a forced feeding of the right prefix; free generation was not
     measured.
 11. This is a diagnostic instrument. The product code did not change, the cards and the results of other experiments
     did not change.

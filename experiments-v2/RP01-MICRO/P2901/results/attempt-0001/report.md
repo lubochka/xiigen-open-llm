@@ -85,7 +85,7 @@ The data, the factor, the number of trainings and the number of requests did not
 
 ## What was really trained
 
-**The memory of correspondences of the unit** was trained and not neural weights: this learner has neither layers, nor an optimizer, nor a random number generator. The neural updates are 0, and this is not "there was no training" but another kind of what is trained.
+**The memory of correspondences of the unit** was trained and not neural weights: this learner has neither layers, nor an optimizer, nor a random number generator. There are 0 neural updates, and this is not "there was no training" but a different kind of trainable unit.
 
 Before the training a trained instance does not exist: a training on an empty set of lessons refuses with the code `NO_EXPRESSION_PAIRS` with the message "No valid expression pairs found in corpus", and all 10 rows of the cold panel are recorded as `NO_TRAINED_UNIT`, right ones 0 of 10. After the training every arm being trained has 4 correspondences. This is what really lies in the memory (read from the state, [arm B](states/B_state.json) and [arm C](states/C_state.json)):
 
@@ -101,7 +101,7 @@ arm C:   revenue - cost =        -> Equity
          profit / revenue =      -> Profit
 ```
 
-The reference is not put into the answer once: the answer always comes from an ordinary call of the trained memory through the product contract, and the reference takes part only in counting the answers already received.
+The reference is never put into the answer: the answer always comes from an ordinary call of the trained memory through the product contract, and the reference takes part only in counting the answers already received.
 ## What came out
 
 ### 1. The summary table
@@ -217,4 +217,4 @@ The raw data: [fingerprints of the inputs](source-hashes.json), [the comparison 
 
 ## The binding of the launch and waiting tool
 
-The launch tool was chosen before the command was issued by the schema of the available tools of the current environment: a synchronous launch of the PowerShell shell with a documented limit of 600,000 ms for one call. This limit is sufficient with a margin: the assigned limits of the experiment are 600 s for the build and 900 s for the run, actually 66.7 s and 4.6 s. The command was issued once, there are no repeats; the exit code was read from the same call (`0`). The claim for exclusive execution was created before the first training and before the first request to the memory (`execution.claim`) and was kept.
+The launch tool was chosen before the command was issued, according to the schema of the available tools of the current environment: a synchronous launch of the PowerShell shell with a documented limit of 600 000 ms for one call. This limit is sufficient with a margin: the assigned limits of the experiment are 600 s for the build and 900 s for the run, actually 66.7 s and 4.6 s. The command was issued once, there are no repeats; the exit code was read from the same call (`0`). The claim for exclusive execution was created before the first training and before the first request to the memory (`execution.claim`) and was kept.

@@ -2,7 +2,7 @@
 
 The topics are the documentation of programs and translation; a real vocabulary of byte merges is learned. The executor is the default model of the session.
 
-**The execution is done.** Four trainings (two profiles, two arms), the vocabulary 256 → 320 and 64 merges in each. The controller fell at the reading of its receipts; the trainings were not repeated, the comparison is finished by the recorded data.
+**The execution is done.** Four trainings (two profiles, two arms), the vocabulary 256 → 320 and 64 merges in each. The controller crashed while reading its receipts; the trainings were not repeated, the comparison was completed from the recorded data.
 
 **The validity of the training: valid.** There were zero merges, there are 64; half as many tokens on the examination with an exact restoration of the text.
 
@@ -41,9 +41,9 @@ There are 663 chunks in the documentation with 37 unique ones; in the translatio
 
 The gain: with a matched fingerprint of the state and bitwise identical outputs of the examination the allocations fell by 80.5% in both profiles, the positions of pairs by 89–92%, the calls of the merge by 94%.
 
-No deteriorations are recorded. A reservation: the time and the processor are measured by one launch of about 35 ms; the zero processor time of B is below the step of the counter.
+No deteriorations are recorded. A reservation: the time and the processor are measured with one launch lasting about 35 ms; the zero processor time of B is below the step of the counter.
 
-## The border of the conclusion and the candidate of a correction
+## The limit of the conclusion and the candidate correction
 
 The corpus is repetitive on purpose: there are several times fewer unique chunks than the total number, and this is the case the edit is meant for. On an almost unique corpus there may be no gain; it was not checked here. The reversibility of the tokenization and the number of tokens are measured; the quality of the search and the accuracy of translation were not measured. The candidate is in `candidate.md`.
 

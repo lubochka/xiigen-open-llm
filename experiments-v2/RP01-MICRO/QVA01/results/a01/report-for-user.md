@@ -89,7 +89,7 @@ One attempt, two training pairs, eight check rows, one subject and one direction
 
 ## About Git
 
-I commit and push by your instruction in this assignment: all files are added completely, the commit is named by the number of the experiment, the branch is the former one, `codex/dpo-implementation`. The product code was not changed: both copies of the source were read from the pinned state, there are no edits in `27.TranslationDomain`.
+I commit and push by your instruction in this assignment: all files are added completely, the commit is named after the number of the experiment, the branch stays the same as before, `codex/dpo-implementation`. The product code was not changed: both copies of the source were read from the pinned state, there are no edits in `27.TranslationDomain`.
 
 I wrote out the candidate: `candidate.md` and one short record in the summary list of changes: the measured gain in the preservation of the term and in the false acceptances deserves this, together with the deteriorations named next to it.
 

@@ -2,7 +2,7 @@
 
 18 October 2026. Phase EXPERIMENT_EXECUTION. The executor `/root/p86_native_mask_experiment`; requested model `gpt-6-astra`, requested reasoning `ultra`. These are requested parameters, not an independent attestation of the runtime model.
 
-The direct permission passed on by the parent: "It is possible to go over to launching the experiments and recording the results"; the clarification: "no, all experiments must also be checked, executed, and check and record the results — astra 6 ultra". They change the former research phase for this limited program. This packet is only P86.a, without training, a change of production code or publication.
+The direct permission passed on by the parent: "It is allowed to move on to launching the experiments and recording the results"; the clarification: "no, all experiments must likewise be checked and executed, and must check and record the results — astra 6 ultra". They change the former research phase for this limited program. This packet is only P86.a, without training, a change of production code or publication.
 
 The snapshot: `7be28a0d24937e3100af8ffa7701518e1022745c`, `codex/dpo-implementation`; before the creation of the folder the result `git status --short` is empty. During the first read-only process preflight no suitable dotnet/python/XIIGen/llm processes were detected. Before the launch the process snapshot is saved again. Not a single process of others is stopped.
 

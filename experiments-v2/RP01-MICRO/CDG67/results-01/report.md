@@ -146,8 +146,8 @@ of the rule. This is a direct demand on the construction of checking sets.
 6. **There are 61 stopping points.**
 7. **The arms differ also in that they stop treating Abs**; the size of this common shift is visible
    by the control cell D and equals −0.068.
-8. **One grain size of the block, five**, one length of the interval of 23, one training rate.
-9. **The share of right tokens is taken with a forced feed of the right prefix.**
+8. **One block size: five**, one interval length: 23, one learning rate.
+9. **The share of right tokens is measured while the right prefix is force-fed.**
 10. **The state of the optimizer is common to the two trainers**, as in all arms of the thread beginning with experiment 119.
 11. This is a diagnostic instrument. The product code did not change, the cards and the results of other
     experiments did not change, the file of the source data did not change.

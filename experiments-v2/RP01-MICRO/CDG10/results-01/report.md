@@ -1,7 +1,7 @@
 # Experiment 84: with an equal budget the width of the repair and the timeliness of the detection are worth almost the same and add up, but for the spoiled row itself a wide repair is worse than a narrow one
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -13,7 +13,7 @@ as much as I predicted**: the levers turned out comparable.
 
 The raw files: [the summary](n63c-probe.json),
 [early and wide](A_timely_full_set/dose-curve.json),
-[late and wide](B_late_full_set/dose-curve.json), [the course of the work](progress.log),
+[late and wide](B_late_full_set/dose-curve.json), [the work log](progress.log),
 the card: [COLLISION-TIMING-VS-BREADTH-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-TIMING-VS-BREADTH-01.md).
 
 ## Both built-in checks are passed
@@ -42,14 +42,14 @@ not by much.
 of detection by only 0.105, and the gain from the timeliness changes by exactly as much with
 the width of the repair. There is an interaction, but it is five times smaller than the levers themselves.
 
-By the predictions: I expected arm B in +0.9…+1.2, it came out **+1.202**, the upper bound, a hit.
+As for the predictions: I expected arm B at +0.9…+1.2, it came out **+1.202**, the upper bound, a hit.
 Arm A I expected above +1.3, it came out **+2.128**, I underestimated it twofold.
 
 ## An obligatory reservation: the sum of the set is not everything
 
 The sum grows partly because three rows that were weak or negative before
 are now **trained for the first time**. This is a growth from training and not a return of what was lost. Here is the same
-picture by rows, each against **its own** reference point:
+picture row by row, each against **its own** reference point:
 
 | Row | Reference | early+wide | late+wide |
 |---|---:|---:|---:|
@@ -59,7 +59,7 @@ picture by rows, each against **its own** reference point:
 | far | −0.2692 | +0.4873 (the reference point was negative) | +0.6458 (the same) |
 
 **A wide repair does not restore the place of the collision.** And moreover, for this
-concrete row it is **worse than a narrow one**:
+particular row it is **worse than a narrow one**:
 
 | What we do | The place of the collision, the share of the reference point |
 |---|---:|
@@ -69,14 +69,14 @@ concrete row it is **worse than a narrow one**:
 | late + wide | 18 % |
 
 A wide repair **levels** the set: in arm A all four rows converged into a corridor of
-+0.49…+0.59. The row that was initially stronger than all pays for this.
++0.49…+0.59. The row that was initially stronger than all the others pays for this.
 
 ## So there are two answers, and they depend on the aim
 
 | What is important for the product | What to choose |
 |---|---|
 | **the health of the set as a whole** | a wide repair, and the wider, the better; the timeliness adds on top |
-| **a concrete spoiled answer** | a narrow repair and an early detection; a wide repair harms this row |
+| **a particular spoiled answer** | a narrow repair and an early detection; a wide repair harms this row |
 
 This is not a contradiction but different tasks. Until now the thread measured the sum of the set and therefore
 naturally led in favour of the width; once one looks at one row, the answer changes.
@@ -91,9 +91,9 @@ the sum of the set from −0.207 to +1.202. Five lessons per row is very cheap f
 
 1. **A wide check set for the repair is a lever of the same order as an early
    detection.** Both are worth investing in; they add up.
-2. **If one is to be chosen, a wide set is slightly more profitable**, and it saves the situation even at
+2. **If one is to be chosen, a wide set is slightly more profitable**, and it saves the situation even with
    a late detection, which nothing else does.
-3. **But if exactly the corrected row is dear, a wide repair harms it.** It needs
+3. **But if it is precisely the corrected row that matters, a wide repair harms it.** It needs
    an early detection and a narrow repair.
 4. **Five lessons per outside row are already enough** for a noticeable effect: a wide
    set does not require a large budget for every row.
@@ -106,13 +106,13 @@ the sum of the set from −0.207 to +1.202. Five lessons per row is very cheap f
 3. **The check set is complete and coincides with the measured one**: this is an upper estimate of the width. In life
    a set is incomplete, and the advantage of the width will be smaller.
 4. **The sum of the set counts four rows with an equal weight**, although three of them had not been
-   trained before. A real product would weigh the rows by importance, and then the conclusion would shift
+   trained before. A real product would weight the rows by importance, and then the conclusion would shift
    towards a narrow repair. This is exactly why both pictures are given above.
 5. **There are two moments of the switching off**, the experiment gives no intermediate ones.
 6. **The advantage is measured** and not the overall quality of the model.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 
@@ -120,10 +120,10 @@ The expense (measured, the field `budget.scoringForwards`): 1654 diagnostic pass
 steps, 200 lessons of the arms, 60 lessons of acquisition; generations and calls of the external
 teacher: zero.
 
-> A note of 24.10.2026 (the executor), after experiment 85: the fork "the health of the set or a concrete
+> A note of 24.10.2026 (the executor), after experiment 85: the fork "the health of the set or a particular
 > answer" named in this report **is not removed by a compromise**. Experiment 85 checked
 > an intermediate distribution where the place of the collision receives half of the lessons of repair instead of
-> a quarter. By the averages of the last cycle: the sum of the set is +1.8203 against +1.8869 of the equal
+> a quarter. On the averages of the last cycle: the sum of the set is +1.8203 against +1.8869 of the equal
 > distribution, a difference of only 4 %, that is over the set the spreading saturates almost at once. And
 > the place of the collision gave only **54 %** of the reference point against 61 % with the equal one and 86 % with a narrow
 > repair: an increase of its share from 35 to 50 lessons of 80 **did not improve** it. The middle gives

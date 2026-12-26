@@ -2676,7 +2676,7 @@ the second writer of the format from the auxiliary origin factory. This is the s
 state on disk diverged from the recorded identity, the same class as in the twenty-fifth experiment row, and it deserves
 a separate analysis, not a repair on the spot.
 
-**There is no independent reviewer for this slice, I say directly.** Luba permitted two executors, one on experiments, one
+**There is no independent reviewer for this slice, I say it plainly.** Luba permitted two executors, one on experiments, one
 on transfers; both were busy, and a third must not be raised. Therefore the acceptance rests on my personal check of the actual
 diff: the recomputation of the arithmetic of the boundary, a reading of the decisive check for fitting, my own count of the bytes and fingerprints of the donor,
 a search for second writers of the format and a search for product consumers of the reading.
@@ -2862,7 +2862,7 @@ so that she can cancel it with one word if it is undesirable.
 calculator): its packet has not returned yet, I did not check its diff, and publishing unaccepted work of an executor is not allowed.
 I will publish right after its packet and my personal check.
 
-**There is no independent reviewer for this slice, I say directly.** Two executors are permitted, one on experiments, one on
+**There is no independent reviewer for this slice, I say it plainly.** Two executors are permitted, one on experiments, one on
 transfers; the places were taken by this transfer and the repair of the thirtieth experiment row, and a third must not be raised. Therefore
 the acceptance rests on my personal check of the actual diff: the placement of the edit, the byte-for-byte invariability of the path without
 a correction, the verbatimness of the comparison, both refusals before the mutation, the assertions of the decisive check and its sensitivity,
@@ -3281,7 +3281,7 @@ in place; this is a defect that one day will silently substitute someone else's 
 of a run under the training artifacts, that is, exactly where the rule requires keeping everything; the right repair is
 a separate execution path for temporary output.
 
-**There is no independent reviewer for this slice, I say directly.** Two executors are permitted, the second place is taken
+**There is no independent reviewer for this slice, I say it plainly.** Two executors are permitted, the second place is taken
 by the check of experiments. The acceptance rests on my personal check of the actual diff.
 
 **What I did not do.** I did not build or run the product code, did not run the checks, did not change the cards and the registry except
@@ -7173,7 +7173,7 @@ so that the requirement to record the head of the branch does not contradict the
 
 ### What this record does not prove
 
-Not a single training and not a single measurement of model quality. The transfer of the
+Not a single training run and not a single measurement of model quality. The transfer of the
 twenty-first row is published, but a binding verdict on it has not been issued:
 the independent check is going on. A defect of the evidence that I found by my reading:
 a reused run results directory, because of which the first
@@ -7263,7 +7263,7 @@ fit into the limit.
 
 ### What this record does not prove
 
-Not a single training and not a single measurement of model quality. Not a single test run
+Not a single training run and not a single measurement of model quality. Not a single test run
 of the training batch transfer on the current head was performed, neither by the checker nor
 by me. Fifteen checks are declared cases, not a green run. The full
 regression set of the project on the current head was not launched either.
@@ -7377,7 +7377,7 @@ conditions, not chosen silently by convenience.
 
 ### What this record does not prove
 
-Not a single training and not a single measurement of model quality. Not a single run of the full
+Not a single training run and not a single measurement of model quality. Not a single run of the full
 set of tests of the project was performed. The transfer slice is NOT accepted: the independent
 check is going on. The first repair from the audit is NOT accepted: the work is going on. Three findings of the audit are not
 rechecked and are marked.
@@ -7571,7 +7571,7 @@ apply the validator pattern to the two other files with a literal status.
 
 ### What this record does not prove
 
-Not a single training and not a single measurement of model quality. Not a single full run
+Not a single training run and not a single measurement of model quality. Not a single full run
 of all tests of the project was performed. The transfer slice is **not accepted**: a second
 round of repair is assigned. The evidence of the three works is not published at the time of this record.
 
@@ -7755,7 +7755,7 @@ And a full run of all tests of the project on the current head: **the first in t
 
 ### What this record does not prove
 
-Not a single training and not a single measurement of model quality. The full run is going on, but
+Not a single training run and not a single measurement of model quality. The full run is going on, but
 there is no result at the time of the record. The phrase coverage slice is not accepted: the last
 round is going on. The common harness of the wiki transfer card is not built and was
 excluded by the work order. Five findings of the audit are open.

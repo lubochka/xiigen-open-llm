@@ -3,7 +3,7 @@
 **The axis and the profile of the gain.** The allocations over four real training steps: 12 457 296 bytes
 instead of 13 640 016, that is −1 182 720 (−8.67 %). On the readings without training with the same
 factor switched on: 7 558 120 instead of 8 203 240, that is −645 120. Both numbers equal exactly
-what stopped being allocated: 29 568 and 16 128 elements by 40 bytes per array of four
+what stopped being allocated: 29 568 and 16 128 elements at 40 bytes per array of four
 integers.
 
 **All regressions next to it.** The time of training is higher by 4.26 ms, the processor time by 31.25 ms;

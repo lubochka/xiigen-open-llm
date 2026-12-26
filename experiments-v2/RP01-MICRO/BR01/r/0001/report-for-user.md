@@ -2,7 +2,7 @@
 
 ## What this was
 
-The tokenizer learns to split a text into parts. It looks which pair of neighbouring characters occurs most often and joins it into one new part. The budget of such joins is limited, so the first join decides what exactly will be compressed well.
+The tokenizer learns to split a text into parts. It looks at which pair of neighbouring characters occurs most often and joins it into one new part. The budget of such joins is limited, so the first join decides what exactly will be compressed well.
 
 The cause at the level of the code: the counter of pairs and the executor of replacements count differently. The counter takes every neighbouring position into account, and the executor replaces from left to right with a step of two. For a row of seven slashes the pair "slash-slash" stands at six neighbouring positions, but it can be replaced only three times. For the pair "equals-greater" there are no such overlaps: four occurrences are four replacements.
 
@@ -46,9 +46,9 @@ There are no divergences between the card and the measurement: the prediction of
 
 **The execution is done.** Two builds, two separate processes in the order A → B, one meaningful training in each, without repetitions and warm-ups. The budget matched the card: 4 calls of training (2 initial vocabularies + 2 meaningful ones), 40 pairs of encoding and reverse parse on the examination, 4 encodings of the training text, no more than one learned join per arm; neural passes, launches of preference training and calls of external models: zero. The whole run took 1.2 seconds. The machine label: `COMPLETED`.
 
-**The validity of the training: the measurement is valid.** The state really changed: the vocabulary 256 → 257, the table of joins 0 → 1 record, the hashes of the state before and after differ in both arms. An untrained control tokenizer worked next to it, received by saving and loading back the initial state: its hash before and after matches the initial one, and to the end it answers with the former lengths. So the difference in the answers came from the training and not from the order of the launch. The machine label: `VALID_FOR_NAMED_UNIT`.
+**The validity of the training: the measurement is valid.** The state really changed: the vocabulary 256 → 257, the table of joins 0 → 1 record, the hashes of the state before and after differ in both arms. An untrained control tokenizer worked next to it, obtained by saving and loading back the initial state: its hash before and after matches the initial one, and to the end it answers with the former lengths. So the difference in the answers came from the training and not from the order of the launch. The machine label: `VALID_FOR_NAMED_UNIT`.
 
-**The hypothesis is confirmed by the named indicator, with a measured price.** The choice by the number of executable replacements really switched the first join and improved the compression of the lambda rows and of the training text. On comments and on the panel as a whole it is worse. This is not "B is always better". The machine label: `SUPPORTED_FOR_NAMED_METRIC`.
+**The hypothesis is confirmed on the named metric, with a measured price.** The choice by the number of executable replacements really switched the first join and improved the compression of the lambda rows and of the training text. On comments and on the panel as a whole it is worse. This is not "B is always better". The machine label: `SUPPORTED_FOR_NAMED_METRIC`.
 
 ## What is written to the disk
 
@@ -56,22 +56,22 @@ The directory of the results: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICR
 
 In the root of the experiment: the prepared copies of the source A and B, the common splitter into words, the training and examination data, the passport of the origin of the source with the hashes and the diff, a note about the preparation, the build project, the launch script, the claim for execution and the logs of two builds.
 
-The launch was mine, by one command, without a queue and waiting: the build of two arms, then the controller, 1.2 seconds for both processes. No temporary files were created outside the directory of the experiment.
+The launch was mine, with one command, without a queue and waiting: the build of two arms, then the controller, 1.2 seconds for both processes. No temporary files were created outside the directory of the experiment.
 
 ## What the experiment did not prove
 
 This is not a proof that the standard count of pairs is wrong. The overlap is known and is kept on purpose in other cards; here another aim of the choice was checked.
 
-It is measured only with a vocabulary of 257 and one join. The use with a vocabulary of 320 was not checked, the whole chain of the search by the nearest neighbours was not launched, the accuracy of the neural network and the quality of the answers were not measured. The peak memory, the retained heap and the video memory were not measured.
+It is measured only with a vocabulary of 257 and one join. The benefit with a vocabulary of 320 was not checked, the whole chain of the search by the nearest neighbours was not launched, the accuracy of the neural network and the quality of the answers were not measured. The peak memory, the retained heap and the video memory were not measured.
 
 An open question and not noise: the gain on the training text and the loss on the examination panel point in different directions. On this material the new count compresses better what it learned on and compresses the held-out panel as a whole worse. Which of these is more important for the product the experiment does not decide.
 
 ## About Git
 
-Committed and pushed by your instruction in this assignment: all files are added completely, the commit is named by the number of the experiment, the branch is the former one, `codex/dpo-implementation`. The product code was not changed: the source was read only from the pinned state, there are no edits in `01.Tokenizer`.
+I committed and pushed at your instruction in this assignment: all files are added completely, the commit is named after the number of the experiment, the branch stays the same as before, `codex/dpo-implementation`. The product code was not changed: the source was read only from the pinned state, there are no edits in `01.Tokenizer`.
 
 I wrote out a candidate: `candidate.md` and one short record in the summary list of changes; a measured gain on lambda with a completely shown price deserves this.
 
 ## What is next
 
-By the route of the card the next experiment is "the copying at the gradient accumulation" (number 37 in the index). It waits for your word.
+According to the card's route, the next experiment is "copying at the accumulation of the gradient" (number 37 in the index). It waits for your word.

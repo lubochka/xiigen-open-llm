@@ -1,7 +1,7 @@
 # Experiment 115: the probe finally took place and showed that the dose of the spoiling does not govern the depth of the pit at all: the pit is gained over the first five pairs of lessons, and a further alternation of spoiling and correction raises the row
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -9,7 +9,7 @@ execution_status: `COMPLETED`: the run went through completely, both built-in ch
 learning_validity: `VALID_FOR_NAMED_UNIT`: the "before" is trained: from zero right characters of the answer to
 22 of 23 over 60 lessons of acquisition.
 hypothesis_status: `REFUTED_FOR_NAMED_METRIC`: **the main yardstick is for the first time in this line
-applicable**, and both my numeric predictions by it missed; the question of the card received
+applicable**, and both my numeric predictions on it missed; the question of the card received
 a partial answer, and at the same time the cause of all three former failures was revealed.
 
 The raw files: [the summary](n63c-probe.json),
@@ -17,11 +17,11 @@ The raw files: [the summary](n63c-probe.json),
 [a dose of 5 lessons](B_dose_5/dose-curve.json), [the course of the work](progress.log),
 the card: [COLLISION-RECOVERY-BY-PIT-DEPTH-03](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-RECOVERY-BY-PIT-DEPTH-03.md).
 
-## The first check of the card: the composition of the window by the labels of the lessons
+## The first check of the card: the composition of the window from the labels of the lessons
 
 Before any conclusions, as written in the card:
 
-| Arm | Spoiled to the second row | Correcting to it too | Filler | To the first row |
+| Arm | Spoiled, for the second row | Correcting, for the same row | Filler | To the first row |
 |---|---:|---:|---:|---|
 | **A, the full dose** | **15** | **15** | 0 | 15 spoiled, 15 correcting |
 | **B, the small dose** | **5** | **5** | **20** | 15 spoiled, 15 correcting |
@@ -38,10 +38,10 @@ the structure of the window came out as intended and this time without a side ch
 | a dose of 5 | +0.164419 | −0.088173 | **+0.252591** |
 
 For the first time in this line (experiments 113, 114 and this one) the spoiling registered in both arms, and
-the main yardstick is applicable. The obligation from the card to close the line at a non-positive pit did not
-come.
+the main yardstick is applicable. The obligation from the card to close the line with a non-positive pit was not
+triggered.
 
-**But my zero prediction missed, and by the direction too.** I expected a pit three times shallower, in the band
+**But my zeroth prediction missed, even in direction.** I expected a pit three times shallower, in the band
 0.04…0.10. A pit **21 per cent deeper** came out: three times less attention to the second row gave not
 a shallower pit but a deeper one.
 
@@ -58,7 +58,7 @@ The main thing in this table is not the share but the rise: with pits differing 
 differ by 5 per cent, that is they are practically the same. The repair of a neighbour gives an almost
 constant gain, and the share is this gain divided by the pit.
 
-In order not to take noise for a result, I repeated the computation by averages over ten lessons instead of
+In order not to take noise for a result, I repeated the computation with averages over ten lessons instead of
 single points: the pits 0.202623 and 0.253204, the rises +0.112050 and +0.124392, the shares 55.3 and 49.1
 per cent. The conclusions are the same.
 
@@ -78,11 +78,11 @@ Both arms **match byte for byte up to and including lesson 102**; they begin to 
 
 By lesson 100 the pit is already **0.259895**, **deeper than the final pit of either arm**. Further:
 
-* arm A receives ten more spoiled and ten correcting lessons of the same row, and
+* arm A receives ten more spoiled and ten correcting lessons for the same row, and
   the row **rises** by 0.051375;
 * arm B receives nothing, and the row rises by 0.007303, that is it almost stands still.
 
-From here a direct conclusion: **the pit is gained over the first five pairs of lessons, and a further alternation
+Hence a direct conclusion: **the pit is gained over the first five pairs of lessons, and a further alternation
 of spoiling and correction in the ratio of one to one does not deepen the row but slowly raises it.**
 The dose of the spoiling in this range is not a lever of the depth of the pit at all.
 
@@ -100,17 +100,17 @@ in arm B (−0.174778), and in arm B in the middle of the lessons of the filler.
 
 The spread at the measurement itself is smaller: over ten lessons before the end of the window the span is 0.021374 in arm A and
 0.013824 in arm B, before the end of the repair 0.001226 and 0.001132. The difference of the pits between the arms
-(0.044) exceeds the local spread two to three times. This is enough to call it a difference and not
+(0.044) exceeds the local spread by a factor of two to three. This is enough to call it a difference and not
 enough to build exact numbers on it.
 
-## The fourth row: the third prediction came true, and the oddity of experiment 114 got explained
+## The fourth row: the third prediction came true, and the oddity of experiment 114 is explained
 
-I expected the unexplained observation of experiment 114 to repeat: the row `Negate`, which is taught
-the right text by the filler, will end **not higher** than the one that is not taught at all.
+I expected the unexplained observation of experiment 114 to repeat: the row `Negate`, which is trained
+on the right text as the filler, will end **not higher** than the one that is not trained at all.
 
-| Measurement | Arm A, not taught | Arm B, taught 20 times |
+| Measurement | Arm A, not trained | Arm B, trained 20 times |
 |---|---:|---:|
-| the rise over 60 lessons of repair (as experiment 114 looked) | **+0.066977** | **−0.047566** |
+| the rise over 60 lessons of repair (as experiment 114 measured it) | **+0.066977** | **−0.047566** |
 | the change over the whole window and the repair, lessons 80→200 | +0.027746 | **+0.627696** |
 
 The prediction came true and at the same time removed the riddle. The oddity was **a consequence of the choice
@@ -122,7 +122,7 @@ on the stretch of the whole experiment like a direct and large influence of the 
 Experiment 114 did not show this because I looked only at the last sixty lessons.
 I added a note to the report of experiment 114.
 
-As a by-product: ten lessons of the filler gave +0.595136, twenty +0.627696. Doubling the number of lessons
+A side observation: ten lessons of the filler gave +0.595136, twenty +0.627696. Doubling the number of lessons
 added five per cent. The same saturation as for the pit, only from the other side.
 
 ## The first row
@@ -138,29 +138,29 @@ both rows give 22 right characters of 23.
 
 ## What this means for the conclusion of experiment 112
 
-Experiment 112 compared the share won back with two forms of the mistake: a swap of the branches, 54.5 per cent
+Experiment 112 compared the share won back for two forms of the mistake: a swap of the branches, 54.5 per cent
 with a pit of 0.2085, an absence of the condition, 187.5 per cent with a pit of 0.0313; and concluded that the repair
 of a neighbour rolls back a damage of any form, and with an excess.
 
-I promised to **withdraw** this conclusion if the share won back grows at a shallow pit. The experiment did not
-create a shallow pit, so the named condition did not come, and I will not withdraw the conclusion by it.
+I promised to **withdraw** this conclusion if the share won back grows with a shallow pit. The experiment did not
+create a shallow pit, so the named condition did not occur, and I will not withdraw the conclusion on that ground.
 
 But this run gives something else, and this must be said directly. Inside one form of the mistake the rise is almost
 constant: +0.113648 and +0.119629 with pits differing by 21 per cent. In experiment 112 the rise
-of the other form was **+0.058685**, half as much. That is, by the size of the repair itself the other form
+of the other form was **+0.058685**, half as much. That is, in terms of the size of the repair itself the other form
 of the mistake rolled back **twice as weakly**, and the 187 per cent are large only because the pit in
 the denominator is small.
 
 Therefore I **downgrade** the wording of experiment 112 and do not withdraw it: as a share of the pit the statement is true and
 measured; as the force of the repair it is wrong. This is exactly the rule that I derived after experiment 108:
-compare a transfer by the primary quantities and not by a ratio in which two differences cancel each
+compare a transfer on the primary quantities and not on a ratio in which two differences cancel each
 other. I added a note to the report of experiment 112.
 
 ## My predictions
 
-| What I predicted | The declared bound | Fact | Outcome |
+| What I predicted | The declared bound | Actual | Outcome |
 |---|---|---:|---|
-| the pit in the arm of the small dose | 0.04…0.10 | **+0.252591** | **a miss, and by the direction too**: deeper and not shallower |
+| the pit in the arm of the small dose | 0.04…0.10 | **+0.252591** | **a miss, even in direction**: deeper and not shallower |
 | the share won back | 90…250 % | **47.4 %** | **a miss** |
 | the fourth row will turn out not higher | — | −0.047566 against +0.066977 | **came true** and is explained |
 
@@ -168,7 +168,7 @@ Two of three missed. But unlike experiments 113 and 114, "a miss" is a result he
 took place, the yardstick was applied, and what turned out mistaken was my idea of what sets
 the depth of the pit.
 
-## What follows from here
+## What follows from this
 
 1. **For the thread.** The question of the card received a partial answer: the share won back depends on the depth
    of the pit, and depends almost entirely through the denominator, because the repair gives an almost constant
@@ -180,11 +180,11 @@ the depth of the pit.
    something else, for example the force of a lesson or the share of the spoiling inside a pair, and this is already another question and
    another card.
 3. **For the product.** One practical observation usable beyond the probe: a damage
-   of a neighbouring row is gained very quickly and then almost does not grow, and a repair gives a gain limited
+   of a neighbouring row is gained very quickly and then almost stops growing, and a repair gives a gain limited
    in size. So the damage is determined mainly by the fact of the spoiling and not by its
    quantity. A transfer to the product is decided by Luba.
 4. **For my work.** The rule after experiment 114, "name what the measured thing depends on", I
-   observed, and it did not save me, because I named the dependence wrongly. I add to it
+   followed, and it did not save me, because I named the dependence wrongly. I add to it
    a check: **if a quantity is declared a lever, show on the data of a past run that it is
    one before building an arm on it.** I had had the data for such a check since
    experiment 109.
@@ -195,7 +195,7 @@ the depth of the pit.
    shallow pits the experiment still says nothing.
 2. **The arms differ not only in the number of lessons** but also in the position of the last touch of the row
    inside the window. The run cannot separate these two influences.
-3. **One run per arm.** The difference of the pits exceeds the local spread two to three times, not more.
+3. **One run per arm.** The difference of the pits exceeds the local spread by a factor of two to three, not more.
 4. **There is one form of the mistake**, a swap of the branches.
 5. **The node records the right characters of the answer only for the first row.**
 6. **There is one rate of the lessons, `3e-3`;** preference steps were not used. Experiments 87 and 97–99
@@ -203,7 +203,7 @@ the depth of the pit.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
 
-**The built-in checks.** The arm of the full dose matched the arm "a dose of 15" of experiment 114 whole: 2800
+**The built-in checks.** The arm of the full dose matched the arm "a dose of 15" of experiment 114 entirely: 2800
 values, zero divergences: **the fiftieth exact reproduction in a row**. The first eighty
 lessons of both arms matched each other: 1120 values, zero divergences.
 

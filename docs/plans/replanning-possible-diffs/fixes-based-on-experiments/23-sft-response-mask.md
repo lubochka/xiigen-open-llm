@@ -85,7 +85,7 @@ The historical plan proposed `SftResponseMaskLearningTests.cs` and `SftResponseM
 **A good example for the acceptance.** In the saved MS01 the multiplier for the positions of the question and of the separator changed from 1 to 0; in both arms the denominator is T−1 = 124. On one known input this is enough for a check of the formula. In the scoring of D1 the number 33 denotes the scored targets of the answer. State the saved observation of D1 separately. **A bad example.** To transfer the mode only because of a smaller loss, or to take the saved 33/33 for a proof of an improvement of the documents. [The analysis of the original experiment and of the history](<audits/2026-11-15/additional-16-transfer-audit.md#follow-q43>).
 
 <!-- transfer-entry-reload -->
-**Entry point for the executor.** [Q43](01-registry.md#work-fix-ms). For the common switch-on the measured limitation of this row is in force. The return to the work goes by the recorded condition for its domain. Before every transfer and after a restoration of the context, read again completely the agent files, the assigned skills, the corrected list of Luba, the current index and the card. [How to apply what was read to this work](03-test-and-execution-contract.md#read-and-apply) · [What to take now](01-registry.md#executor-next).
+**Entry point for the executor.** [Q43](01-registry.md#work-fix-ms). For the common switch-on the measured limitation of this row is in force. The return to the work follows the condition recorded for its domain. Before every transfer and after a restoration of the context, read the agent files, the assigned skills, Luba's corrected list, the current index and the card again in full. [How to apply what was read to this work](03-test-and-execution-contract.md#read-and-apply) · [What to take now](01-registry.md#executor-next).
 
 ## Clarification of the admission by the indicators — 3 November 2026
 
@@ -106,7 +106,7 @@ This conclusion relates to the named IDs, and not to all mechanisms of the docum
 
 **Area:** this entry relates to each FIX/TEST/R/RF/C chosen below and to its own acceptance, and does not turn the whole file into one order. Do not reopen the already accepted parts; first reconcile the current source and the saved receipts of exactly the chosen owner.
 
-**Applicable risks LEARN:** Keep the assigned lesson/RowId and before→factor→after by the independent gold; margin/hash/update do not replace the correct answer. The positive control holds the earlier correct answer, the negative one shows a lost/unacquired row; gained/lost TRAIN and EXAM separately.
+**Applicable risks LEARN:** Keep the assigned lesson/RowId and before→factor→after against the independent gold; margin/hash/update do not replace the correct answer. The positive control holds the earlier correct answer, the negative one shows a lost/unacquired row; gained/lost TRAIN and EXAM separately.
 
 **What is expected from the test.** Use the data of this ID and the ordinary path named in its current row. The initial evidence is preserved. Open the additional diagnostics from the former plan at a concrete divergence. For a training result write down what was before the lesson and what came after. Call a technical check of a format or of a route exactly that.
 
@@ -128,7 +128,7 @@ For FIX-MS the original data, the doses, the model, the domain area and the orac
 
 Separate the exact bytes of prompt/response, the readout positions and the actual loss function. A saved skill may be diagnosed by the same reader, but response-position scoring does not mean response-only SFT. The counterexample of P08/P09: the native full-sequence TrainSupervisedNextTokenStep was executed with the erroneous phrase exact response masks. Do not change the original training target for the sake of making the label agree; keep the training, the state and a separate correcting receipt.
 
-Applicability: FIX-MS. The ground and the addressed checks are in [plan85](85-reporting-sampling-cache-repair-plan-2026-10-27.md), [the common contract 03](03-test-and-execution-contract.md). This is a strengthening of the setup, not a statement about the presence of a defect in every given source and not a new run. The initial experiment/budget/admission status are preserved; a continuation of a missed stage uses the same trained state, a new independent program must contain the assigned real training. At STOP/NEXT follow the direct instruction of the user, do not continue the former task.
+Applicability: FIX-MS. The ground and the addressed checks are in [plan 85](85-reporting-sampling-cache-repair-plan-2026-10-27.md) and [the common contract 03](03-test-and-execution-contract.md). This is a strengthening of the setup, not a statement about the presence of a defect in every given source and not a new run. The initial experiment/budget/admission status are preserved; a continuation of a missed stage uses the same trained state; a new independent program must contain the assigned real training. On STOP/NEXT, follow the direct instruction of the user; do not continue the former task.
 <!-- END audit-84-applicability -->
 
 
@@ -137,7 +137,7 @@ Applicability: FIX-MS. The ground and the addressed checks are in [plan85](85-re
 
 Record exactly the function of the training loss and the assigned trainable recipient; a response-position reader does not mean a response-only loss. The counterexample P11: full-sequence SFT and the single embedding recipient; the row "the same q/v keys" was incompatible with PRIMARY. Before/after require the same set of unique RowId, Kind and gold; an equal Count does not protect against a lost row.
 
-Applicability: FIX-MS. The control of the report: the exact panel, a real training stage, a terminal completion and the performed mandatory checks are separate fields; the success of one axis does not equal the overall admission. The requirements from [plan88](88-gradient-warmup-transfer-repair-plan-2026-10-28.md) are added to the initial recipe, do not change the historical results and do not assign a repetition of the training. The checks of a saved receipt use the raw of the already performed training; a new independent program must contain the assigned Train. If a new call of the model is needed, first assign the full budget explicitly, and do not hide it in the diagnostics. This is a preventive applicability, not an established defect of every given source. STOP/NEXT and the waiting for the initial process handle from the card are preserved.
+Applicability: FIX-MS. The control of the report: the exact panel, a real training stage, a terminal completion and the performed mandatory checks are separate fields; the success of one axis does not equal the overall admission. The requirements of [plan 88](88-gradient-warmup-transfer-repair-plan-2026-10-28.md) are added to the original recipe, do not change the historical results and do not assign a repetition of the training. The checks of a saved receipt use the raw of the already performed training; a new independent program must contain the assigned Train. If a new call of the model is needed, first assign the full budget explicitly, and do not hide it in the diagnostics. This is a preventive applicability, not an established defect of every given source. STOP/NEXT and the waiting for the original process handle from the card are preserved.
 <!-- END audit-87-applicability -->
 
 <!-- BEGIN audit-79-followup -->
@@ -149,9 +149,9 @@ The grounds are [79](79-followup-transfers-and-learning-audit-2026-10-27.md), th
 <!-- END audit-79-followup -->
 
 <!-- BEGIN audit-76-specific-controls -->
-## Clarification by the new audit of 27 October: FIX-MS
+## Clarification based on the new audit of 27 October: FIX-MS
 
-<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** LEARN by contract 120 in the entry of the file; the own source/caller/data/dose and the negative+positive of this row are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
+<!-- OWNER-CONTEXT-120 --> **Self-check of the chosen section:** LEARN by contract 120 in the entry of the file; this row's own source/caller/data/dose and negative+positive are obligatory. Do not reopen an old completed result; on a failure keep input/expected/actual/stack+SHA, do not change the oracle for the sake of green. Examples of another owner do not add checks or Train to this section.
 
 The ground is [76](76-new-transfers-and-experiment-evidence-audit-2026-10-27.md), the repair is [77](77-new-transfer-repair-plan-2026-10-27.md). This is a protection against a repetition of a verified error of another transfer, **not a statement that a defect was found in the implementation of every ID**. The card keeps its own data, algorithm, criteria and limits; additional Train/Forward are not assigned by this insertion.
 

@@ -1,7 +1,7 @@
 # Experiment 96: the acceleration of the preference steps turned out to be a warm-up: the gain reaches 0.0087 by the fifteenth step and settles at 0.0065; about 145 steps are needed and not 70–90
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -14,7 +14,7 @@ was **more optimistic** than the truth.
 The raw files: [the summary](n63c-probe.json),
 [ten steps](A_ten_steps/dose-curve.json),
 [fifty steps](B_fifty_steps/dose-curve.json),
-[the readings of all fifty steps](B_fifty_steps/recovery-dpo.json), [the course of the work](progress.log),
+[the readings of all fifty steps](B_fifty_steps/recovery-dpo.json), [the work log](progress.log),
 the card: [COLLISION-DPO-STEPS-CURVE-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-DPO-STEPS-CURVE-01.md).
 
 ## The built-in check is passed, and for the first time by the steps themselves
@@ -34,7 +34,7 @@ reproduction in a row, and for the first time in the thread not lessons but pref
 | 20 | −0,3181 | +0,0080 |
 | 30 | −0,2461 | +0,0068 |
 | 40 | −0,1797 | +0,0066 |
-| **50** | **−0.1138** | **+0.0065, the shelf** |
+| **50** | **−0.1138** | **+0.0065, the plateau** |
 
 The gain grows **only for the first fifteen steps**, reaches 0.0087 and then **falls**,
 settling at about **0.0065**, that is **lower** than it was at the tenth step.
@@ -42,8 +42,8 @@ settling at about **0.0065**, that is **lower** than it was at the tenth step.
 ## This corrects the finding of experiment 95
 
 In experiment 95 I saw a growth of the gain over the first ten steps and wrote: "the steps do not weaken, they
-strengthen". **This is true only for the first fifteen steps.** Further they weaken and
-come to a shelf below the value by which I judged.
+strengthen". **This is true only for the first fifteen steps.** After that they weaken and
+reach a plateau below the value by which I judged.
 
 The right wording: **the preference steps have a short warm-up of about
 fifteen steps, after which the gain settles at a level of about 0.0065 per step.** The acceleration is
@@ -51,16 +51,16 @@ transitional and not constant.
 
 ## My prediction was more optimistic than the truth on all three numbers
 
-| What I predicted | Expected | Fact |
+| What I predicted | Expected | Actual |
 |---|---|---|
 | the gain at the 50th step | 0.012…0.015 | **0.0065** |
 | the sum over 50 steps | +0.45…+0.60 | **+0.3620** |
 | the advantage of the affected row | +0.05…+0.20 | **−0.1138** |
 | steps in total to the level of ten lessons | 70–90 | **about 145** |
 
-Fifty steps did not lead the row even into plus. And a separate irony: my **original**
-rough estimate from experiment 95, "about a hundred steps", turned out closer to the truth than the one specified
-here. Both were optimistic, the specified one more strongly.
+Fifty steps did not bring the row even above zero. And a separate irony: my **original**
+rough estimate from experiment 95, "about a hundred steps", turned out closer to the truth than the one refined
+here. Both were optimistic, the refined one more so.
 
 ## The cross-check agreed
 
@@ -86,10 +86,10 @@ studied here.
 ## What follows from here for the product
 
 1. **The preference steps with the default settings are not a means of recovery.**
-   Fifty steps did not lead the affected row even into plus; about 145 are needed.
+   Fifty steps did not bring the affected row even above zero; about 145 are needed.
 2. **The acceleration will not help out.** It is transitional, lasts about fifteen steps and is then replaced by
-   a shelf below the peak size. One must not plan resting on the observed speeding up.
-3. **The ratio "one lesson ≈ 14 steps" is stable** and is received by two independent
+   a plateau below the peak value. One must not plan by relying on the observed speeding up.
+3. **The ratio "one lesson ≈ 14 steps" is stable** and is obtained in two independent
    ways.
 4. **Both means have a side price.** The preference steps spoil the outside rows
    not less than the lessons.
@@ -97,8 +97,8 @@ studied here.
 ## The limits
 
 1. **One run per arm.**
-2. **The curve is taken up to fifty steps.** The estimate "about 145" is an extrapolation by the shelf and not
-   a measurement, although the shelf is measured with confidence: the last ten steps give 0.0065–0.0066.
+2. **The curve is measured up to fifty steps.** The estimate "about 145" is an extrapolation from the plateau and not
+   a measurement, although the plateau is measured with confidence: the last ten steps give 0.0065–0.0066.
 3. **The learning rate of the preferences is still `1e-5` against `3e-3` of the lessons**, and
    it cannot be equalized here, see the limits of experiment 95. All conclusions about "the weakness of preferences"
    refer to the present settings and not to the mechanism as such.
@@ -107,7 +107,7 @@ studied here.
 6. **The advantage is measured** and not the overall quality of the model.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 

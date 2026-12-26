@@ -14,7 +14,7 @@ the damaged neighbour by **+0.120240** against **+0.028757** of the arm with the
 the reverse order. This is 4.2 times more and gets exactly into the band of the models that did not receive foreign
 lessons at all. The main prediction of the card (+0.11…+0.17) came true.
 
-## The first check of the card: the composition of both arms by the labels of the lessons
+## The first check of the card: the composition of both arms from the labels of the lessons
 
 | Arm | Lessons 1–100 | Lessons 101–180 | The window 181–240 | The repair 241–300 |
 |---|---|---|---|---|
@@ -116,7 +116,7 @@ of minus eleven hundred per cent.
 Of five declared predictions two came true completely, two by half, one is refuted.
 The main one came true for the first time in several experiments.
 
-## What follows from here
+## What follows from this
 
 1. **The harm of foreign lessons is reversible.** The same composition of the lessons in another order gives a 4.2 times
    larger transfer of the repair. Foreign lessons in the past by themselves almost do not hinder.
@@ -148,7 +148,7 @@ also the state of the model at the entry into every block: in arm B the foreign 
 state, in arm A from the state after 80 lessons of the own row, so their price and trace
 differed. The experiment does **not completely separate** the freshness and the state at the entry into the window: arm B
 entered the window both fresher and more whole at the same time. The next experiment with a different length of the last
-block will separate them more exactly. The foreign row is one concrete row, the farthest one, `Negate`; the fourth
+block will separate them more exactly. The other row is one specific row, the farthest one, `Negate`; the fourth
 row receives lessons in both arms and is not an untouched control. The share of the pit
 won back is senseless in both arms (the pit is negative) and is not used in the conclusions. One form
 of the mistake, a swap of the branches. The rate of all lessons is one, `3e-3`; preference steps are not

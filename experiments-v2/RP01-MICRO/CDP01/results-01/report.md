@@ -1,7 +1,7 @@
 # Experiment 72: the moment is more important than the quantity: five steps in time give five times more than the sum of their own shifts, and four times more per step than ten late ones
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is a real Transformer of the project with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 

@@ -145,6 +145,6 @@ foreach (var (raw, norm, stack) in examples.Where(e => e.Stack < 3))
 double? retentionRate = present > 0 ? retained / (double)present : null;   // null = not measured
 ```
 
-The main code is not changed automatically by this report. One short record of the candidate into `docs/plans/replanning-possible-diffs/required-changes.md` is foreseen by the card but lies outside the area of writing allowed to this work order (only the directory `P8001` is allowed), therefore it is entered by the parent-architect together with the publication. No new runs were made for the sake of composing the report.
+The main code is not changed automatically by this report. One short record of the candidate into `docs/plans/replanning-possible-diffs/required-changes.md` is foreseen by the card but lies outside the area of writing allowed to this work order (only the directory `P8001` is allowed), therefore it is entered by the parent-architect together with the publication. No new runs were made for the sake of writing the report.
 
 An independent checker was not involved: there was none in the work order, and a self-check must not be passed off as an independent acceptance. The run went through from end to end at the first attempt, without errors and without repeated starts.

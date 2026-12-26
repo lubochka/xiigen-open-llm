@@ -27,7 +27,7 @@ The labels of the lessons from the raw readings: in both arms exactly **100** fo
 lessons of the neighbouring row. In arm A these are 100 lessons `pre-far` in a row, then 10 `pre-near`.
 In arm B, 90 `pre-far`, then 10 `pre-near`, then 10 `pre-far-tail`. In the window both have 15
 spoiled and 15 correcting lessons of each of the two rows; the repair is 60 lessons of the repairing row;
-there is not a single one of the filler `filler-far`, and not a single slow lesson `pre-far-slow`.
+there is not a single filler `filler-far` and not a single slow lesson `pre-far-slow`.
 The composition is the same, only the order differs.
 
 ## The built-in checks: a match byte for byte

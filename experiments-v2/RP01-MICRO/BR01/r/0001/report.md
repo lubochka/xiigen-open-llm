@@ -1,14 +1,14 @@
 # BPE-REALIZED-MERGE-COUNT-01: the choice of a merge by the number of executable replacements
 
-execution_status: `COMPLETED`. Two builds, two independent child processes in the order A → B, one meaningful training in each; the journal `intent.jsonl` is finished by the record `A-and-B-completed`, the controller worked for 1244.7 ms.
+execution_status: `COMPLETED`. Two builds, two independent child processes in the order A → B, one meaningful training in each; the journal `intent.jsonl` ends with the record `A-and-B-completed`, the controller worked for 1244.7 ms.
 
-learning_validity: `VALID_FOR_NAMED_UNIT`. The trained unit is the native `Tokenizer.BpeTokenizer`. In both arms the state really changed: the vocabulary 256 → 257, the table of merges 0 → 1 record, the hash of the state before and after differs. The control tokenizer `C`, received through `Save` → `Position = 0` → `Load`, was not trained: its hash before and after matches the initial one in both arms.
+learning_validity: `VALID_FOR_NAMED_UNIT`. The trainable unit is the native `Tokenizer.BpeTokenizer`. In both arms the state really changed: the vocabulary 256 → 257, the table of merges 0 → 1 record, the hash of the state before and after differs. The control tokenizer `C`, obtained through `Save` → `Position = 0` → `Load`, was not trained: its hash before and after matches the initial one in both arms.
 
 hypothesis_status: `SUPPORTED_FOR_NAMED_METRIC`, the profile lambda and the token_count of the training corpus. On the profile comment and on the whole panel EXAM a deterioration is recorded; it is shown below next to the gain.
 
 The sources: `A.json`, `B.json`, `comparison.json`, `intent.jsonl`, `A-initial-state.json`, `A-final-state.json`, `B-initial-state.json`, `B-final-state.json`, `../../source-copy-manifest.json`, `../../preparation-notes.json`. There are no unperformed arms and no values `UNKNOWN`.
 The source of the code: commit `883496bca18113bf37e0afe683c75b05a0075048`, blob `d7c5e693…` (`01.Tokenizer/BpeTokenizer.cs`), blob `ad3eed61…` (`01.Tokenizer/RegexSplitter.cs`).
-The executor: the default model of the session (Claude Opus 5 in Claude Code). The check is a self-check by the saved raw files; it is not called an independent review.
+The executor: the default model of the session (Claude Opus 5 in Claude Code). The check is a self-check against the saved raw files; it is not called an independent review.
 
 ## What was changed
 
@@ -62,9 +62,9 @@ The numbers from section 5 of the card were a prediction derived from the code b
 
 **Not measured:** the peak memory, the retained heap, the video memory, the behaviour with vocab320, the whole KNN chain, the accuracy of the neural network and the quality of the answers.
 
-## The border of the conclusion and the candidate of a correction
+## The limit of the conclusion and the candidate correction
 
-The experiment isolates **one** choice of a merge with a vocabulary of 257. It does not prove a use with a vocabulary of 320, does not evaluate the chain `KnnLogicalUnit.Train` → `Vectorize` → HNSW and does not replace its result by compression. It does not show that the standard BPE is wrong: the overlapping count is known and is kept on purpose in other cards of the family. Something else is shown: an alternative aim of the choice really changes the first merge and redistributes the limited budget of merges between the subject profiles, with a measured price.
+The experiment isolates **one** choice of a merge with a vocabulary of 257. It does not prove a benefit with a vocabulary of 320, does not evaluate the chain `KnnLogicalUnit.Train` → `Vectorize` → HNSW and does not substitute compression for its result. It does not show that the standard BPE is wrong: the overlapping count is known and is kept on purpose in other cards of the family. Something else is shown: an alternative aim of the choice really changes the first merge and redistributes the limited budget of merges between the subject profiles, with a measured price.
 
 Separately: the gain on the training corpus (−1 token) and the loss on the panel EXAM (+1 token) point in different directions. On this material the choice by the number of executable replacements compresses better what it learned on and compresses the held-out panel as a whole worse.
 
@@ -72,4 +72,4 @@ The candidate is written out in `candidate.md`: the place of a possible change o
 
 ## The preparation of the site
 
-The preparation of the host is completely my work; the divergences are recorded in `../../preparation-notes.json`. Three of them influenced the launch: there is no PowerShell 7 on the machine, so the literal script is executed by Windows PowerShell 5.1; in Windows PowerShell 5.1 the object `Start-Process -PassThru` loses the process handle and returns an empty return code of a successful build, so one line `$Build.Handle | Out-Null` is added; because of this the first attempt broke off at the preparation already after the creation of `execution.claim`, so the capture of the claim was moved from `CreateNew` to an exclusive holding of the existing file for the whole time of the launch. The claim file was not deleted. The hard ban of a repetition is not weakened: `r/0001` was absent before the launch, the wrapper and the controller both check it, every child creates `training-A.claim` / `training-B.claim` through `CreateNew`. The factor, the data, the budget and the measurements did not change.
+The preparation of the host is completely my work; the divergences are recorded in `../../preparation-notes.json`. Three of them influenced the launch: there is no PowerShell 7 on the machine, so the literal script is executed by Windows PowerShell 5.1; in Windows PowerShell 5.1 the object `Start-Process -PassThru` loses the process handle and returns an empty return code of a successful build, so one line `$Build.Handle | Out-Null` is added; because of this the first attempt broke off at the preparation already after the creation of `execution.claim`, so the capture of the claim was moved from `CreateNew` to an exclusive holding of the existing file for the whole time of the launch. The claim file was not deleted. The hard ban on a repetition is not weakened: `r/0001` was absent before the launch, the wrapper and the controller both check it, every child creates `training-A.claim` / `training-B.claim` through `CreateNew`. The factor, the data, the budget and the measurements did not change.

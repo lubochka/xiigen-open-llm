@@ -1,7 +1,7 @@
 # Experiment 93: the fork "the set or the affected row" was repeated on ten lessons of recovery too: a wide one is three times better for the set, a narrow one twice as good for the affected row
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -14,7 +14,7 @@ quantities and came true on both: the affected row **+0.2251** (I expected +0.0�
 
 The raw files: [the summary](n63c-probe.json),
 [a narrow recovery](A_narrow_recovery/dose-curve.json),
-[a wide recovery](B_broad_recovery/dose-curve.json), [the course of the work](progress.log),
+[a wide recovery](B_broad_recovery/dose-curve.json), [the work log](progress.log),
 the card: [COLLISION-RECOVERY-BREADTH-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-RECOVERY-BREADTH-01.md).
 
 ## Both built-in checks are passed
@@ -25,7 +25,7 @@ divergences. The twenty-second exact reproduction in a row.
 
 ## The answer
 
-The ten lessons of recovery in arm B went so: 3 to the affected row, 3 to the near one, 2
+The ten lessons of recovery in arm B were distributed as follows: 3 to the affected row, 3 to the near one, 2
 to the middle one, 2 to the far one.
 
 | Row | Reference | A: a narrow recovery | B: a wide one | Damage A | Damage B |
@@ -36,12 +36,12 @@ to the middle one, 2 to the far one.
 | far | −0.2692 | −0.3367 | **−0.0869** | −0.067 | **+0.182** |
 | **the sum of the set** | **+1.0630** | **+0.2331** | **+0.7090** | −0.830 | **−0.354** |
 
-Kept of the advantage of the set: **21.9 %** at a narrow recovery against **66.7 %** at
+Share of the advantage of the set kept: **21.9 %** with a narrow recovery against **66.7 %** with
 a wide one, **three times more** with the same number of lessons.
 
-## The fork did not disappear: better on both quantities at once did not come out
+## The fork did not disappear: being better on both quantities at once did not work out
 
-| What we compare | Narrow | Wide | Who is better |
+| What we compare | Narrow | Wide | Which is better |
 |---|---:|---:|---|
 | the affected row | **+0.5087** | +0.2251 | **narrow, twice** |
 | the sum of the set | +0.2331 | **+0.7090** | **wide, three times** |
@@ -52,17 +52,17 @@ is bad for the affected row.
 
 ## But a wide recovery has something that a narrow one does not
 
-All three outside rows came out **above their reference points** at a wide recovery:
+All three outside rows came out **above their reference points** with a wide recovery:
 +0.056, +0.018 and +0.182. That is, ten lessons not only cancelled the damage done to them by
 the portion but also raised them above the original level.
 
-At a narrow recovery all three stayed **in minus**: −0.155, −0.280, −0.067.
+With a narrow recovery all three stayed **in minus**: −0.155, −0.280, −0.067.
 
 And three lessons were enough to pull the affected row out of −0.476 to **+0.225**, that
 is after all across zero: this is exactly the symmetry "three lessons down, three up" that
 experiment 92 found.
 
-| Lesson | The advantage of the affected row | What was taught |
+| Lesson | The advantage of the affected row | What it was trained on |
 |---:|---:|---|
 | 90 | −0.4759 | wrong, the bottom |
 | 91 | −0.2157 | right, to the affected one |
@@ -73,9 +73,9 @@ experiment 92 found.
 
 ## What follows from here for the product
 
-1. **The procedure after an incident depends on what is dearer.** If the set is dear, distribute
-   the recovery widely: three times more kept advantage for the same bill. If
-   a concrete affected row is dear, narrowly: its return is twice as good.
+1. **The procedure after an incident depends on what is more valuable.** If the set is valuable, distribute
+   the recovery widely: three times more kept advantage for the same count of lessons. If
+   a particular affected row is valuable, narrowly: its return is twice as good.
 2. **A wide recovery is a reasonable default choice.** It pulls the affected row
    out of minus (from −0.476 to +0.225) and leads all outside rows above their
    reference points. A narrow one repairs one and leaves three damaged.
@@ -98,7 +98,7 @@ experiment 92 found.
 6. **The advantage is measured** and not the overall quality of the model.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 

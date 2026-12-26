@@ -1,7 +1,7 @@
 # Experiment 80: the contributions are separated: the silence of the source gives 87.7 % of the gain, the addition of lessons of repair 12.3 %; the conclusion of experiment 79 is confirmed in a pure form
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is a real Transformer of the project with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -14,7 +14,7 @@ hypothesis_status: `SUPPORTED_FOR_NAMED_METRIC`: the prediction was declared in 
 The raw files: [the summary](n63c-probe.json),
 [the arm where the source works](A_source_kept/dose-curve.json),
 [the arm with the silent source and an equal repair](B_source_cut_equal_repair/dose-curve.json),
-[the course of the work](progress.log),
+[the work log](progress.log),
 the card: [COLLISION-SOURCE-CUTOFF-ISOLATED-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-SOURCE-CUTOFF-ISOLATED-01.md).
 
 ## What was being separated
@@ -23,7 +23,7 @@ Experiment 79 showed a gain of +1.252 from switching off the source, but its arm
 lessons of repair instead of fifty. I named this non-separation in the limits of that report
 directly. Here it is closed.
 
-The device is the reverse one. Experiment 79 kept **the number of lessons** equal. This experiment keeps **the number
+The technique is the reverse one. Experiment 79 kept **the number of lessons** equal. This experiment keeps **the number
 of lessons of repair** equal, exactly fifty in both arms, and lets the total number of lessons
 shrink from a hundred to seventy.
 
@@ -57,9 +57,9 @@ The middle and the lower ones differ **only in the addition of thirty lessons of
 
 **The conclusion of experiment 79 is confirmed in a pure form.** Almost nine tenths of the gain came exactly from
 the spoiled source ceasing to feed the outdated text. The addition of repair helped but
-six times more weakly.
+six times less.
 
-With this separation an honest comparison of the levers looks so:
+With this separation an honest comparison of the levers looks like this:
 
 | Lever | The gain to the sum of the set | Experiment |
 |---|---:|---|
@@ -81,7 +81,7 @@ repaired. This agrees with the whole thread: while the contradiction comes in, t
 fighting it and not on the recovery.
 
 The comparison is **indicative and not strict**: the settings of experiments 76 and 79–80 differ not only in
-the state of the source (there was a sharing of the repair between three there, here the repair goes to one row).
+the state of the source (there the repair was shared between three rows, here it goes to one row).
 The direction is reliable, the exact multiplier is not.
 
 ## How much is recovered over seventy lessons
@@ -112,19 +112,19 @@ which the repair does not touch, recovers worst of all.
 
 1. **One run per arm.**
 2. **The arms differ in the total number of lessons** (100 against 70): this is the reverse side of
-   the number of lessons of repair differing in experiment 79. The two experiments together take the question into a fork;
-   separately neither gives the full picture. That is exactly why the shares are counted by three
-   points and not by two.
+   the number of lessons of repair differing in experiment 79. Together the two experiments bracket the question;
+   separately neither gives the full picture. That is exactly why the shares are computed from three
+   points and not from two.
 3. **The comparison with experiment 79 is between experiments**, but check 3 proved the match of all seventy
    lessons byte for byte, so here this comparison is strict and not approximate.
 4. **The comparison with experiment 76 is indicative**: the settings differ not only in the state
    of the source.
-5. **There is one moment of the switching off**, after the fortieth lesson.
+5. **There is one switch-off moment**, after the fortieth lesson.
 6. **The repair goes only to the place of the collision**, without sharing with the neighbours.
 7. **The advantage is measured** and not the overall quality of the model.
 8. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-9. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+9. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 

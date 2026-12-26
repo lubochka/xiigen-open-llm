@@ -5,9 +5,9 @@
 
 [Contract 120](../../fixes-based-on-experiments/120-executor-context-and-test-repair-contract-2026-11-02.md) is mandatory: before a new audit/assignment read freshly and in full local/canonical AGENTS, CLAUDE, the 12 main skills and the additional experiment-design/test-integrity by role; restore truncations. The model is the default one without an override. This entry does not permit a run and does not change the data, budget, commands or the queue.
 
-**The addressed boundary LEARN/METRIC:** Keep the assigned lesson/RowId and before→factor→after by an independent gold; margin/hash/update do not replace the right answer. The positive control holds the former right answer, the negative one shows a lost/unacquired row; gained/lost TRAIN and EXAM separately. Distinguish the scale, the denominator, the trajectory mean, last-pre-update and the final checkpoint; unknown is not 0. The negative witness is an identical outcome at gained/lost or a substitution of the final by the average; the positive one — the same raw give the right row-by-row output. A recount of the kept raw is a separate check of the meter with Train0; it does NOT replace the mandatory updates/training cycle of this card. Do not add new unassigned auxiliary training; a source proof, a scientific launch and a formatter check have different statuses.
+**The addressed boundary LEARN/METRIC:** Keep the assigned lesson/RowId and before→factor→after against the independent gold; margin/hash/update do not replace the right answer. The positive control holds the earlier correct answer, the negative one shows a lost/unacquired row; gained/lost TRAIN and EXAM separately. Distinguish the scale, the denominator, the trajectory mean, last-pre-update and the final checkpoint; unknown is not 0. The negative witness is an identical outcome at gained/lost or a substitution of the final by the average; the positive one — the same raw give the right row-by-row output. A recount of the kept raw is a separate check of the meter with Train0; it does NOT replace the mandatory updates/training cycle of this card. Do not add new unassigned auxiliary training; a source proof, a scientific launch and a formatter check have different statuses.
 
-**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value by an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Pass to the author unavailable source data, a disputed contract or the need of a new API/scientific experiment; do not replace them with a convenient analogue. With the current assignment for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
+**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value according to an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Hand over to the author any unavailable source data, a disputed contract or the need for a new API/scientific experiment; do not replace them with a convenient analogue. With the current task for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
 <!-- EXECUTOR-CONTEXT-120:END -->
 
 
@@ -18,7 +18,7 @@
 <!-- END full-catalogue-learning-2026-10-27 -->
 <!-- BEGIN result-navigation-2026-10-27 -->
 **Accounting of the execution of 27.10.2026: RESULT_RECORDED:** [report 1](<C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/CDG63/results-01/report.md>).
-These are links to the saved results, not a new run and not a general verdict of success of the whole card. The lower preliminary protocol is kept; its old NOT_RUN does not cancel the found run. A later new recipe is not counted as executed merely because of a historical report. A repeat of the original scenario is not assigned by this update.
+These are links to the saved results, not a new run and not a general verdict of success of the whole card. The preliminary protocol below is kept; its old NOT_RUN does not cancel the found run. A later new recipe is not counted as executed merely because of a historical report. A repeat of the original scenario is not assigned by this update.
 
 **Continuation:** [the single index and the new queue Q](00-execution-index.md#next-contract). The presence of open corrections does not mean an absence of new experiments. Before any repeat reconcile the exact ID/attempt with the report; do not launch an already completed run and do not overwrite its output. On STOP/NEXT from Luba stop the previous work immediately; do not continue its reports, retries or checks instead of the new ID.
 <!-- END result-navigation-2026-10-27 -->
@@ -100,7 +100,7 @@ happened before the lesson 290.
 6. **The nearest outside row and the third row** at the lesson 410: whether the conclusion of the experiment 138 about
    the protection of the neighbours holds at a twice longer stretch.
 7. **The training indicators** at the end — the fourth check in a row of their link with the result.
-8. **The full expense** in three separate numbers: the lessons of acquisition, the lessons of the arms, the steps of preference
+8. **The full expense** as three separate numbers: the lessons of acquisition, the lessons of the arms, the steps of preference
    training; plus the measurement passes and the time.
 
 ## The main prediction
@@ -166,12 +166,12 @@ three parts two meaningful ones came true. Experiment 138 — **came true in all
    not measured in this experiment.
 2. **One length of the window of averaging — forty lessons.** Other lengths of the window are not checked.
 3. **One length of the interval, 23.**
-4. **One filler**, a foreign distant row.
+4. **One filler**, another, distant row.
 5. **Only the repaired row is checked for stability.** The stability of the neighbouring and the third rows
    to the stopping point is measured, but the main prediction about them is not made.
 6. **Averaging over a cycle is one of the possible mendings of the yardstick.** Averaging over several
    held-out pairs is not checked and stays a separate direction.
-7. **One training rate is checked**, the full one.
+7. **One learning rate is checked**, the full one.
 8. **The state of the optimizer is common to the two trainers**, as in all arms of the thread beginning with experiment 119.
 9. **The row Magnitude is not a clean held-out yardstick**: it is taught directly in the block before the window.
 10. All readings are taken with a forced feeding of the right prefix; free generation

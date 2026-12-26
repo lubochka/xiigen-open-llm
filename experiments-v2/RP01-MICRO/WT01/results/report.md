@@ -18,7 +18,7 @@ Why this place is a participation in the training: a lesson writes the coefficie
 
 ## What it was checked on
 
-Four lessons (the new subject "boundaries of the system", the new subject "a cross-level graph of a business process", the old positive subject "tracing of code", the negative control "a translation of a greeting") and six held-out examination rows that do not match the training ones. The examination is given only as the text of the request, the reference remains in the test bench. The planned and the actual consumption matched: 2 calls of the training per arm (an empty initial one and a non-empty one, 4 in all), 72 presentations of rows each (144 in all), 12 readings of the examination each (24 in all). There were no superfluous operations, repeated starts and additional sets.
+Four lessons (the new subject "boundaries of the system", the new subject "a cross-level graph of a business process", the old positive subject "tracing of code", the negative control "a translation of a greeting") and six held-out examination rows that do not match the training ones. The examination is given only as the text of the request, the reference remains in the test bench. The planned and the actual expense matched: 2 calls of the training per arm (an empty initial one and a non-empty one, 4 in all), 72 presentations of rows each (144 in all), 12 readings of the examination each (24 in all). There were no superfluous operations, repeated starts and additional sets.
 
 ## What came out
 

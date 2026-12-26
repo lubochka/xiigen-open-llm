@@ -104,8 +104,8 @@ chosen and rejected must be full answers to the same visible prompt; preserve al
     "chosen": "The visitor is allowed to enter the hall.",
     "rejected": "The visitor is able to enter the hall.",
     "error_tag": "permission_capability_confusion",
-    "rationale": "The context keeps the right of entry but directly excludes the current physical ability to pass. The rejected replaces permission by capability.",
-    "simple_check": "The context keeps the right of entry but directly excludes the current physical ability to pass. The rejected replaces permission by capability.",
+    "rationale": "The context keeps the right of entry but explicitly excludes the current physical ability to pass. The rejected replaces permission by capability.",
+    "simple_check": "The context keeps the right of entry but explicitly excludes the current physical ability to pass. The rejected replaces permission by capability.",
     "counterexample": "With another sufficient context the competing modal meaning can become right; do not train \"permitted is always better than able\". The similarity of words or the length of the answer does not determine the preference.",
     "status": "PUBLIC_REFERENCE_NOT_GENERATED",
     "metadata": {
@@ -132,8 +132,8 @@ chosen and rejected must be full answers to the same visible prompt; preserve al
     "chosen": "The operator is able to print the document.",
     "rejected": "The operator is allowed to print the document.",
     "error_tag": "permission_capability_confusion",
-    "rationale": "The physical/technical possibility is confirmed, the permission is directly absent. The rejected wrongly turns capability into permission.",
-    "simple_check": "The physical/technical possibility is confirmed, the permission is directly absent. The rejected wrongly turns capability into permission.",
+    "rationale": "The physical/technical possibility is confirmed, the permission is explicitly absent. The rejected wrongly turns capability into permission.",
+    "simple_check": "The physical/technical possibility is confirmed, the permission is explicitly absent. The rejected wrongly turns capability into permission.",
     "counterexample": "With another sufficient context the competing modal meaning can become right; do not train \"permitted is always better than able\". The similarity of words or the length of the answer does not determine the preference.",
     "status": "PUBLIC_REFERENCE_NOT_GENERATED",
     "metadata": {

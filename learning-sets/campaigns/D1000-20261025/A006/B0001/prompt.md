@@ -429,8 +429,8 @@ chosen and rejected must be full answers to the same visible prompt; preserve al
     "chosen": "The photographer saw a bride.",
     "rejected": "The photographer saw a dog.",
     "error_tag": "false_typo_correction",
-    "rationale": "Raw contains a correct independent word; the rejected replaces it without a ground by another similar word.",
-    "simple_check": "Raw contains a correct independent word; the rejected replaces it without a ground by another similar word.",
+    "rationale": "Raw contains a correct standalone word; the rejected replaces it with another similar word without grounds.",
+    "simple_check": "Raw contains a correct standalone word; the rejected replaces it with another similar word without grounds.",
     "counterexample": "If raw really arose from a documented typo, this is another scenario: a provenance and a visible resolving context are needed and not a universal do-not-correct rule.",
     "status": "PUBLIC_REFERENCE_NOT_GENERATED",
     "metadata": {

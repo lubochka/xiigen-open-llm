@@ -13,7 +13,7 @@ points, ten lessons and forty, with a completely identical beginning of the stre
 three quarters of what eighty give. Forty give **+0.115492**, that is practically everything.
 The main prediction of the card (+0.06…+0.11 and +0.11…+0.17) came true in both arms.
 
-## The first check of the card: the composition of both arms by the labels of the lessons
+## The first check of the card: the composition of both arms from the labels of the lessons
 
 | Arm | Lessons 1–100 | The block of the own row | Window | Repair | Total |
 |---|---|---|---|---|---:|
@@ -46,7 +46,7 @@ and the fifty-eighth exact comparisons in a row in this thread.
 | The own row last, experiment 120 | 100 | 80 | +0.120240 | 100 % |
 | **Forty lessons of the own row, experiment 121** | **100** | **40** | **+0.115492** | **96 %** |
 | The short window, experiment 116 | 0 | — | +0.113648 | — |
-| **Ten lessons of the own row, experiment 121** | **100** | **10** | **+0.091929** | **76 %** |
+| **Ten lessons of its own row, experiment 121** | **100** | **10** | **+0.091929** | **76 %** |
 | Expensive foreign lessons, experiments 118–120 | 100 | 0 (a reference) | +0.028757 | 24 % |
 | Cheap foreign lessons, experiment 119 | 100 | 0 (a reference) | +0.002593 | 2 % |
 
@@ -123,7 +123,7 @@ almost restored, would not be enough: the neighbour is at the bottom at this mom
 | Cheap foreign lessons, experiment 119 | +0.482055 | +0.505138 |
 | Expensive foreign lessons, experiments 118–120 | +0.475291 | +0.411111 |
 | The own row last, experiment 120 | +0.451314 | +0.391121 |
-| **Ten lessons of the own row, experiment 121** | **+0.430167** | **+0.426793** |
+| **Ten lessons of its own row, experiment 121** | **+0.430167** | **+0.426793** |
 | A hundred lessons to the own row, experiment 118 | +0.416470 | +0.436928 |
 | **Forty lessons of the own row, experiment 121** | **+0.365804** | **+0.402229** |
 
@@ -156,7 +156,7 @@ at ten lessons. In fact it came out 76 per cent, faster than the second moment f
 to the first moment with a coefficient of 0.9 (after ten lessons 35 per cent remains). The right
 sign, an overstated deficit.
 
-## What follows from here
+## What follows from this
 
 1. **Ten lessons are already almost everything.** Three quarters of the transfer return over ten repetitions
    of the very material by which the correction is later done. This is the cheapest of the ways found in the thread
@@ -194,10 +194,10 @@ in the total number of lessons before the window (110 against 140); the estimate
 more than half of the difference between them, so the step "ten → forty" is not separated. The zero point
 of the curve is a reference and not a measurement: in it eighty lessons of the own row stand before the foreign ones and
 not after; it also has seventy more lessons before the window, that is the comparison with it
-understates the effect of the dose and does not overstate it. The foreign row is one concrete row, the farthest one, `Negate`;
+understates the effect of the dose and does not overstate it. The other row is one specific row, the farthest one, `Negate`;
 the fourth row receives lessons in both arms and is not an untouched control. The share
 of the pit won back is senseless in both arms (in arm A the pit is small and positive, in arm B
-negative) and is not used in the conclusions. One form of the mistake, a swap of the branches. The rate
+negative) and is not used in the conclusions. One form of the error is a swap of the branches. The rate
 of all lessons is one, `3e-3`; preference steps are not used. Experiments 87 and 97–99 showed
 that the numbers are tied to the row and to the rate, so the numbers refer to these rows and this
 rate, and only the sign transfers. The node records the right characters of the answer only for

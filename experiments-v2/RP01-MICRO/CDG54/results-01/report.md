@@ -167,7 +167,7 @@ of interference.
    before the window. Here this did not hinder: it was used as a measure of how well the practice is kept.
 6. **One run per arm.** A difference of less than about 0.03 by the final level
    of the damaged row is not interpreted; the found difference of 0.161 is five times larger than the threshold.
-7. All indicators are taken with a forced feeding of the right prefix; free generation was not
+7. All indicators were taken with a forced feeding of the right prefix; free generation was not
    measured.
 8. This is a diagnostic instrument. The product code was not changed, the cards of other experiments were not changed.
 

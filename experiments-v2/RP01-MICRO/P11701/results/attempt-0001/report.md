@@ -34,7 +34,7 @@ lines 317–331; the threshold is declared by line 257, the minimum of common wo
 `TrySelectKnnCandidate`, lines 370–418. The fingerprint of the source file
 `71e113af65f6c5e6a8cc12d6f9164da951a5cb8c59a3bff2e614b603c1907585`.
 
-Where the lesson writes the skill and who reads it: `ExecutorUnit.TrainOnExample`, lines 458–519,
+Where a lesson writes the skill and who reads it: `ExecutorUnit.TrainOnExample`, lines 458–519,
 puts the translation into the exact memory by the pair "topic and source" and into the memory of nearest examples at once under
 three addresses: the canonical key of the lesson, the signature prefix and the structural signature (lines
 478–485). It is read by the same class in `Execute`.

@@ -80,7 +80,7 @@ The actual answers of the panel and the right answers:
 | E1 | `C# result sign: 8-3 =` | `+` | `-` | `-` | `-` | `-` |
 | E2 | `C# result sign: 3-8 =` | `-` | `-` | `-` | `-` | `-` |
 
-**The price of the real transition of the training.** A = 4 updates of the optimizer and 8 presentations of pairs. B = 8 updates of the optimizer, 4 ordinary training sequences and the same 8 presentations of pairs. B − A = +4 updates of the optimizer and +4 training sequences. The full computational price of the arms is **not equal**; the comparison is honest only with an equal number of preference steps, as the passport prescribed.
+**The cost of a real training transition.** A = 4 updates of the optimizer and 8 presentations of pairs. B = 8 updates of the optimizer, 4 ordinary training sequences and the same 8 presentations of pairs. B − A = +4 updates of the optimizer and +4 training sequences. The full computational price of the arms is **not equal**; the comparison is honest only with an equal number of preference steps, as the passport prescribed.
 
 The time, the processor, the memory:
 

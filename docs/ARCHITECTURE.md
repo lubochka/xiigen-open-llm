@@ -98,7 +98,7 @@ The portable contention of the mutation lease is a separate sidecar contract,
 `DesignConversionDeterministicMutationLock`, and not a renaming of the Windows
 delete-share oracle. Before writing the authority, the checkpoint, the run/local-promotion
 journals and the activation registry the code must obtain the common lease: Windows
-classifies only share/lock of violations `32/33`, Linux/WSL counts as
+classifies only share/lock violations `32/33`, Linux/WSL counts as
 contention only the error errno `11` received inside the narrow acquire path
 of this sidecar: either when the .NET layer opens the file or at our
 `flock(LOCK_EX|LOCK_NB)`. Any other `IOException`, including a raw errno `11`
@@ -531,7 +531,7 @@ Key interfaces used at each step:
 
 ## 3. Continuous Learning Pipeline Data Flow (14.ContinuousLearning)
 
-This layer is responsible for the path "permitted training data → changed state of the model → saved result". It is important to keep three different things apart: DPO pairs first live as a saved set with a checked passport in the repository; `IncrementalTrainer` already has a real common LoRA/DPO path through `StableDpoTrainingExecutor` and `11.DPO:DpoTrainer`; the current command for continuing orchestration so far updates the memory of nearest examples and the route choice weights in `OrchestrationPlanMachine` and not the neural weights of the common trainer.
+This layer is responsible for the path "permitted training data → changed state of the model → saved result". It is important to keep three different things apart: DPO pairs first live as a saved set with a checked passport in the repository; `IncrementalTrainer` already has a real common LoRA/DPO path through `StableDpoTrainingExecutor` and `11.DPO:DpoTrainer`; the current command for continuing orchestration for now updates the memory of nearest examples and the route choice weights in `OrchestrationPlanMachine` and not the neural weights of the common trainer.
 
 ```mermaid
 flowchart LR
@@ -580,7 +580,7 @@ the chosen/rejected side of DPO. Therefore paid bytes can be an instrument of me
 but not a source of gradient.
 
 `FrozenReferenceCorpus.Build` accepts the name, the version, the caller-supplied UTC time of
-freezing and the entries. Version and `FrozenAtUtc` enter the canonical SHA-256, therefore
+freezing and the entries. Version and `FrozenAtUtc` are part of the canonical SHA-256, therefore
 the next freezing gets a new identity even with the same logical entries.
 The corpus admits exactly one `DomainTag` and one `SubjectId`, deterministically
 sorts the entries by id, publishes count/list/hash and rejects, failing closed,
@@ -594,7 +594,7 @@ known-positive pairs for the false miss and known-negative pairs for the false h
 Every `ReferenceMatchingCalibrationPair` carries `ReferenceEntryId`; when a
 calibration is created, this id is looked up in the corpus, and the hash of the normalized `ReferenceAnswer`
 is compared with the exact paid-reference hash of this entry. This way arbitrary pairs
-cannot be signed with the hash of a foreign corpus. The calibration result stores the
+cannot be signed with the hash of another corpus. The calibration result stores the
 false-miss count/rate and the false-hit count/rate separately; the canonical `ResultSha256`
 v2 binds the numbers to `CorpusSha256`, the rule identity/version, the calibration-set
 hash and the full ordered membership list of `known_positive`/`known_negative`
@@ -649,7 +649,7 @@ rule for other domains, not a teacher, not a training path and not DPO.
 `44.DesignConversionDomain/DesignConversionReferenceMatchingRule.cs` adds a
 design-to-code adapter for the same generic contract. The payload stays typed
 canonical JSON (`domain_tag`, `subject_id`, `pattern_id`, `role`, `visual_axis`,
-`markup_axis`), where `PatternId` is fixed as `design-to-code`, and the roles
+`markup_axis`), where `PatternId` is pinned as `design-to-code`, and the roles
 are asymmetric: `student_candidate` is compared with `paid_reference`. The raw JSON
 matcher checks only the full upstream-admitted payload contract; by itself it does not
 prove that arbitrary JSON was created by the server. The caller must serialize
@@ -680,7 +680,7 @@ payload is strict canonical JSON with the schema
 `orchestration-task-decomposition`, the pattern `ilearning-orchestrator` and the roles
 `student_candidate` → `paid_reference`. The binding intentionally does not use
 `FrozenReferenceEntry.EntryId`, because the entry id hashes the answer itself; instead
-of it both sides must match by the non-circular `reference_case_id`,
+of it both sides must match on the non-circular `reference_case_id`,
 `scenario_id` and the canonical `source_entity_fingerprint`.
 
 The matcher counts only the structure candidate/reference: exact step-id coverage,
@@ -1441,7 +1441,7 @@ the path is not trusted a second time.
 Before the strict loader the runner scans only the checkpoints of this model and looks for a
 pending journal. One matching journal is admitted to recovery; several
 journals, a foreign journal or trainer/sealer bytes without a final manifest and without
-a journal give fail-closed. An already sealed step without a journal is first opened as
+a journal lead to a fail-closed refusal. An already sealed step without a journal is first opened as
 a normal parent, therefore a broken-off step 2 after a published step 1
 is restored as a continuation and not as a new cold start. If all fields matched and
 the orphan `weights.bin` has the same bytes as the trainer policy, the runner
@@ -1584,13 +1584,13 @@ flowchart LR
 The upper level first decides whether a pair of answers may be used: it checks
 the licence and the provenance and does not allow the training sample and the held-out
 evaluation sample to intersect. Only after this does the tokenizer pack the preferred and
-the declined answers into tensors of the shape `[1, context length]`. The low-level
+the rejected answers into tensors of the shape `[1, context length]`. The low-level
 `DpoTrainer` does not repeat these checks and cannot give itself the right to
 change the model: before computing gradients it requires a valid server
 permission.
 
-The frozen reference model evaluates both answers without gradients, while the trained
-model builds graphs for both answers. The contributions of all permitted pairs are accumulated
+The frozen reference model evaluates both answers without gradients, while the
+model being trained builds graphs for both answers. The contributions of all permitted pairs are accumulated
 and lead to one optimizer step. Then the trainer writes two
 temporary files completely and moves into the final place first the weights
 `dpo_policy_step_*.bin` and last the metrics `dpo_step_*.json`. The presence of both
@@ -1605,7 +1605,7 @@ flowchart TD
     Packed["Packed tensors<br/>[1, context length]"]
     Capability["Server permission<br/>to change the model"]
     Reference["The frozen<br/>reference model"]
-    Policy["The trained model"]
+    Policy["The model being trained"]
     Aggregate["Accumulate the contribution<br/>of all permitted pairs"]
     Optimizer["One optimizer step"]
     Temporary["Write the temporary weights<br/>and metrics completely"]
@@ -1651,7 +1651,7 @@ If a remote uploader is not configured, the built-in mode
 - the kind of publication is `LocalOnlyNoRemoteAttempt`, and the state is `NotUploaded`;
 - `UploadAttempted`, `ExternalCloudUploadAttempted` and
   `Manifest.ModelServerUploadAttempted` stay false;
-- `Manifest.ModelServerPromotionClaimed` and the sign that the server loading was checked
+- `Manifest.ModelServerPromotionClaimed` and the flag that the server loading was checked
   stay false;
 - `product_ready` stays false, and there is no proof of deployment.
 
@@ -1691,7 +1691,7 @@ structured result `CANCELLED` before the errors of the input arguments, without
 throwing an exception. After the atomic replacement of the authority file the
 commit has already happened: the caller token is no longer used for reading again, for
 the index or for the custody tail. A failure of this recoverable tail returns a successful
-result with an explicit mark about a deferred repair and not the false answer "nothing was
+result with an explicit note about a deferred repair and not the false answer "nothing was
 written"; after the commit the prepared custody data are not deleted by the scenario
 of a cancelled call.
 
@@ -1717,7 +1717,7 @@ Inner forward slashes that separate the namespace from the model are permitted i
 identifier: for example, `organization/model@revision`. At the same time the boundary
 rejects absolute Unix paths, absolute and relative paths with a Windows drive
 letter (`C:/private/model` and `C:private/model`), network UNC paths, back
-slashes, the traversal segments `.` and `..`, and HTML and JSON markup. It is impossible to forbid all
+slashes, the traversal segments `.` and `..`, and HTML and JSON markup. The boundary must not forbid all
 forward slashes: this would destroy an ordinary public name
 `organization/model@revision`.
 
@@ -1884,7 +1884,7 @@ Production configuration now constructs that repository-owned start request befo
 
 The publisher also revalidates the direct-call boundary and now requires `CurrentDpoDatasetManifest` on every repository-owned start request before it publishes. Even though `IncrementalTrainer` already reopens the current sealed DPO dataset and compares it with the accepted rows on the normal training path, a direct `PublishNext` caller cannot substitute a different sealed DPO manifest for the same session or supply provenance only as a publication argument. The publisher compares the durable session binding — repository-relative manifest path plus sealed manifest SHA-256 — with the caller-supplied DPO identity before the checkpoint writer can create `weights.bin`, publisher-owned staging files, or `manifest.json`; absence of the session binding, a different path, or a matching path with a different sealed manifest hash all fail closed before writes. `RepositoryCheckpointPublisher_RevalidatesCurrentDpoManifestBindingBeforePublication` deterministically proves two small fixture branches: a mismatched current/caller DPO manifest returns fail-closed and leaves the next checkpoint files absent, while the same bound manifest still publishes and reopens as sealed. The null-binding regression test proves that a resumed session with no current DPO binding fails even when the caller supplies a valid sealed DPO identity, and it leaves weights, manifest and publisher-owned staging leaves absent. These tests prove only this storage/provenance guard over deterministic fixture bytes; they do not prove a real teacher run, DPO corpus quality, training quality, model quality, fresh clone materialization, or Git publication.
 
-The current integration slice connects this publisher with the production path `IncrementalTrainer`. If the session began from a sealed repository-owned parent checkpoint `000001`, the trainer first passes the usual acceptance boundaries: DPO/transaction admission, the creation of a durable candidate, the supervised update, the checks that the base weights did not change, that the adapter parameters are finite and that there is an adapter delta. If the repository-owned start was a permitted cold start from the retained base, the same accepted boundary must end with a first-step publication: the first model becomes `training-artifacts/models/.../checkpoints/000001/{weights.bin,manifest.json}` with `ParentCheckpoint = null`, the exact human reason and the exact sealed DPO binding from the start request of the session itself. This is needed so that the next process called the loader, found `000001` and continued, and did not begin from zero again. The public path `TrainAsync` without a transaction stops any repository-owned session with an error before the model is changed and the files are saved, because only `transaction.CompleteCandidate` confirms that the result is accepted and reliably secured. Only after a successful acceptance does the trainer call the publication bridge and seal the first/child checkpoint in the same branch `training-artifacts/models/.../checkpoints`; an absent or mismatched current sealed DPO binding stops the path before the child checkpoint is published. The manifest `000002` for resume is opened as sealed and contains the parent identity of `000001`: the repository-relative manifest path, the step, the parent weights SHA-256 and the byte length. If the update is rejected or the training step fails before the accepted boundary, the next `weights.bin` and `manifest.json` are not published. If the publication bridge cannot seal the checkpoint, the trainer returns a fail-closed result instead of an adapter-only success.
+The current integration slice connects this publisher with the production path `IncrementalTrainer`. If the session began from a sealed repository-owned parent checkpoint `000001`, the trainer first passes the usual acceptance boundaries: DPO/transaction admission, the creation of a durable candidate, the supervised update, the checks that the base weights did not change, that the adapter parameters are finite and that there is an adapter delta. If the repository-owned start was a permitted cold start from the retained base, the same accepted boundary must end with a first-step publication: the first model becomes `training-artifacts/models/.../checkpoints/000001/{weights.bin,manifest.json}` with `ParentCheckpoint = null`, the exact human reason and the exact sealed DPO binding from the start request of the session itself. This is needed so that the next process calls the loader, finds `000001` and continues, and does not begin from zero again. The public path `TrainAsync` without a transaction stops any repository-owned session with an error before the model is changed and the files are saved, because only `transaction.CompleteCandidate` confirms that the result is accepted and reliably secured. Only after a successful acceptance does the trainer call the publication bridge and seal the first/child checkpoint in the same branch `training-artifacts/models/.../checkpoints`; an absent or mismatched current sealed DPO binding stops the path before the child checkpoint is published. The manifest `000002` for resume is opened as sealed and contains the parent identity pointing at `000001`: the repository-relative manifest path, the step, the parent weights SHA-256 and the byte length. If the update is rejected or the training step fails before the accepted boundary, the next `weights.bin` and `manifest.json` are not published. If the publication bridge cannot seal the checkpoint, the trainer returns a fail-closed result instead of an adapter-only success.
 
 If a retry finds an already persisted durable adapter candidate from a repository-owned cold start whose full checkpoint publication failed, `IncrementalTrainer` still cannot report adapter-only success or run DPO/supervised mutation again. The retry reopens the same transaction candidate through `FileDpoPairStore`, repeats the safe-path/reparse, size, SHA-256 and adapter-format checks, recreates the compatible LoRA topology in the fresh session, loads those exact adapter bytes, and then calls `RepositoryOwnedIncrementalTrainingCheckpointPublisher` to seal the missing checkpoint `000001`. Missing, corrupt or hash-mismatched candidates, changed seed/provenance, incompatible base/tokenizer/model/LoRA identity, missing sealed current DPO manifest, or publisher failure all fail closed. The recovery path never invents model weights, never treats `training-artifacts` as disposable, and completes only when the repository owns a sealed `{weights.bin,manifest.json}` pair for the first checkpoint.
 
@@ -1931,7 +1931,7 @@ the hashes of the pair files and of the manifest.
 
 If a tracked lock file already exists but is empty or otherwise malformed, that is treated as repository damage, not as a newly created lock. The resolver refuses the request before the DPO creator can run and leaves the damaged lock bytes untouched, so a corrupt lease cannot silently trigger another teacher call or overwrite repository-owned DPO data.
 
-`RepositoryOwnedDpoDatasetResolver.OpenExistingOrCreateAndSealAsync` is the server entrance for an asynchronous creator of pairs. It first tries to open an already sealed dataset with the same typed request identity and only on a provably clean absence takes a repository-owned reservation. An identity error, a broken manifest, a legacy manifest, a visible partial dataset, busy/cancelled storage or an exception of the creator close the path before the teacher: the creator is not called, a partial root is cleaned up only within the exact unsealed dataset root, and the stable lock file stays as a part of the waiting contract.
+`RepositoryOwnedDpoDatasetResolver.OpenExistingOrCreateAndSealAsync` is the server entry point for an asynchronous creator of pairs. It first tries to open an already sealed dataset with the same typed request identity and only on a provably clean absence takes a repository-owned reservation. An identity error, a broken manifest, a legacy manifest, a visible partial dataset, busy/cancelled storage or an exception of the creator close the path before the teacher: the creator is not called, a partial root is cleaned up only within the exact unsealed dataset root, and the stable lock file stays as a part of the waiting contract.
 
 The graph of the CrossStack business flow uses the same mechanism as a repository seam
 for a future real corpus. The canonical DPO address is built only as
@@ -1949,7 +1949,7 @@ regeneration.
 
 Technical reference: the domain fields for restoring
 `CrossStackBusinessFlowGraphDpoPair` are stored by
-`CrossStackBusinessFlowGraphRepositoryOwnedDpoDatasetAuthoring`; the public entrance
+`CrossStackBusinessFlowGraphRepositoryOwnedDpoDatasetAuthoring`; the public entry point
 `RunRepositoryOwnedBatchAsync` goes through the same resolver for train and
 held-out split.
 

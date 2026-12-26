@@ -1,7 +1,7 @@
 # P79-PRIMARY-01 (the subcase P79.1): the leak of the examination into the table of the grammar did not show itself on this panel
 
 The domain: a programming language, the structure of C#: which kind of parse node goes next (the check profile "structure and classification of C#", the section D02 of the card).
-The executor: Claude Opus 5 (the identifier of the model claude-opus-5); the mode of reasoning is not disclosed by the platform.
+The executor: Claude Opus 5 (the identifier of the model claude-opus-5); the reasoning mode is not disclosed by the platform.
 The checker: was not performed. No independent checker was started: the work order allowed one worker without nested agents. This is a self-check, and it is named so.
 execution_status: COMPLETED.
 learning_validity: VALID_FOR_NAMED_UNIT. The trainable unit is the table of the grammar of the mask filter (GrammarMaskFilter): a trained memory "a context of two kinds of nodes -> the set of admissible next kinds". The raw before/after: the table before the training is empty (0 contexts, the predictor is not created), after the training 27 contexts and 30 training triples in each arm; the reader of this memory (ValidContinuations/PredictNext) is actually called 100 times at 50 examination positions. This is not a case "zero -> zero".

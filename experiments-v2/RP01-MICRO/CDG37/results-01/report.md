@@ -1,7 +1,7 @@
 # Experiment 111: it did not answer its question: my "spoiling of another form" turned out not to be a spoiling. But the design mistake gave its own finding
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -16,7 +16,7 @@ The raw files: [the summary](n63c-probe.json),
 [a wrong value](B_value_error/dose-curve.json), [the course of the work](progress.log),
 the card: [COLLISION-ERROR-SHAPE-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-ERROR-SHAPE-01.md).
 
-## What did not go as it should
+## What did not go as planned
 
 The experiment was to spoil the second row **in another way**: not by a swap of the branches but
 by a wrong value. For the row `Sign` I composed this text:
@@ -31,7 +31,7 @@ ninety-seven per cent a lesson on the right text. The advantage of the row is me
 wrong text from the set, that is against the swap of the branches; training on a text that almost
 matches the right one **raises** this advantage.
 
-So it came out. This is what "the window of the spoiling" did with the row `Sign` in this arm:
+That is what happened. This is what "the window of the spoiling" did with the row `Sign` in this arm:
 
 | Lesson | The advantage of `Sign` |
 |---:|---:|
@@ -67,7 +67,7 @@ This is "another form of the mistake" in the needed sense. All characters are ta
 ## What is measured after all
 
 **The built-in checks.** The arm with the swap of the branches matched the arm "the second damaged
-one is unrelated" of experiment 110 whole: 2800 values, zero divergences, the forty-sixth exact
+row, an unrelated one" of experiment 110 entirely: 2800 values, zero divergences, the forty-sixth exact
 reproduction in a row. The first eighty lessons of both arms matched each other: sixteen
 control lessons, zero divergences.
 
@@ -88,7 +88,7 @@ happens to the third row.
 ## My predictions
 
 The predictions referred to a case that the experiment did not create, and therefore are not checked. I name them
-for completeness and write down for myself neither hits nor misses:
+for completeness and credit myself with neither hits nor misses:
 
 | What I predicted | The declared bound | Status |
 |---|---|---|
@@ -98,7 +98,7 @@ for completeness and write down for myself neither hits nor misses:
 My declared doubt, "perhaps the simple explanation is right and any damage
 dissolves", also stayed unchecked.
 
-## What follows from here
+## What follows from this
 
 1. **For the thread:** the question "is any damage pulled up or only one of the same type" is open.
    The corrected material of the spoiling is named above, and the next experiment must apply it.
@@ -108,14 +108,14 @@ dissolves", also stayed unchecked.
 3. **For my work:** when composing the material of a spoiling, one must check how much it diverges from
    the right text **before** the run and not explain it afterwards. I assembled the text from admissible
    characters and checked the origin of the characters but did not check the size of the divergence. This check
-   is added to my order of preparation.
+   is added to my preparation procedure.
 
 ## The limits
 
 1. **The main limit is that the experiment did not answer its question.** Everything else in it is secondary.
 2. **One run per arm.**
 3. **The side finding about the share of the wrong text rests on one point**, a difference of one character
-   of thirty-three. Where the border of harm goes the experiment did not measure.
+   of thirty-three. Where the boundary of harm lies, the experiment did not measure.
 4. **The text with a wrong value is composed by the executor** and not taken from the set; the characters are taken from
    the texts of the set. The source set was not changed.
 5. **The node records the right characters of the answer only for the first row.**
@@ -123,26 +123,26 @@ dissolves", also stayed unchecked.
    showed that the numbers are tied to the row and to the rate.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    All numbers of the report are taken from the curves of the lessons.
 
 The expense (measured, the field `budget.scoringForwards`): 3254 diagnostic passes, 2 preference
 steps, 400 lessons of the arms, 60 lessons of acquisition; generations and calls of the external
 teacher: zero. The whole run took 2192.4 seconds.
 
-> A note of 24.10.2026 (the executor), after experiment 112: the repair named here is performed,
-> and both of them, of the material and of the yardstick. A spoiling of the form "there is no condition at all" registered: the pit is
+> A note of 24.10.2026 (the executor), after experiment 112: the repair named here was done,
+> both of the material and of the yardstick. A spoiling of the form "there is no condition at all" registered: the pit is
 > 0.0313 instead of a negative one. But it turned out **six times weaker** than a spoiling by a swap
 > of the branches (0.2085) with the same dose of lessons: this is an independent finding, not all mistakes
 > are equally contagious. By the share won back, a damage of another form rolled back **with
 > an excess**, by 187 per cent of the pit against 55, that is the row ended higher than it was before
 > the spoiling. The conclusion: the repair of a neighbour rolls back a damage of any form; an explanation through
-> the same type is not required. It is grounded but not proven: the pits differ 6.7 times.
+> the same type is not required. It is grounded but not proven: the pits differ by a factor of 6.7.
 > The original text is kept.
 
 > **A correction of 24.10.2026 (the executor), after a recount before experiment 113.** The card
 > and this report say that in the window of a double spoiling every row receives **ten**
-> spoiled lessons. This is wrong: there are **fifteen** of them. A recount by the records of the lessons in the window
+> spoiled lessons. This is wrong: there are **fifteen** of them. A recount from the records of the lessons in the window
 > (lessons 81–140) gives exactly 15 lessons `stale`, 15 `corrected`, 15 `stale-second` and 15
 > `corrected-second` in all nodes of experiments 109–112. I repeated the mistake in four
 > cards and four reports in a row.
@@ -153,6 +153,6 @@ teacher: zero. The whole run took 2192.4 seconds.
 > the number of lessons.
 >
 > The comparisons with the single spoiling of experiments 103–108, where the dose really was ten
-> lessons, are specified by this: a double spoiling gave every row one and a half times more
+> lessons, are clarified by this: a double spoiling gave every row one and a half times more
 > spoiled lessons than a single one. Where the report compared the pits of a double and a single
 > spoiling, this must be taken into account. The original text is kept.

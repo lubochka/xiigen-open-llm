@@ -452,7 +452,7 @@ boundary: the match is guaranteed by the content of the change, not byte for byt
 
 ### What this acceptance does NOT prove
 
-Not a single training and not a single measurement of the model quality. The full test suite of the
+Not a single training run and not a single measurement of model quality. The full test suite of the
 project was not run: the seven checks of this file were executed. The validator pattern
 is **not applied** to the two other files with a literal completion status: this is
 separate work, and it follows from the same root.

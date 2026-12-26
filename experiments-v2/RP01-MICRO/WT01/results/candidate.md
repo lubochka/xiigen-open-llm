@@ -29,4 +29,4 @@ The price: parameters of the state 570 → 935, the snapshot of the state 9 224 
 
 ## The limits
 
-The experiment measured one pair of starts on a small set of English paraphrases of commands. It did not measure a generalisation to other wordings and languages, the building of the graphs and boundaries themselves, neural training, publication, a restoration of the state and a stability of the gain in time. The sign of the permission of the publication is switched off in both arms; a transfer into the product remains a decision of Luba.
+The experiment measured one pair of starts on a small set of English paraphrases of commands. It did not measure a generalisation to other wordings and languages, the building of the graphs and boundaries themselves, neural training, publication, a restoration of the state and a stability of the gain in time. The sign of the permission of the publication is switched off in both arms; a transfer into the product remains Luba's decision.

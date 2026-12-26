@@ -57,7 +57,7 @@ The data, the factor, the number of trainings and the ceiling of presentations d
 
 ## What was really trained
 
-**The memory of the unit** was trained and not neural weights: the structural predictor has neither layers, nor an optimizer, nor a random number generator. The neural updates are 0, and this is not "there was no training" but another kind of what is trained. Before the training every arm has 0 vectors, after it 120 each.
+**The memory of the unit** was trained and not neural weights: the structural predictor has neither layers, nor an optimizer, nor a random number generator. There are 0 neural updates, and this is not "there was no training" but a different kind of trainable unit. Before the training every arm has 0 vectors, after it 120 each.
 
 Before the training the memory is empty, and the predictor by its construction returns 0 without computing distances. This is an observation of the infrastructure (`NO_TRAINED_UNIT`) and not a forecast of a trained unit; the right answers are 0 of 12 in every arm. After the training both arms answer right 12 of 12: the behaviour is acquired.
 
@@ -166,4 +166,4 @@ The raw data: [the fingerprints of the inputs and sources](source-hashes.json), 
 
 ## The binding of the launch and waiting tool
 
-The launch tool was chosen before the command was issued by the schema of the available tools of the current environment: a synchronous launch of the PowerShell shell with a documented limit of 600,000 ms for one call. This limit is sufficient with a large margin: the assigned limits of the experiment are 600 s for the build and 900 s for the run, actually 29.9 s and 2.5 s. The command was issued once, there are no repeats; the exit code was read from the same call (`0`). The claim for exclusive execution was created before the first parsing and the first access to the memory (`execution.claim`) and was kept.
+The launch tool was chosen before the command was issued, according to the schema of the available tools of the current environment: a synchronous launch of the PowerShell shell with a documented limit of 600 000 ms for one call. This limit is sufficient with a large margin: the assigned limits of the experiment are 600 s for the build and 900 s for the run, actually 29.9 s and 2.5 s. The command was issued once, there are no repeats; the exit code was read from the same call (`0`). The claim for exclusive execution was created before the first parsing and the first access to the memory (`execution.claim`) and was kept.

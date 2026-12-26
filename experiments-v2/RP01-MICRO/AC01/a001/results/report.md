@@ -2,7 +2,7 @@
 
 The topic is the arithmetic of C#: the sign of an integer difference. The trained mechanism is a real native
 Transformer with low-rank adapters on `q_proj`/`v_proj`, supervised training on the next
-token and the AdamW optimizer. The common trained start is taken ready: zero new common lessons.
+token and the AdamW optimizer. The common trained start was taken ready-made: zero new common lessons.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -45,7 +45,7 @@ updates of an arm these are 7056 pairs. This is an analytic count of the pass an
 | New common lessons | 0 |
 
 The restoration is full in both arms: the transfer of the optimizer state is accepted and compared at step 400,
-the state of the randomness is restored and compared over all fields, the four trained arrays are found by
+the state of the randomness is restored and compared over all fields, the four trainable arrays are found by
 reference identity, the frozen weights did not change.
 
 ## A0 → A1 and B0 → B1
@@ -87,7 +87,7 @@ the copying pass is removed, the output array itself stays. Zero is a confirmati
 (15.625 ms): five ticks against four on a window of about 70 ms. The counter is not able to resolve a difference
 smaller than a tick, so this is a limit of the measurement and not a measured saving.
 
-**The difference in time is smaller than its own noise.** −1.881 ms was observed. But the arm "control"
+**The difference in time is smaller than the measurement's own noise.** −1.881 ms was observed. But the arm "control"
 is unchanged code doing exactly the same work from the same donor, and in a neighbouring experiment of the same
 day it gave 74.021 ms against 71.138 ms here: a spread of **2.883 ms** between two runs
 of identical code. This spread is larger than the observed difference. Moreover, in the same neighbouring experiment
@@ -98,7 +98,7 @@ work.
 **The conclusion on the hypothesis.** The removed work is real and counted (1764 extra pairs "a read and a write" per
 training forward pass). But there is **no** measured useful improvement on this model: the allocations
 are unchanged by construction, the processor time is not resolved by the counter, the difference in time lies
-within its own noise. Therefore an improvement is not claimed and a candidate is not created.
+within the measurement's own noise. Therefore an improvement is not claimed and a candidate is not created.
 
 **The quality did not change**: 2 right of 4 in both arms. The edit is about resources; the card does not
 require a growth of accuracy either.
@@ -113,15 +113,15 @@ require a growth of accuracy either.
 3. **The exam repeats the training scheme**: a transfer to arbitrary C# arithmetic is not proven.
 4. **The equivalence is proven only for this synchronous experiment.** The removal of the copying pass
    moves the place where an early cancellation of the operation is possible. There is no parallel change of the input here, but
-   the general equivalence by cancellation in the product is **not proven** and must be checked separately
+   the general equivalence with respect to cancellation in the product is **not proven** and must be checked separately
    if the edit is ever going to be transferred.
 5. **A defect of the shell, honestly:** the last line of the shell prints the label of the previous experiment
    (`MB01_RUN_COMPLETE`) instead of its own. This is only the text of a message: it touches neither the ownership claim, nor
    the measured section, nor the saved numbers. The file is left exactly in the form in
-   which it was executed so that the bytes match the run; a correction was not made after the fact.
+   which it was executed so that the bytes match the run; a correction was not made retroactively.
 
 The actual budget matched the assigned one: 8 optimizer updates, 8 forward training passes,
-8 backward, 16 diagnostic forward ones; zero common further trainings, generations, DPO and external teachers.
+8 backward, 16 diagnostic forward ones; zero common continued trainings, generations, DPO runs and external teachers.
 The whole run took 5.0 s with a limit of 600 s.
 
 The environment: the development kit `dotnet` 10.0.302, the runtime `net9.0`, Python 3.14.7. The build gave

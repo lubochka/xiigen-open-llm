@@ -2,7 +2,7 @@
 
 ## The direct permission and the current phase
 
-The parent `/root` passed on the current instructions of the user: "It is possible to go over to launching the experiments and recording the results"; the clarification "no, all experiments must also be checked, executed, and check and record the results — astra 6 ultra". The current phase for the assigned package is EXPERIMENT_EXECUTION. These instructions replace the former research-only and Astra-not-executor ban within the limits of the allowed experimental programme. They do not allow automatically changing production algorithms, publishing weights or creating subject consumers.
+The parent `/root` passed on the current instructions of the user: "It is allowed to move on to launching the experiments and recording the results"; the clarification "no, all experiments must also be checked, executed, and check and record the results — astra 6 ultra". The current phase for the assigned package is EXPERIMENT_EXECUTION. These instructions replace the former research-only and Astra-not-executor ban within the limits of the allowed experimental programme. They do not allow automatically changing production algorithms, publishing weights or creating subject consumers.
 
 The executor of the limited P86.a: `/root/p86_native_mask_experiment`, requested `gpt-6-astra`, requested effort `ultra`; an independent runtime attestation of the model is not available. One active worker; there is no nested delegation. The parent stays the orchestrator and assigns the subsequent independent review.
 

@@ -22,7 +22,7 @@ Why the defect arises exactly here: on a zero model all the scores equal zero, a
 
 ## What it was checked on
 
-Two lessons of one class (training of the router of wiki requests) and four held-out examination rows: two close positive requests and two outside domains (translation, the planning of a trip). The examination is given only as the text of the request, the reference remains in the test bench; the state before and after the examination did not change (checked by the hash). The planned and the actual consumption matched: 2 calls of the training per arm (an empty one and a non-empty one, 4 in all), 36 presentations of rows each (72 in all), 8 readings of the examination each (16 in all). There were no superfluous operations and no repetitions.
+Two lessons of one class (training of the router of wiki requests) and four held-out examination rows: two close positive requests and two outside domains (translation, the planning of a trip). The examination is given only as the text of the request, the reference remains in the test bench; the state before and after the examination did not change (checked by the hash). The planned and the actual expense matched: 2 calls of the training per arm (an empty one and a non-empty one, 4 in all), 36 presentations of rows each (72 in all), 8 readings of the examination each (16 in all). There were no superfluous operations and no repetitions.
 
 ## What came out
 

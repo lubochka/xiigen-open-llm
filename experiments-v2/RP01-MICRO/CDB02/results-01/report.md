@@ -1,7 +1,7 @@
 # Experiment 73: the deafness spreads, and the repair protects only the row that is being repaired, while the neighbouring one loses 1.6 times more
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is a real Transformer of the project with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -48,7 +48,7 @@ after the trained one. This is not a gradual seeping but an almost instant trans
 In the arm with the cycles the trained row is protected: its damage is six times smaller than at the continuous
 spoiling. But the neighbouring untrained row lost **1.6 times more than the trained one itself**.
 
-The cause is transparent: the repair repairs precisely the row it is led by. The neighbouring rows
+The cause is transparent: the repair precisely mends the row that guides it. The neighbouring rows
 receive the spoiling but do not receive the repair. As a result what is watched looks healthy, and
 what is not watched keeps degrading, and in relative terms more strongly.
 
@@ -68,21 +68,21 @@ value, and by the end both turn out lower than they were.
 
 ## What this changes in the conclusions of the thread
 
-Experiments 67–72 looked encouraging: the cycle "spoiling, repair" stands repetitions, the resistance
+Experiments 67–72 looked encouraging: the cycle "spoiling, repair" withstands repetitions, the resistance
 grows, a preference step made in time helps. All this is true, **but only for the
 row that is being repaired.**
 
 This experiment shows a price that was not seen until now: **the repair does not stop the spoiling
 of the neighbours.** The scheme protects what is measured and does not protect the rest.
 
-The practical consequence is direct: **not the row that was repaired must be checked but the one that
+The practical consequence is direct: **what must be checked is not the row that was repaired but the one that
 was not touched.** If a quality control looks at the corrected piece of documentation, it will see
 a healthy model and will miss the degradation over everything else.
 
 ## The limits
 
-1. **One run per arm.** The conclusion rests on two untrained rows, both in both arms
-   showed one direction, and on the built-in check of the match with experiment 69.
+1. **One run per arm.** The conclusion rests on two untrained rows, which both showed one direction in both arms,
+   and on the built-in check of the match with experiment 69.
 2. **Two untrained pairs are two points and not the whole model.** They are from the same topic as
    the trained row, so they represent the nearest surroundings; about far topics the experiment is silent.
 3. **The untrained row number one starts with a smaller margin** (+0.139 against +0.220), and its
@@ -95,8 +95,8 @@ a healthy model and will miss the degradation over everything else.
 The expense: 842 diagnostic forward passes, 2 preference steps, 200 lessons of the arms, 60 lessons
 of acquisition; generations and calls of the external teacher: zero.
 
-> A note of 23.10.2026 (the executor), after experiment 74: the conclusion of this report **stood but with
-> a correction**. The thread had no control for ordinary forgetting, and experiment 74 set it: a hundred
+> Note of 23.10.2026 (executor), after experiment 74: the conclusion of this report **stood but with
+> a correction**. The thread had no control for ordinary forgetting, and experiment 74 set it up: a hundred
 > lessons with the right text alone, without any contradiction. It turned out that
 > forgetting gives **8 % of the damage** to the first untrained row and **41 %** to the second; this part
 > would have happened with any training. The contradiction multiplies the damage **12.8 and 2.5 times**
@@ -106,26 +106,26 @@ of acquisition; generations and calls of the external teacher: zero.
 > is caused by the contradiction, and that part is the decisive one"; a part of the damage is unavoidable and is caused by the very
 > fact of training. The original text of the report is kept.
 
-> A note of 23.10.2026 (the executor), after experiment 77: the table "the lesson of going into minus" in this
+> Note of 23.10.2026 (executor), after experiment 77: the table "the lesson of going into minus" in this
 > report **measures not what I thought**. The untrained row number one goes into minus at
 > the 3rd lesson, number two at the 43rd, and I read this as "the first one suffers more". Experiment 77
-> counted the damage from the own reference point of every row and showed the opposite: the first one loses
+> counted the damage from each row's own reference point and showed the opposite: the first one loses
 > **−0.139**, the second one **−0.375**, that is the second one suffers 2.7 times more. The early crossing
 > of zero by the first one is explained by a smaller margin (+0.172 against +0.324) and not by the force of the blow.
 > "The lesson of the first going into minus" measures the margin and not the damage, and it must not be used
 > as a measure of the damage. The other conclusions of the report are not affected. The original text is kept.
 
-> A note of 24.10.2026 (the executor), after experiment 86: the conclusion of this report "the repair does not
+> Note of 24.10.2026 (executor), after experiment 86: the conclusion of this report "the repair does not
 > stop the spoiling of the neighbours" must be read **more narrowly**: it concerns the neighbouring rows that
-> **had** an advantage. Experiment 86 spoiled another row of the set and with a narrow repair received:
+> **had** an advantage. Experiment 86 spoiled another row of the set and with a narrow repair obtained:
 > the outside row with a positive reference point lost (+0.190 → +0.003), and two with a negative one
 > **gained** (−0.069 → +0.071 and −0.382 → −0.157). The same law lay in the data of this
 > thread too, and I did not name it: in experiment 79 the near and the middle rows that started in plus
-> lost, and the far one that started in minus gained. Six cases of six by one
+> lost, and the far one that started in minus gained. Six cases out of six follow one
 > rule. The right wording: **a narrow repair takes the advantage away from those outside
 > rows that had it.** The original text is kept.
 
-> A note of 24.10.2026 (the executor), after experiment 97: the conclusion about the crossing of zero by the affected
+> Note of 24.10.2026 (executor), after experiment 97: the conclusion about the crossing of zero by the affected
 > row **is narrowed to the learning rate 3e-3**, at which all experiments of the thread from the 57th to
 > the 96th went. Experiment 97 repeated the same spoiling at a rate ten times lower: the affected row
 > **never went into minus**, the bottom after the portion was **+0.1810** instead of −0.4759, with

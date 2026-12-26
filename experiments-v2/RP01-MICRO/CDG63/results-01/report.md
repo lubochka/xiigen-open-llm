@@ -182,10 +182,10 @@ will have to be cancelled just as today's ones are cancelled. This is the main p
    claim that the previous conclusions are wrong; I claim that they are **not backed** by the available
    measurement. Which of them will survive after the yardstick is mended, a recalculation will show.
 5. **One length of the interval, 23.**
-6. **One training rate is checked**, the full one.
+6. **One learning rate is checked**, the full one.
 7. **The state of the optimizer is common to the two trainers**, as in all arms of the thread beginning with experiment 119.
 8. **The row Magnitude is not a clean held-out yardstick**: it is taught directly in the block before the window.
-9. All readings were taken with a forced feed of the right prefix; free generation was not
+9. All readings were taken with a forced feeding of the right prefix; free generation was not
    measured.
 10. This is a diagnostic instrument. The product code did not change, the cards and the results of other experiments
     did not change.

@@ -1,7 +1,7 @@
 # Experiment 114: the repair of the schedule succeeded, the question is again without an answer: I considered the number of spoiled lessons to be the dose, and the pit is determined by their **ratio** to the correcting ones
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -18,7 +18,7 @@ the card: [COLLISION-RECOVERY-BY-PIT-DEPTH-02](../../../../docs/plans/replanning
 
 ## The repair of the schedule succeeded
 
-The first check of the card is the composition of the window by the labels of the lessons, before any conclusions:
+The first check of the card is the composition of the window from the labels of the lessons, before any conclusions:
 
 | Arm | Spoiled to the second row | Correcting to it too | Filler |
 |---|---:|---:|---:|
@@ -29,7 +29,7 @@ Exactly what is declared. The fourth row took the freed places, the schedule of 
 row did not change, the number of correcting lessons of the second row is the same. The mistake of experiment 113
 is corrected.
 
-**The built-in checks.** The arm of the full dose matched the arm "a dose of 15" of experiment 113 whole: 2800
+**The built-in checks.** The arm of the full dose matched the arm "a dose of 15" of experiment 113 entirely: 2800
 values, zero divergences, the forty-ninth exact reproduction in a row. The first eighty
 lessons of both arms matched each other.
 
@@ -58,14 +58,14 @@ changed **the ratio**, that is exactly the quantity that sets the sign and the d
 
 | Experiment | What I changed | What changed unnoticed |
 |---|---|---|
-| 111 | the form of the mistake | the text of the spoiling turned out almost the right text |
+| 111 | the form of the mistake | the text of the spoiling turned out to be almost the right text |
 | 113 | the number of spoiled lessons | the number of correcting ones grew together with it |
-| 114 | the number of spoiled lessons, the number of correcting ones is fixed | their **ratio** changed |
+| 114 | the number of spoiled lessons, the number of correcting ones is pinned | their **ratio** changed |
 
-Every time I fixed the quantity that seemed to me the parameter, and every time
+Every time I held constant the quantity that seemed to me the parameter, and every time
 what is measured depended not on it but on something next to it. The rules derived after experiments 112 and
 113, "name an honest yardstick in advance" and "name what fills the freed place",
-were both observed in this experiment, and both did not help, because they did not cover the new case.
+were both followed in this experiment, and neither helped, because they did not cover the new case.
 
 The rule that I derive now and consider more general: **before changing a quantity, name
 what the measured thing depends on, and check that the design changes exactly that.** The depth of the pit depends
@@ -96,9 +96,9 @@ The fourth row `Negate`, used as a filler:
 | a dose of 15 | **no, never** | **+0.066977** |
 | a dose of 5 | **yes, ten lessons** | **−0.017701** |
 
-The row that was **taught** the right text ten times ended **lower** than the one that was not
-taught at all. This contradicts what was expected, and I have no explanation. I note it as measured and
-build no guesses.
+The row that was **trained** on the right text ten times ended **lower** than the one that was not
+trained at all. This contradicts what was expected, and I have no explanation. I note it as measured and
+make no guesses.
 
 The first row ended almost identically: +0.449734 and +0.439943, the answer is 22 of 23 in both
 arms. The displacement that I expected from ten lessons of the filler is practically not visible.
@@ -108,19 +108,19 @@ arms. The displacement that I expected from ten lessons of the filler is practic
 | What I predicted | The declared bound | Status |
 |---|---|---|
 | the share won back at a small dose | 90…250 % | **not checked**: the pit is negative |
-| the pit in the arm of the small dose | 0.05…0.09 | **−0.096549**, a miss, and by the sign too |
+| the pit in the arm of the small dose | 0.05…0.09 | **−0.096549**, a miss, even in the sign |
 | the fourth row will grow, the first will sink slightly | — | **the other way round**: the trained one sank, the first did not sink |
 
 **The conclusion of experiment 112 stays unproven.** The check did not take place again, there is nothing to withdraw and
 nothing to confirm.
 
-## What follows from here
+## What follows from this
 
 1. **For the thread:** the question about the influence of the depth of the pit is open; the way of the repair is named, and it is the last one
    in this line.
 2. **For the product:** this experiment gives nothing, and I will not pretend that it does.
-3. **For my work:** the third rule in a row from my own mistake, and it is general
-   relative to the two previous ones. The former rules were about the consequences of a change; this one is about
+3. **For my work:** the third rule in a row from my own mistake, and it covers
+   the two previous ones. The former rules were about the consequences of a change; this one is about
    first naming what the measured thing depends on.
 
 ## The limits
@@ -139,7 +139,7 @@ steps, 400 lessons of the arms, 60 lessons of acquisition; generations and calls
 teacher: zero. The whole run took 1556.8 seconds.
 
 > A note of 24.10.2026 (the executor), after experiment 115: the unexplained observation of this
-> report got explained, and the explanation is in the choice of the stretch. Experiment 115 repeated the experiment with twenty
+> report has been explained, and the explanation is in the choice of the stretch. Experiment 115 repeated the experiment with twenty
 > lessons of the filler and received the same picture on the same stretch: −0.047566 against
 > +0.066977. But on the stretch of the whole experiment (lessons 80→200) the row trained by the filler,
 > `Negate`, grew by +0.627696 against +0.027746 of the untrained one, and in this run by

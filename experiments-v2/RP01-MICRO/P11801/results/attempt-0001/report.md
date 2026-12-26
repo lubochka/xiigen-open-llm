@@ -34,7 +34,7 @@ The source code: `42.ProjectWikiDomain/OrchestrationPlanMachine.cs`, the method 
 lines 60–132. The fingerprint of the file `5ae204b773…`. The assembler of the answer is
 `42.ProjectWikiDomain/TrainedRouteComposerUnit.cs`, the fingerprint `d0360ce02f…`.
 
-Where the lesson writes the skill and who reads it. `TrainOrchestrationBatchAsync` (lines 172–250)
+Where a lesson writes the skill and who reads it. `TrainOrchestrationBatchAsync` (lines 172–250)
 lays the lessons out by the mode: a pair of the learned mode goes into `PromptFlowGroundingModel.Train`
 (line 196), a pair of the generalized mode into `OrchestrationKnnStore.Add` (line 202). It is read by the same
 class in `GeneratePlanAsync`: with sufficient confidence it goes into `RenderLearnedFlowPlan`

@@ -1,7 +1,7 @@
 # Experiment 88: there is no threshold of safety: a tenth share of contamination does 91 % of the same damage to the spoiled row as a half
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -12,7 +12,7 @@ hypothesis_status: `REFUTED`: I predicted a threshold of safety, there is none.
 
 The raw files: [the summary](n63c-probe.json),
 [a half is contaminated](A_half_contaminated/dose-curve.json),
-[a tenth is contaminated](B_tenth_contaminated/dose-curve.json), [the course of the work](progress.log),
+[a tenth is contaminated](B_tenth_contaminated/dose-curve.json), [the work log](progress.log),
 the card: [COLLISION-CONTAMINATION-RATE-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-CONTAMINATION-RATE-01.md).
 
 ## What was checked
@@ -37,7 +37,7 @@ reproduction.
 | far | −0.2692 | −0.2521 | −0.3328 | +0.017 | −0.064 |
 | **the sum of the set** | **+1.0630** | **−0.2058** | **+0.2537** | **−1.269** | **−0.809** |
 
-**The share fell 5 times. The damage to the set fell only 1.6 times.**
+**The share fell by a factor of 5. The damage to the set fell only by a factor of 1.6.**
 
 I predicted that at a tenth share the sum would stay above +0.8. It came out **+0.254**. There is no
 threshold of safety.
@@ -74,13 +74,13 @@ the tenth share ninety lessons of repair go to one row, and the compression of t
 
 ## What follows from here for the product
 
-1. **Contamination cannot be made harmless by dilution.** Lowering the share five times removes only a third
+1. **Contamination cannot be made harmless by dilution.** Lowering the share fivefold removes only a third
    of the damage to the set and removes almost nothing from the affected row.
 2. **One must watch the fact of contamination and not its share.** No threshold below which one can
    stop worrying was found in this experiment.
 3. **A rare contamination is more insidious than a frequent one:** it does almost the same damage and is
    much harder to notice: there is less of it in the stream and less in the metrics.
-4. **Dilution helps only the neighbours**, and not all of them. The row that the contamination
+4. **Dilution helps only the neighbours**, and not even all of them. The row that the contamination
    touches is destroyed in any case.
 
 ## The limits
@@ -88,18 +88,18 @@ the tenth share ninety lessons of repair go to one row, and the compression of t
 1. **One run per arm.**
 2. **Two shares are checked and not a curve.** What happens at one per cent the experiment does not say.
    It cannot be excluded that a threshold exists somewhere below 10 %.
-3. **The share and the form of the distribution are not separated**: packs of ten against an even one of
+3. **The share and the form of the distribution are not separated**: batches of ten against an even one in
    ten. This was declared in the card in advance and done deliberately (an even
    distribution is the realistic case), but a separate experiment must separate them.
 4. **The number of lessons is the same**, so the arm with the tenth share received more lessons
    of repair. This is unavoidable with an equal stream and, as shown above, makes the conclusion stronger
    and not weaker.
 5. **There is one spoiled row**, `Abs`. Experiment 87 showed that the numbers depend on the row; only
-   it is checked here.
+   this row is checked here.
 6. **The advantage is measured** and not the overall quality of the model.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 
@@ -117,4 +117,4 @@ teacher: zero.
 > because by ten lessons the destruction is already finished**; a safe zone exists and
 > lies between one and ten spoiled lessons. The conclusion "one must watch the fact and not the
 > share" is kept and is even strengthened: single spoiled documents on
-> one topic must be counted and not per cents of the stream. The original text is kept.
+> one topic must be counted and not percentages of the stream. The original text is kept.

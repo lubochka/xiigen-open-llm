@@ -86,17 +86,17 @@ Three things were changed in `35.ExperimentsV2/Experiments/E28ProjectAdaptor.cs`
 1. the extracted pairs of predicates carry the name of their project; before, the
    belonging of a file to a project was lost before the memory was built;
 2. the key of the memory of transitions became composite, "project plus current predicate":
-   a common key added the observations of two projects into one record and for a request of
+   a common key put the observations of two projects into one record and for a request of
    one project returned verbatim the law of the other;
 3. when there is no record, the answer no longer coincides with the lawful label 0
    ("a check for empty"): the flag "a record was found" is returned separately,
    therefore a refusal is distinguishable from a prediction.
 
 A consequence for the figure of experiment E28 itself: the "tuned" memory of project A
-no longer answers requests of project B with its foreign law but goes to the
+no longer answers requests of project B with a law that is foreign to B but goes to the
 fallback path and gets the law of its own project, therefore the former difference between the
 arms on this input disappears. The former difference was created exactly by this
-collision of keys. Assigning a real project flag independently of
+collision of keys. Assigning a real project feature independently of
 the order of the list of files is a separate sub-case of card P72 ("check label
 construction"), it was not measured and is not done by this transfer.
 
@@ -122,8 +122,8 @@ One thing was changed in `35.ExperimentsV2/Experiments/E30PredicateCache.cs`:
 
 1. the address of the memory is now built for EVERY pair "the current action and the next one"
    and not one for a file: a block of the current
-   action (22 digits) is added to the portrait of the file (22 digits), 44 digits in total. The predicted action does not
-   enter the address in any form, otherwise the memory would read the answer from the question itself;
+   action (22 positions) is added to the portrait of the file (22 positions), 44 positions in total. The predicted action is not
+   part of the address in any form, otherwise the memory would read the answer from the question itself;
 2. the width of the block is 22 and not 6 from the set of the experiment: the data of the experiment contained only
    the numbers 0-5, while the code parser numbers predicates from 0 to 21. A block of width 6
    would silently lose the higher numbers. The plan directly forbids carrying "6" over as a
@@ -147,9 +147,9 @@ What the transfer does not prove. The new address must not be passed off as a co
 memory with the same schema identifier: a change of the schema needs an agreed
 recoding of the saved lessons or an explicitly incompatible format, and experiment P47 did not
 prove the loading of this structure in a new process (this memory has no saving of state
-at all). Isolation between projects is not proven: the similarity of foreign addresses is
+at all). Isolation between projects is not proven: the similarity of another project's addresses is
 0.833333 with the threshold 0.85, that is, the separation rests on the threshold and not on the
-structure of the address. The own figure of experiment E30 on a real set of files
+structure of the address. Experiment E30's own figure on a real set of files
 was not rerun after this edit, therefore the direction of its change is not
 measured.
 

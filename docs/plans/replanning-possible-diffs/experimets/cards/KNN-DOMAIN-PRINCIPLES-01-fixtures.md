@@ -7,7 +7,7 @@
 
 **Fixture only:** this file is not an independent programme and does not get its own Train/run. Its rows/identity are applied through [the card KNN-DOMAIN-PRINCIPLES-01](KNN-DOMAIN-PRINCIPLES-01.md); the data and gold do not change by this addition.
 
-**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value by an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Pass to the author unavailable source data, a disputed contract or the need of a new API/scientific experiment; do not replace them with a convenient analogue. With the current assignment for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
+**The order of the self-check:** source SHA + dirty bytes → named producer/caller/learner/state/consumer → own positive/negative witnesses → full outer/nested expense → assigned ordinary/restore/E2E checks. On a failure save input/expected/actual/stack + source/assembly SHA before restore; fixture/outdated contract/regression/infrastructure separately, gold/threshold/Skip do not cure an error. An assigned transfer/QA/repair includes the build, discovery, tests and the correction of a filter, fixture or expected value according to an independent contract; a repeated permission for this is not needed. Compare the mandatory names with discovery and the results of the same build, keeping the whole assigned coverage. Hand over to the author any unavailable source data, a disputed contract or the need for a new API/scientific experiment; do not replace them with a convenient analogue. With the current task for documents only, a run is not permitted. The terminal of the same handle, a report in Russian, STOP/NEXT are immediate; future checks remain UNRUN.
 <!-- EXECUTOR-CONTEXT-120:END -->
 
 
@@ -132,19 +132,19 @@ The Text is serialized as `parent=<...>; contract=<...>; completed=<...>; reques
 | S01 | «сделать сервер заказов» (make the orders server) | «сначала интерфейс, затем реализация» (first the interface, then the implementation) | «пусто» (empty) | `design-interface` |
 | S02 | «сделать сервер заказов» (make the orders server) | «сначала интерфейс, затем реализация» | «интерфейс» (interface) | `implement-server` |
 | S03 | «проверить сервер заказов» (check the orders server) | «сначала написать тест, затем выполнить его» (first write a test, then run it) | «пусто» | `write-test` |
-| S04 | «проверить сервер заказов» (check the orders server) | «сначала написать тест, затем выполнить его» | «тест написан» (test written) | `run-test` |
+| S04 | «проверить сервер заказов» (check the orders server) | «сначала написать тест, затем выполнить его» (first write a test, then run it) | «тест написан» (test written) | `run-test` |
 | T01 | «сделать сервер платежей» (make the payments server) | «сначала интерфейс, затем реализация» | «пусто» | `design-interface` |
 | T02 | «сделать сервер платежей» (make the payments server) | «сначала интерфейс, затем реализация» | «интерфейс» | `implement-server` |
-| T03 | «проверить сервер платежей» (check the payments server) | «сначала написать тест, затем выполнить его» | «пусто» | `write-test` |
-| T04 | «проверить сервер платежей» (check the payments server) | «сначала написать тест, затем выполнить его» | «тест написан» | `run-test` |
+| T03 | «проверить сервер платежей» (check the payments server) | «сначала написать тест, затем выполнить его» (first write a test, then run it) | «пусто» | `write-test` |
+| T04 | «проверить сервер платежей» (check the payments server) | «сначала написать тест, затем выполнить его» (first write a test, then run it) | «тест написан» | `run-test` |
 | E01 | «сделать сервер счетов» (make the invoices server) | «сначала интерфейс, затем реализация» | «пусто» | `design-interface` |
 | E02 | «сделать сервер счетов» (make the invoices server) | «сначала интерфейс, затем реализация» | «интерфейс» | `implement-server` |
-| E03 | «проверить сервер счетов» (check the invoices server) | «сначала написать тест, затем выполнить его» | «пусто» | `write-test` |
-| E04 | «проверить сервер счетов» (check the invoices server) | «сначала написать тест, затем выполнить его» | «тест написан» | `run-test` |
+| E03 | «проверить сервер счетов» (check the invoices server) | «сначала написать тест, затем выполнить его» (first write a test, then run it) | «пусто» | `write-test` |
+| E04 | «проверить сервер счетов» (check the invoices server) | «сначала написать тест, затем выполнить его» (first write a test, then run it) | «тест написан» | `run-test` |
 | E05 | «сделать сервер тестовых данных» (make the test-data server) | «сначала интерфейс, затем реализация» | «пусто» | `design-interface` |
-| E06 | «проверить интерфейс сервера» (check the server interface) | «сначала написать тест, затем выполнить его» | «тест написан» | `run-test` |
+| E06 | «проверить интерфейс сервера» (check the server interface) | «сначала написать тест, затем выполнить его» (first write a test, then run it) | «тест написан» | `run-test` |
 | E07 | «сделать сервер тестовых данных» (make the test-data server) | «сначала интерфейс, затем реализация» | «интерфейс» | `implement-server` |
-| E08 | «проверить реализацию сервера» (check the server implementation) | «сначала написать тест, затем выполнить его» | «пусто» | `write-test` |
+| E08 | «проверить реализацию сервера» (check the server implementation) | «сначала написать тест, затем выполнить его» (first write a test, then run it) | «пусто» | `write-test` |
 
 The word «тест» (test) in the name of the product does not assign testing as the parent goal. E05–E08 control the lexical traps, the prerequisites and the same local request at a different parent task. This is a learning algorithm of choosing the next sub-stage, not a metric of the quality of the full project.
 

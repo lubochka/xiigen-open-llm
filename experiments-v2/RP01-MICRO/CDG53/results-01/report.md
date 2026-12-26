@@ -164,9 +164,9 @@ four variants of the content and the only one where a qualitatively different ou
 3. One length of the interval and one variant of its content are measured. The law is checked at two
    points and not built.
 4. The row `Magnitude` is not a clean held-out measure: it is taught directly in the block before the window.
-5. One run per arm. A difference of less than about 0.03 by the final level of `Sign` is not
+5. One run per arm. A difference of less than about 0.03 in the final level of `Sign` is not
    interpreted, and exactly into this zone the observed difference got.
-6. All indicators are taken with a forced feeding of the right prefix; free generation was not
+6. All indicators were taken with a forced feeding of the right prefix; free generation was not
    measured.
 7. This is a diagnostic instrument. The product code was not changed, the cards of other experiments were not changed.
 

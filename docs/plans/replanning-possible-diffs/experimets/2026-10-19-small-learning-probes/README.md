@@ -33,7 +33,7 @@ For the question about the broken neural training of RP01 we consider **[D/LoRA]
 
 Here one question and one small experiment are chosen. Usually two distinguishing lessons and four new close tasks are enough. This is a check of a local signal, not a promise of a common skill of the model. The cancelled G55 is removed from the active queue; the already created partial files are kept, the actual boundary is described in [the log 08](08-sources-and-study-log.md). Its restoration does not replace a training experiment.
 
-**Any measured useful improvement is a success on this indicator:** the speed of training, CPU, RAM/VRAM, effort, the number of lessons/updates, the volume of the state, layers/Unit/Flow, accuracy and other useful values. A growth of right answers is not required for the recognition of a resource success. We show the other metrics and deteriorations next to it. A fix of a meter is a success of reliability; a change of a label by itself does not accelerate the computation.
+**Any measured useful improvement is a success on this indicator:** the speed of training, CPU, RAM/VRAM, effort, the number of lessons/updates, the volume of the state, layers/Unit/Flow, accuracy and other useful values. A growth of right answers is not required for the recognition of a resource success. We show the other metrics and deteriorations next to it. A correction of the meter is a success of reliability; a change of a label by itself does not accelerate the computation.
 
 | Subject topic | Where to start | What really changes and answers |
 |---|---|---|

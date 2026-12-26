@@ -16,7 +16,7 @@ path is closed.
 
 1. **Lessons 1–410 of the arm "by five"** matched the arm of the same name of experiment 139 on all fourteen
    previous quantities: **5740 values compared, zero divergences**.
-2. **Lessons 1–410 of the arm "by twenty"**, the same: **5740 values, zero**.
+2. **Lessons 1–410 of the arm "by twenty"** — the same: **5740 values, zero**.
 
    These two checks were the main ones in meaning, and they prove an important thing: **eight additional
    readings at each lesson did not change the training by a single bit.** A measurement in this instrument
@@ -24,7 +24,7 @@ path is closed.
    the training", which called all the runs of the thread in question, is refuted.
 3. **The first of the five pairs reproduced the previous reading** at each lesson of both arms: **820
    values, zero divergences**. The new harness is assembled correctly.
-4. **The composition of the stretch is the previous one:** 240 lessons of the stretch each, 120 repair and 120 foreign ones each, blocks of
+4. **The composition of the stretch is the previous one:** 240 lessons of the stretch each, 120 repair lessons and 120 lessons of other rows each, blocks of
    five and of twenty, 48 and 12 blocks, the end of the stretch is a repair one, five readings at each lesson.
 
 ## The mechanism is confirmed: the pairs move separately
@@ -149,7 +149,7 @@ The count of the thread by the main predictions: 131, zero of five; 132, 134, 13
    a hypothesis of the next experiment and not a result of this one.
 8. **One length of the interval, 23**, one training rate, the full one.
 9. **The state of the optimizer is common to the two trainers**, as in all arms of the thread beginning with experiment 119.
-10. All readings were taken with a forced feed of the right prefix; free generation was not
+10. All readings were taken with a forced feeding of the right prefix; free generation was not
     measured.
 11. This is a diagnostic instrument. The product code did not change, the cards and the results of other experiments
     did not change, the file of the source data did not change: the five pairs live in the instrument itself.

@@ -16,7 +16,7 @@ of the repair did not grow in it but fell almost to zero: **+0.002593** against 
 arm and +0.158957 of the arm without foreign lessons at all. My main prediction (+0.13…+0.18)
 is refuted; the rival prediction recorded next to it (below +0.06) was confirmed.
 
-## The first check of the card: the composition of both arms by the labels of the lessons
+## The first check of the card: the composition of both arms from the labels of the lessons
 
 | Arm | Before the window | The window, lessons 181–240 | The repair, 241–300 | Total |
 |---|---|---|---|---|
@@ -70,7 +70,7 @@ left the model whole by all other measures, but the band that I declared was wro
 |---|---:|---:|---|---:|---:|---:|
 | The short window, experiment 116 | 140 | 95 | 0 | +0.208519 | **+0.113648** | 54.5 % |
 | The long window, experiment 117 | 240 | 120 | 0 | +0.191092 | **+0.172254** | 90.1 % |
-| A hundred lessons to the own row, experiments 117 and 118 | 240 | 195 | 0 | +0.164159 | **+0.158957** | 96.8 % |
+| One hundred lessons for its own row, experiments 117 and 118 | 240 | 195 | 0 | +0.164159 | **+0.158957** | 96.8 % |
 | A hundred expensive foreign lessons, experiments 118 and 119 | 240 | 95 | 100 expensive | −0.019697 | **+0.028757** | senseless |
 | **A hundred cheap foreign lessons, experiment 119** | 240 | 95 | 100 cheap | +0.141602 | **+0.002593** | 1.8 % |
 
@@ -173,7 +173,7 @@ more argument that the point is not the price.
 Of five declared predictions one came true completely. The main one is refuted, and refuted
 in favour of the variant that I myself recorded next to it as a rival one.
 
-## What follows from here
+## What follows from this
 
 1. **The price of a foreign training does not explain the loss of the transfer.** A three times smaller shift did not return
    the transfer but gave a result ten times worse than the expensive arm. The version on which my
@@ -209,7 +209,7 @@ The experiment separates the price of the shift from the number of lessons of th
 training from an absence of training altogether: there is no direct check with a skipping of a hundred lessons in this run,
 it is replaced by the comparison with experiment 116, which has another total age (140 against 240) and
 another place of the window in the stream. The optimizer state is weakened by a computation of the fading but not
-excluded by a measurement. The foreign row is one concrete row, the farthest one, `Negate`; for a closer
+excluded by a measurement. The other row is one specific row, the farthest one, `Negate`; for a closer
 row both the price and the transfer would be different. The fourth row receives lessons in both arms and
 stops being an untouched control; its own advantage grew by the end to +0.294803 and
 +0.329017 without a single lesson addressed to it after the 180th. The share of the pit won back is senseless in the expensive

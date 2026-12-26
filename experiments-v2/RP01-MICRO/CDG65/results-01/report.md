@@ -17,7 +17,7 @@ property.
 1. **Lessons 1–410 of the arm "by five"** matched the arm of the same name of experiment 140 on all fourteen
    previous quantities **and** on all five readings of the advantage: **7790 values compared, zero
    divergences**.
-2. **Lessons 1–410 of the arm "by twenty"**, the same: **7790 values, zero**.
+2. **Lessons 1–410 of the arm "by twenty"** — the same: **7790 values, zero**.
 3. **The number of measuring passes remained exactly 14 814**, as in experiment 140. The new recording did not
    add a single pass: both quantities really are taken from one and the same pass.
 4. **The composition of the stretch is the previous one**, and at each lesson five advantages and five shares of right

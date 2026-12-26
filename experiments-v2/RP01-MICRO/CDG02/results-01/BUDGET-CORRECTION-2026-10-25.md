@@ -1,4 +1,4 @@
-# A correction of the accounting of expenses of 25 October 2026: experiment 76 (COLLISION-REPAIR-BUDGET-GROWTH-01)
+# A correction of the expense accounting, 25 October 2026: experiment 76 (COLLISION-REPAIR-BUDGET-GROWTH-01)
 
 This is **a correction of the accounting and not a new run**. Training was not launched: not a single new
 training step, not a single new call of the model. The original records of this experiment are not changed and not
@@ -25,7 +25,7 @@ The count is taken directly from the disk, without recomputing the model:
 - the length of the dose curve of every arm (`<arm>/dose-curve.json`): this is the number of training
   lessons of this arm;
 - the number of preference steps: this is the number of receipt files `<arm>/checkpoints/dpo_step_*.json`;
-  a receipt is created for every performed step, so their count is the actual outcome.
+  a receipt is created for every performed step, so their count is the actual total.
 
 Separate records of the restoration and of the prevention (`recalibration-curve.json`,
 `prevention-curve.json`, `recovery-dpo.json`) describe **the same** steps as the receipts, and
@@ -33,10 +33,10 @@ they must not be added to the receipts: this would be a double record of one and
 
 ## What this correction does NOT change
 
-The conclusion of the experiment in substance stays the former one. The conclusion about the increased budget of the repair is kept. The correction is that the increased arm received 150 lessons and not 100, so the total expense of the arms equals 250 lessons and not 200.
+The conclusion of the experiment in substance stays the same. The conclusion about the increased budget of the repair is kept. The correction is that the increased arm received 150 lessons and not 100, so the total expense of the arms equals 250 lessons and not 200.
 
 ## The limit
 
-This is a comparison of the saved data and not a new measurement of time, memory or quality. The correction does not
+This is a reconciliation of the saved data and not a new measurement of time, memory or quality. The correction does not
 restore the full expense of the processor and the memory and does not claim that the original conclusion
 is wrong: it corrects only the accounting of the number of performed training applications.

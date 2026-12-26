@@ -1,6 +1,6 @@
 # P11.1 / P11.2: registration before the launch
 
-18 October 2026. EXPERIMENT_EXECUTION. The direct permission of the user passed on by the parent: "It is possible to go over to launching the experiments and recording the results"; the clarification "no, all experiments must also be checked, executed, and check and record the results — astra 6 ultra". The executor `/root/p86_native_mask_experiment`, requested model `gpt-6-astra`, requested effort `ultra`; a runtime attestation is unavailable. Two independent component comparisons; updates=0; P11.4, training, inference of a neural network, product edits are not part of it.
+18 October 2026. EXPERIMENT_EXECUTION. The direct permission of the user passed on by the parent: "It is allowed to move on to launching the experiments and recording the results"; the clarification "no, all experiments must also be checked, executed, and check and record the results — astra 6 ultra". The executor `/root/p86_native_mask_experiment`, requested model `gpt-6-astra`, requested effort `ultra`; a runtime attestation is unavailable. Two independent component comparisons; updates=0; P11.4, training, inference of a neural network, product edits are not part of it.
 
 HEAD before the preparation `7be28a0d24937e3100af8ffa7701518e1022745c`. The only current git status is the results/ created earlier. Writing only into the new run and the daily README/execution-log. The process preflight and the hashes are saved before the execution. Old results are not restarted and not changed.
 

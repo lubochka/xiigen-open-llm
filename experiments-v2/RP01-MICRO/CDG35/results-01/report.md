@@ -1,7 +1,7 @@
 # Experiment 109: with two damaged rows it is more profitable to share the budget of the repair: the sum is **+0.5577** against **+0.3811**. And the abandoned row does not fall, it rises by itself
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -26,15 +26,15 @@ is reproduced exactly.
 zero divergences. The forty-fourth exact reproduction in a row. Both arms came to the repair in
 one and the same state: `Abs` at −0.041808, `Magnitude` at −0.039535.
 
-## The main thing: sharing the budget is more profitable, and noticeably
+## The main thing: sharing the budget is more profitable, and noticeably so
 
 | After sixty lessons of repair | `Abs` | `Magnitude` | **Sum** |
 |---|---:|---:|---:|
 | everything to the first row | **+0.366296** | +0.014810 | **+0.381106** |
 | equally to the two | +0.280268 | **+0.277400** | **+0.557668** |
 
-The sharing gives **0.1766 more by the sum**: this is **46 per cent** of growth to the concentrated
-repair. The declared band was 0.15…0.40; the fact lay in it.
+Sharing gives **0.1766 more in the sum**: this is a **46 per cent** gain over the concentrated
+repair. The declared band was 0.15…0.40; the actual value lay in it.
 
 The exchange is visible directly. Thirty lessons taken from `Abs` and given to `Magnitude` cost `Abs`
 **0.0860** and brought `Magnitude` **0.2626**. The return of the move is **threefold**.
@@ -46,11 +46,11 @@ stretch.
 
 ## Unexpected: the abandoned row does not fall, it rises by itself
 
-My second prediction was: the abandoned row will keep falling by at least 0.05. The fact:
+My second prediction was: the abandoned row will keep falling by at least 0.05. The actual result:
 **it rose by +0.054346**, from −0.039535 to +0.014810, while the whole repair went to the other row.
 
 This is **opposite** to what experiment 100 found. There the repair of the affected row carried the neighbours
-down: the middle one went from +0.1644 to −0.0778. The difference between the experiments is one and essential: **there
+down: the middle one went from +0.1644 to −0.0778. There is one difference between the experiments, and it is essential: **there
 the neighbours were whole, here they are damaged**.
 
 It looks like the repair of one document partly repairs a kindred damaged one. These two rows
@@ -69,9 +69,9 @@ do not claim it. But the direction of the effect is measured firmly, and it is t
 | after the window (lesson 140) | **21 of 23** |
 | after 60 lessons of repair (lesson 200) | **21 of 23 in both arms** |
 
-With a single damage the answer returned to 22 over six lessons of repair (experiment 103) or over
-twenty-one preference steps (experiment 106). Here sixty lessons did not return it either at
-a concentrated repair or at a shared one.
+With a single damage the answer returned to 22 in six lessons of repair (experiment 103) or in
+twenty-one preference steps (experiment 106). Here sixty lessons did not return it either with
+a concentrated repair or with a shared one.
 
 This is worth noting as a separate observation: **when two rows are damaged, the answer is repaired
 noticeably worse**, even if the advantage grows. The thread has already seen a divergence of the advantage and the answer in
@@ -84,8 +84,8 @@ experiments 99–102; here it appears in a new setting.
 | the dose per row | 10 spoiled lessons | 10 spoiled lessons |
 | the pit of `Abs` | 0.9554 | **0.9976** |
 
-The dose per row is the same, and the pit is 4 per cent deeper. The window is twice as wide, and over this time the row
-has time to sink more. The size is small, but I note the direction: **a spoiling of two rows is not
+The dose per row is the same, but the pit is 4 per cent deeper. The window is twice as wide, and over this time the row
+has time to sink more. The value is small, but I note the direction: **a spoiling of two rows is not
 cheaper for each of them than a spoiling of one.**
 
 The pit of `Magnitude` was only 0.1869: it simply started from a much lower level,
@@ -93,11 +93,11 @@ The pit of `Magnitude` was only 0.1869: it simply started from a much lower leve
 
 ## My predictions
 
-| What I predicted | The declared bound | Fact | Outcome |
+| What I predicted | The declared bound | Actual | Outcome |
 |---|---|---:|---|
-| the sum is higher at a shared repair | +0.15…+0.40 | **+0.176562** | a hit |
+| the sum is higher with a shared repair | +0.15…+0.40 | **+0.176562** | a hit |
 | the abandoned row will keep falling | by at least 0.05 | **rose by +0.054** | **a miss, in the reverse direction** |
-| the lag of the first row at the sharing | less than 0.10 | **0.086027** | a hit |
+| the lag of the first row with sharing | less than 0.10 | **0.086027** | a hit |
 
 The miss on the second prediction is the most useful result of the experiment. I carried the conclusion of experiment 100
 about the sinking of the neighbours over to a case that differs from it exactly in the neighbouring row being
@@ -110,7 +110,7 @@ knocked down too. The carrying over turned out wrong.
    an almost repaired document is expensive and useless.
 2. **The rule of the transition is simple:** as soon as the gain on the current document has fallen, move
    the lessons to the next damaged one. The shelf comes at about the third ten of lessons.
-3. **Kindred documents are repaired from each other.** The repair of one raised the other by 0.054 without
+3. **Kindred documents repair each other.** The repair of one raised the other by 0.054 without
    a single lesson addressed to it. How much this depends on the likeness is not measured.
 4. **Do not carry the conclusion about the sinking of the neighbours over to damaged neighbours.** For whole rows
    the repair of a neighbour is harmful (experiment 100), for damaged ones slightly useful. These are different cases.
@@ -123,7 +123,7 @@ knocked down too. The carrying over turned out wrong.
 2. **Two damaged rows are two.** The behaviour with three and more was not checked.
 3. **The distribution of the budget is checked at two points**, "everything to one" and "equally". Intermediate
    shares were not checked, and the optimum is not determined by them.
-4. **Exactly `Abs` and `Magnitude` are damaged**, the rows marked in the set as "the same
+4. **It is precisely `Abs` and `Magnitude` that are damaged**, the rows marked in the set as "the same
    rule, another name". The rise of the abandoned row may be entirely explained by their likeness;
    the experiment did not separate this. On an unlike pair the effect may be different or absent.
 5. **The depth of the pit is not directly comparable with experiments 103–108**: the window is twice as wide.
@@ -133,7 +133,7 @@ knocked down too. The carrying over turned out wrong.
    Experiments 87 and 97–99 showed that the numbers are tied to the row and to the rate.
 8. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-9. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+9. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    All numbers of the report are taken from the arrays `arms[*]` and from the curves of the lessons.
 
 The expense (measured, the field `budget.scoringForwards`): 3254 diagnostic passes, 2 preference
@@ -153,7 +153,7 @@ teacher: zero. The whole run took 2147.0 seconds.
 
 > **A correction of 24.10.2026 (the executor), after a recount before experiment 113.** The card
 > and this report say that in the window of a double spoiling every row receives **ten**
-> spoiled lessons. This is wrong: there are **fifteen** of them. A recount by the records of the lessons in the window
+> spoiled lessons. This is wrong: there are **fifteen** of them. A recount from the records of the lessons in the window
 > (lessons 81–140) gives exactly 15 lessons `stale`, 15 `corrected`, 15 `stale-second` and 15
 > `corrected-second` in all nodes of experiments 109–112. I repeated the mistake in four
 > cards and four reports in a row.
@@ -164,6 +164,6 @@ teacher: zero. The whole run took 2147.0 seconds.
 > the number of lessons.
 >
 > The comparisons with the single spoiling of experiments 103–108, where the dose really was ten
-> lessons, are specified by this: a double spoiling gave every row one and a half times more
+> lessons, are clarified by this: a double spoiling gave every row one and a half times more
 > spoiled lessons than a single one. Where the report compared the pits of a double and a single
 > spoiling, this must be taken into account. The original text is kept.

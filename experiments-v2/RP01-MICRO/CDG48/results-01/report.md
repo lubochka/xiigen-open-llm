@@ -202,7 +202,7 @@ the near end of the scale "whose row" is checked: `Magnitude` is the nearest out
 rule of the modulus. The far end is measured separately (a hundred lessons of `Negate` right before the window give
 +0.028757), the middle of the scale is not measured at all, so the conclusion "any practice is suitable" is not
 proven; what is proven is "a close practice is suitable". The foreign row is one concrete row, the farthest one,
-`Negate`. One form of the mistake, a swap of the branches. The rate of all lessons is one, `3e-3`; preference
+`Negate`. One form of the error is a swap of the branches. The rate of all lessons is one, `3e-3`; preference
 steps are not used. Experiments 87 and 97–99 showed that the numbers are tied to the row and to the rate,
 so the numbers refer to these rows and this rate, and only the sign transfers. The node records the right
 characters of the answer only for the repairing row. The acquisition is common, 60 updates at

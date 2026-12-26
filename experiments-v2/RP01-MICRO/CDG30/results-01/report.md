@@ -1,7 +1,7 @@
 # Experiment 104: the shelf is a property of the repeated material and not of the state of the model. The preference steps repair the same spoiling **evenly, without a shelf and without spoiling the answer**, but more slowly per application
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -9,7 +9,7 @@ execution_status: `COMPLETED`.
 learning_validity: `VALID_FOR_NAMED_UNIT`: the "before" is trained: from zero right characters of the answer to
 22 of 23 over 60 lessons of acquisition.
 hypothesis_status: `PARTIALLY_CONFIRMED`: the declared condition of a refutation **did not
-come**, two qualitative predictions of three came true exactly, but the main numeric
+occur**, two qualitative predictions of three came true exactly, but the main numeric
 prediction missed: the preference steps repair more evenly but more slowly than I expected.
 
 The raw files: [the summary](n63c-probe.json),
@@ -34,9 +34,9 @@ The card declared a condition of a refutation: if the repair by preference steps
 shelf of about +0.38, the hypothesis of a stable mixture is refuted, and the shelf is a property of the state
 of the model.
 
-**It did not stand still.** The gain by tens of applications:
+**It did not stand still.** The gain per ten applications:
 
-| The ten of the applications of the repair | A repetition of a lesson | A preference step |
+| Block of ten repair applications | A repetition of a lesson | A preference step |
 |---|---:|---:|
 | the first | **+0.246964** | +0.042621 |
 | the second | +0.128279 | +0.052707 |
@@ -46,7 +46,7 @@ of the model.
 | the sixth | **−0.006266** | **+0.048393** |
 
 A repetition of a lesson runs out of breath by the third ten and then pulls back. A preference step goes
-by **an even straight line**: the spread over six tens is from 0.0426 to 0.0539, and the sixth ten is almost not
+by **an even straight line**: the spread over six tens is from 0.0426 to 0.0539, and the sixth ten is almost no
 weaker than the second.
 
 So the shelf found by experiment 103 **is not a property of the damaged state of the model**.
@@ -86,10 +86,10 @@ kept the answer incomplete **for fifteen lessons in a row**.
 This is a direct product consequence: a repair by preference steps **does not cause a temporary
 worsening of the answer** that accompanies a repair by a repetition.
 
-The loss on the right text at a repair by steps behaves calmly too: `0,6412 → 0,6287`,
-a weak even improvement without the fall and the bounce that experiment 103 found at a repair by lessons.
+The loss on the right text during a repair by steps behaves calmly too: `0,6412 → 0,6287`,
+a weak even improvement without the fall and the bounce that experiment 103 found during a repair by lessons.
 
-## As a by-product: the preference steps are milder to the neighbours
+## A side effect: the preference steps are gentler on the neighbours
 
 The advantage of the outside rows at the end of the repair:
 
@@ -99,7 +99,7 @@ The advantage of the outside rows at the end of the repair:
 | middle | +0.0908 | +0.1018 |
 | far | −0.2097 | −0.2742 |
 
-The difference is not large and goes to different sides; no confident conclusion can be made from here, and I do not
+The difference is not large and goes in different directions; no confident conclusion can be made from here, and I do not
 make it. I only note that neither of the two mechanisms breaks the neighbours noticeably.
 
 ## What is especially worth noting here
@@ -108,26 +108,26 @@ A preference step goes at the rate of the card, **1e-5**, and a lesson at **3e-3
 three hundred times faster. And still sixty applications give a comparable result, and by
 evenness a better one. This says that the point is not the force of the influence but its **kind**: a lesson
 presents the right text that the model has already seen mixed with the spoiled one, and a preference
-step presses the wrong text relative to the right one and rests on something else.
+step presses the wrong text relative to the right one and is limited by something else.
 
 This experiment cannot separate the contribution of the kind and the contribution of the rate: this is declared in the limits of the card
-in advance. But the gap of the rates of three hundred times makes the explanation "the steps are simply weaker" untenable
-in the reverse direction: with such a difference of the rates they should not work at all.
+in advance. But the three-hundredfold gap in the rates makes the explanation "the steps are simply weaker" untenable
+in the reverse direction: with such a difference of the rates they would be expected not to work at all.
 
 ## My predictions
 
-| What I predicted | The declared bound | Fact | Outcome |
+| What I predicted | The declared bound | Actual | Outcome |
 |---|---|---:|---|
 | the advantage after 60 steps | +0.45…+0.60 | **+0.302077** | a miss |
 | the answer will not suffer | without a fall | **0 of 60 applications** | an exact hit |
 | the gain will not weaken | positive at all six tens | **+0.0426…+0.0539, all positive** | an exact hit |
-| the condition of a refutation: a shelf of about +0.38 | must not come | **did not come** | the hypothesis stood |
+| the condition of a refutation: a shelf of about +0.38 | must not occur | **did not occur** | the hypothesis held |
 
 ## What follows from here for the product
 
 1. **If a repetition of a correction stopped helping, this is not a limit of the model.** Another mechanism on
-   the same state works evenly. The repair must not be stopped on reaching a shelf,
-   the mechanism must be changed.
+   the same state works evenly. There is no need to stop the repair on reaching a shelf;
+   the mechanism needs to be changed.
 2. **A repair by preference steps does not spoil the answer.** A repetition of a lesson kept the answer
    incomplete at fifteen applications; the preference steps at none. Where the quality of the answer matters
    right now, this is a decisive advantage.
@@ -147,17 +147,17 @@ in the reverse direction: with such a difference of the rates they should not wo
 3. **The rate of a preference step, `1e-5`, is not equalized with the rate of a lesson, `3e-3`.** The difference
    of the mechanisms is mixed with the difference of the rates, and the experiment does not separate them. This was declared in
    the card in advance. It cannot be equalized without an edit of the product code, see the limits of experiment 95.
-4. **The crossing point at about the 77th step is a recomputation by the pace of the last ten and not
+4. **The crossing point at about the 77th step is a recomputation from the pace of the last ten and not
    a measurement.** To see it, a run of more than a hundred steps is needed.
 5. **The hypothesis of a stable mixture is not proven.** The experiment closed the alternative "the model has reached
    the limit" and confirmed a consequence of the hypothesis; it did not measure the mechanism of the mixture itself.
 6. **There is one affected row**, `Abs`; one rate of the lessons, `3e-3`. Experiments 87 and 97–99 showed
    that the numbers are tied to the row and to the rate.
-7. **The right characters of the answer are counted with a hinted continuation** and not at a free
+7. **The right characters of the answer are counted with a hinted continuation**, not with a free
    generation.
 8. **There was no independent check.** The product code is not changed; the mechanics of the cycle of steps
    are carried over from the node of experiment 96 without changes, the nodes of the former experiments were only read.
-9. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+9. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 
@@ -166,7 +166,7 @@ steps**, 260 lessons of the arms, 60 lessons of acquisition; generations and cal
 teacher: zero. The whole run took 2386.2 seconds.
 
 > A note of 24.10.2026 (the executor), after experiment 105: the combination named here in item 4
-> of the conclusions for the product and directly marked as "the next step and not a conclusion" **is checked and
+> of the conclusions for the product and explicitly marked as "the next step and not a conclusion" **was tested and
 > won**. With an equal number of applications of the repair, sixty, twenty lessons of a repetition
 > followed by forty preference steps gave **+0.4915** against +0.3837 of sixty
 > lessons and +0.3021 of sixty steps, that is 28 per cent more than the best single
@@ -181,12 +181,12 @@ teacher: zero. The whole run took 2386.2 seconds.
 > steps measured here, 0.00503 per step, became the first of three points. Experiment 105 gave 0.00287 from the level
 > +0.3756, experiment 106 gave 0.003508 from the level +0.2473. The three points lie on the straight line
 > **pace = 0.00503 − 0.00576 × advantage** with a divergence of three per cent at the middle point.
-> It follows from it that the pace fades by an advantage of about +0.87, that is preference
-> steps alone will not bring it to the former ceiling of +0.9558. This is a recomputation by three points and not
+> It follows from it that the pace dies out at an advantage of about +0.87, that is preference
+> steps alone will not bring it to the former ceiling of +0.9558. This is a recomputation from three points and not
 > a measurement. The original text is kept.
 
 > **A withdrawal of a statement, 24.10.2026 (the executor), after experiment 107.** The conclusion that
-> the pace of the preference steps fades by a straight line and asymptotically stops at about +0.87 without
+> the pace of the preference steps fades along a straight line and asymptotically stops at about +0.87 without
 > bringing it to the former ceiling **is wrong and is withdrawn**. Experiment 107 ran a hundred and fifty
 > steps in a row from the same point: the advantage reached **+0.935786**, that is 97.9 per cent
 > of the original level of +0.955779, passed the mark of +0.87 at about the 128th step and did not
@@ -196,14 +196,14 @@ teacher: zero. The whole run took 2386.2 seconds.
 > the level. Inside one continuous chain the pace behaves differently: 0.00345 at steps 41–80,
 > 0.00480 at 81–120, 0.00380 at 121–150: it does not fall but swings and even
 > speeds up in the middle. The three measurements themselves stay true averages for their windows; what is cancelled is
-> only their reading as a law. The conclusion for the product changes to the opposite one and to
-> the better side: **the preference steps bring the repair to the end**, the price is about a hundred
-> and fifty steps per one damage. The original text is kept.
+> only their reading as a law. The conclusion for the product changes to the opposite one, and for
+> the better: **the preference steps bring the repair to the end**, the price is about a hundred
+> and fifty steps per damage. The original text is kept.
 
 > A note of 24.10.2026 (the executor), after experiment 108: the evenness of a repair
 > by preference steps found here **transferred to another affected row**. On the row Magnitude
 > the gain over six tens was +0.0422, +0.0356, +0.0326, +0.0322, +0.0323,
 > +0.0331: all six are positive, the sixth ten equals 93 per cent of the second; here this
 > ratio was 92 per cent. The absence of a shelf for the steps is, in this way, also a general
-> behaviour and not a property of the row Abs. The final size over 60 steps diverged, however:
+> behaviour and not a property of the row Abs. The final value over 60 steps diverged, however:
 > +0.2341 against +0.3021 here. The original text is kept.

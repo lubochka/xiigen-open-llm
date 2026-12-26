@@ -1,6 +1,6 @@
 # KH-COST-01: one C# tree at the preparation of a learning row
 
-Domain: programming in C#; the mechanism is a table of nearest examples. The executor is the default session model; there was no checker.
+Domain: programming in C#; the mechanism is a table of nearest examples. The executor is the default model of the session; there was no checker.
 
 **Execution: performed.** The build and both arms passed with code 0; the budget is the assigned one.
 

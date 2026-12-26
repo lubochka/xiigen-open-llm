@@ -314,7 +314,7 @@ Create exactly one row for every family_id.
   "topic_id": "DOC-NG-04",
   "title_ru": "Document the runtime composition of an Angular form payload",
   "learning_goal_ru": "By a full fixture describe the actual own keys/positions: enabled/disabled at different levels and a structural return type are not interchangeable.",
-  "generation_prompt_ru": "Generate tasks only on the composition of form.value/getRawValue and a concrete projection of the result. Explicitly state enabled/disabled of every level, nullable/nonNullable, the initial values and the sequence of operations. Cover an enabled root, a disabled root, an enabled nested group with a disabled field, a disabled subgroup, a FormArray with a disabled position and a return type without a runtime projection. Do not teach the universal rule \"raw is always right\": the correctness depends on the user contract. The chosen documents the real object even if an extra key leaked; do not replace the explanation by a correction of the code. The rejected changes one main fact about a key/position/type projection.\n\nWork only with the given objective_id, topic_id, domain_id and profile_id=base of request.json. One batch teaches one boundary. All conditions, imported types, versions, source values, the sequence of actions and the format of the answer are in the prompt: the learner does not receive metadata. Chosen and rejected have one form and differ by one main violation of meaning; two admissible solutions must not be declared a contrast. Historical sources set the method, while the mini-programs are explicitly marked author's simulations, not facts of production and not measured results.\n\nWrite UTF-8 JSONL by xiigen.dpo.v1 with metadata.learning_objective_id. The examples of the card are open and have split=reference; they and their derivatives cannot become a closed DEV/EXAM. Common code, its documentation, a correction, a counterfactual contract, a translation and a renaming keep the common origin/leakage group until the split is assigned. Do not pass new names and numbers off as a new independent family. Fill only the assigned quota; first a small checkable batch, then scaling.\n\nUse the model chosen by default in the current Kiro session, without an override. If only a selector is observed, record it and model_identity_observed=false; do not guess the exact version. The preparation needs no checksum, signatures, preliminary selection receipts, full-build/coverage, two different generators or N formal review passes. What is needed is a substantive preference, the full context and the origin of the family. An independent evaluation belongs to a separate future assignment; the generator saves candidates without an assertion of acceptance. The expected oracle is a prediction of the authoring: status=NOT_RUN, result_observed=false until a real execution.\n\nApply the skills of planning, plan review, architecture, code review, prompt engineering and communication from 06-SOURCES-AND-SKILLS.md within the preparation of data. The report is in Russian by 08-REPORT-TEMPLATE.md. At NEXT/«следующий» (\"next\")/a new ID immediately go to the given card: it is forbidden to finish writing the previous experiment, to return to it or to continue the old assignment instead of the new one. At STOP/«стоп» (\"stop\") cease new actions. Do not delete and do not overwrite old cards, attempts and experiments.\n\nOne long process has one handle. Discover the standard wait/resume in the catalogue of tools and wait for the terminal in the current round; do not restart the process because of the absence of the first files, do not replace the waiting by busy polling and do not end the round with the word \"waiting\". Later the training pilot restores a compatible previously trained B1. A new bootstrap training is admissible only in the absence of a suitable state, by an explicit plan with saving for reuse. A real change of the trained state is checked; 0 right before and after does not prove a training result. Any measured improvement of a useful reading is a success for this reading and domain; show the other changes, including worsenings, next to it. The result of a successful experiment is a candidate for corrections, without an automatic production integration.",
+  "generation_prompt_ru": "Generate tasks only on the composition of form.value/getRawValue and a concrete projection of the result. Explicitly state enabled/disabled of every level, nullable/nonNullable, the initial values and the sequence of operations. Cover an enabled root, a disabled root, an enabled nested group with a disabled field, a disabled subgroup, a FormArray with a disabled position and a return type without a runtime projection. Do not teach the universal rule \"raw is always right\": the correctness depends on the user contract. The chosen documents the real object even if an extra key leaked; do not replace the explanation by a correction of the code. The rejected changes one main fact about a key/position/type projection.\n\nWork only with the given objective_id, topic_id, domain_id and profile_id=base of request.json. One batch teaches one boundary. All conditions, imported types, versions, source values, the sequence of actions and the format of the answer are in the prompt: the learner does not receive metadata. Chosen and rejected have the same form and differ by one main violation of meaning; two admissible solutions must not be declared a contrast. Historical sources set the method, while the mini-programs are explicitly marked author's simulations, not facts of production and not measured results.\n\nWrite UTF-8 JSONL according to xiigen.dpo.v1 with metadata.learning_objective_id. The examples of the card are open and have split=reference; they and their derivatives cannot become a closed DEV/EXAM. Common code, its documentation, a correction, a counterfactual contract, a translation and a renaming keep the common origin/leakage group until the split is assigned. Do not pass new names and numbers off as a new independent family. Fill only the assigned quota; first a small checkable batch, then scaling.\n\nUse the model chosen by default in the current Kiro session, without an override. If only a selector is observed, record it and model_identity_observed=false; do not guess the exact version. The preparation needs no checksum, signatures, preliminary selection receipts, full-build/coverage, two different generators or N formal review passes. What is needed is a substantive preference, the full context and the origin of the family. An independent evaluation belongs to a separate future assignment; the generator saves candidates without an assertion of acceptance. The expected oracle is a prediction made at authoring: status=NOT_RUN, result_observed=false until a real execution.\n\nApply the skills of planning, plan review, architecture, code review, prompt engineering and communication from 06-SOURCES-AND-SKILLS.md within the preparation of data. The report is in Russian according to 08-REPORT-TEMPLATE.md. At NEXT/«следующий» (\"next\")/a new ID immediately go to the given card: it is forbidden to finish writing the previous experiment, to return to it or to continue the old task instead of the new one. At STOP/«стоп» (\"stop\") cease new actions. Do not delete and do not overwrite old cards, attempts and experiments.\n\nOne long process has one handle. Discover the standard wait/resume in the catalogue of tools and wait for the terminal in the current round; do not restart the process because of the absence of the first files, do not replace the waiting with busy polling and do not end the round with the word «жду» (I am waiting). Later the training pilot restores a compatible previously trained B1. A new bootstrap training is admissible only when no suitable state exists, under an explicit plan with saving for reuse. A real change of the trainable state is checked; 0 right before and after does not prove a training result. Any measured improvement of a useful indicator is a success for that indicator and domain; show the other changes, including deteriorations, next to it. The result of a successful experiment is a candidate for corrections, without an automatic production integration.",
   "response_contract_ru": "A brief Russian description of the exact observed values and of one causal boundary; do not propose new code.",
   "scenario_axes": [
     {
@@ -360,7 +360,7 @@ Create exactly one row for every family_id.
       "rejected": "form.value содержит только собственный ключ name со значением \"Ada\". Disabled FormGroup всегда исключает disabled дочерние controls из value.",
       "error_tag": "disabled_root_value_as_enabled_root",
       "rationale": "The group is explicitly wholly disabled; the rule of an enabled parent excluding disabled children is not applied here.",
-      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"name\":\"Ada\",\"code\":\"X7\"}.",
+      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"name\":\"Ada\",\"code\":\"X7\"}.",
       "source_refs": [
         "RAG-027",
         "RAG-028",
@@ -386,7 +386,7 @@ Create exactly one row for every family_id.
             "name": "Ada",
             "code": "X7"
           },
-          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"name\":\"Ada\",\"code\":\"X7\"}.",
+          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"name\":\"Ada\",\"code\":\"X7\"}.",
           "execution_unit": "Only the code visible in prompt; compare both claims with its actual output"
         }
       }
@@ -400,7 +400,7 @@ Create exactly one row for every family_id.
       "rejected": "form.value равно {\"profile\":{\"name\":\"Ada\",\"internal\":\"I1\"},\"active\":true}. Вложенный объект всегда включает disabled поля, если сам profile enabled.",
       "error_tag": "nested_disabled_field_leaked",
       "rationale": "An enabled nested group builds value without the disabled internal; getRawValue includes it.",
-      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"profile\":{\"name\":\"Ada\"},\"active\":true}.",
+      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"profile\":{\"name\":\"Ada\"},\"active\":true}.",
       "source_refs": [
         "RAG-027",
         "RAG-028",
@@ -428,7 +428,7 @@ Create exactly one row for every family_id.
             },
             "active": true
           },
-          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"profile\":{\"name\":\"Ada\"},\"active\":true}.",
+          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"profile\":{\"name\":\"Ada\"},\"active\":true}.",
           "execution_unit": "Only the code visible in prompt; compare both claims with its actual output"
         }
       }
@@ -442,7 +442,7 @@ Create exactly one row for every family_id.
       "rejected": "form.value и form.getRawValue() оба равны {\"profile\":{\"name\":\"Ada\"},\"active\":true}. Вложенная группа сохраняется в value только потому, что содержит name.",
       "error_tag": "disabled_subtree_not_excluded",
       "rationale": "The parent is enabled and its disabled child is the whole group profile. The absence of the key profile differs from an empty object profile.",
-      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"active\":true}.",
+      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"active\":true}.",
       "source_refs": [
         "RAG-027",
         "RAG-028",
@@ -467,7 +467,7 @@ Create exactly one row for every family_id.
           "expected": {
             "active": true
           },
-          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"active\":true}.",
+          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"active\":true}.",
           "execution_unit": "Only the code visible in prompt; compare both claims with its actual output"
         }
       }
@@ -481,7 +481,7 @@ Create exactly one row for every family_id.
       "rejected": "В runtime result имеет только собственный ключ title=\"Report\". Объявленный return type {title:string} удаляет internal из возвращаемого объекта.",
       "error_tag": "return_type_as_runtime_projection",
       "rationale": "A structural TypeScript type permits additional fields of the returned value and does not transform the runtime object.",
-      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"title\":\"Report\",\"internal\":\"I1\"}.",
+      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"title\":\"Report\",\"internal\":\"I1\"}.",
       "source_refs": [
         "RAG-027",
         "RAG-028",
@@ -507,7 +507,7 @@ Create exactly one row for every family_id.
             "title": "Report",
             "internal": "I1"
           },
-          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"title\":\"Report\",\"internal\":\"I1\"}.",
+          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"title\":\"Report\",\"internal\":\"I1\"}.",
           "execution_unit": "Only the code visible in prompt; compare both claims with its actual output"
         }
       }
@@ -521,7 +521,7 @@ Create exactly one row for every family_id.
       "rejected": "tags.value равно [\"red\",null,\"blue\"], tags.getRawValue() равно [\"red\",\"hidden\",\"blue\"]. Value сохраняет пустую позицию disabled элемента.",
       "error_tag": "disabled_array_slot_as_null",
       "rationale": "In an enabled FormArray value is a compact array of enabled values; raw keeps all elements.",
-      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"value\":[\"red\",\"blue\"],\"raw\":[\"red\",\"hidden\",\"blue\"]}.",
+      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"value\":[\"red\",\"blue\"],\"raw\":[\"red\",\"hidden\",\"blue\"]}.",
       "source_refs": [
         "RAG-027",
         "RAG-028",
@@ -554,7 +554,7 @@ Create exactly one row for every family_id.
               "blue"
             ]
           },
-          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"value\":[\"red\",\"blue\"],\"raw\":[\"red\",\"hidden\",\"blue\"]}.",
+          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"value\":[\"red\",\"blue\"],\"raw\":[\"red\",\"hidden\",\"blue\"]}.",
           "execution_unit": "Only the code visible in prompt; compare both claims with its actual output"
         }
       }
@@ -568,7 +568,7 @@ Create exactly one row for every family_id.
       "rejected": "payload равно {\"tags\":[\"red\",\"hidden\",\"blue\"]}. Value включает disabled значение, поскольку тип массива string[].",
       "error_tag": "disabled_array_value_included",
       "rationale": "The contract requires exactly the enabled values; the same getRawValue that suits a full snapshot here sends a forbidden element.",
-      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"tags\":[\"red\",\"blue\"]}.",
+      "counterexample": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"tags\":[\"red\",\"blue\"]}.",
       "source_refs": [
         "RAG-027",
         "RAG-028",
@@ -596,7 +596,7 @@ Create exactly one row for every family_id.
               "blue"
             ]
           },
-          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the own keys and the lengths of arrays. The expectation: {\"tags\":[\"red\",\"blue\"]}.",
+          "assertion": "Serialize the observed value/raw/result/payload through JSON.stringify without adding absent keys; compare the objects' own keys and the lengths of the arrays. The expectation: {\"tags\":[\"red\",\"blue\"]}.",
           "execution_unit": "Only the code visible in prompt; compare both claims with its actual output"
         }
       }

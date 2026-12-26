@@ -1,7 +1,7 @@
 # Experiment 62: after the correction the check costs almost nothing, and along the way it became clear that it was too early to name the percentages of the two previous experiments
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is the Transformer of the project with low-rank adapters, preference training.
+The trainable unit is the Transformer of the project with low-rank adapters, preference training.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 

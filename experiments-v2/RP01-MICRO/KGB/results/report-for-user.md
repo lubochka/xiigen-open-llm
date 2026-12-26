@@ -54,7 +54,7 @@ The main thing here is the combination of two groups of rows. Everything that wa
 
 ## What is written to the disk
 
-The directory of the results: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\KGB\results`. In it: the marks and the receipts of the refusal of the first attempt, preserved untouched; for each arm the mark of the issue with a reference to the previous attempt, the full indicators, the final weights and the directory of the checkpoints with the state of the optimizer and a snapshot of the generator of random numbers; the technical report, the candidate of the change and this report.
+The directory of the results: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\KGB\results`. In it: the marks and the receipts of the refusal of the first attempt, preserved untouched; for each arm the mark of the issue with a reference to the previous attempt, the full indicators, the final weights and the directory of the checkpoints with the state of the optimizer and a snapshot of the generator of random numbers; the technical report, the candidate change and this report.
 
 The copies of the logic: `C:\Projects\llm_mvp_core\35.ExperimentsV2\Experiments\Rp01Micro\KGB`, 114 files of four libraries without changes, the meter of the stretch, the bridge of the experiment and two copies of the file being changed that differ by exactly seven lines. The host of the experiment: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\KGB`.
 

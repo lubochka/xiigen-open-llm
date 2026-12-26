@@ -110,4 +110,4 @@ The same A with the reverse order of registration of the nodes gives 2 of 4. Tha
 - The proposed change: the builder of the graph of dependences gets the directed edges from a trained unit (`ILogicalUnit`, here `KnnLogicalUnit`), and the Jaccard measure remains only a selection of candidates. The check that must accompany the transfer: the directed edges are compared with the reference separately by the missed and the superfluous ones, and the result is obliged to exceed the ceiling of a constant answer.
 - A separate preliminary step of the transfer: in the product path there is as yet no feature that carries the order of words. Without it the trained unit will again become blind to the order, exactly as the check of the sensitivity in this experiment showed.
 
-No new runs were performed for the sake of composing this report; all the numbers are taken from the raw files of this attempt.
+No new runs were performed for the sake of writing this report; all the numbers are taken from the raw files of this attempt.

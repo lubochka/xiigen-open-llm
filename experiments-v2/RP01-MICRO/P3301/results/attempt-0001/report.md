@@ -121,4 +121,4 @@ The candidate for a change, for the decision of Luba (the main code is not chang
 
 The second, more expensive candidate (a separate decision, not grounded numerically by this experiment): the trained overload has no distance threshold, therefore it always answers. This is the subcase of the card "a refusal at an unknown input", and the author of the card must assign it.
 
-An independent check was not performed. No new runs were made for the sake of composing the report; all the numbers are taken from the saved raw files of this attempt.
+An independent check was not performed. No new launches were made for the sake of writing the report; all the numbers are taken from the saved raw files of this attempt.

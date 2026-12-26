@@ -185,7 +185,7 @@ lessons, and does not cover the behaviour after the beginning of the close pract
 are taken from experiments 119 and 120, where the close practice was the own row in a dose of 80 lessons and not ten
 lessons of the neighbouring one. The row Magnitude is not a clean held-out measure: it is taught directly. The foreign
 row is one concrete row, the farthest one, Negate; it receives lessons in both arms and is not
-an untouched control. One form of the mistake, a swap of the branches. The rate of all lessons is one,
+an untouched control. One form of the error is a swap of the branches. The rate of all lessons is one,
 `3e-3`; preference steps are not used. The numbers refer to these rows and this rate,
 only the sign transfers. The node records the right characters of the answer only for the repairing row.
 The acquisition is common and goes at `3e-3`. The model and the lessons are inherited from experiments 57, 69, 73 and 88.

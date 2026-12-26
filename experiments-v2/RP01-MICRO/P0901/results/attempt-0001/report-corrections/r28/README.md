@@ -10,7 +10,7 @@ rewritten or deleted; the report of the experiment itself is left exactly as it 
 | What | Value |
 |---|---|
 | Original report | `experiments-v2/RP01-MICRO/P0901/results/attempt-0001/report.md` (left without changes) |
-| Fingerprint of the original report (SHA-256) | `d01ee3a5b3592d86e5dd47316a4ee285328bd94baf6273fc92bb2cbab481db91` |
+| Fingerprint of the original report (SHA-256) | `86670c7c66713149aa53a24c978af5af433dc6bcbdd555c95c8ec8fcfb235f2c` |
 | Size of the original report | 26 390 bytes |
 | Original file of the readings | `experiments-v2/RP01-MICRO/P0901/results/attempt-0001/metrics.json` |
 | Fingerprint of the file of the readings (SHA-256) | `5794aa69922f20a37a2881231fb7cf8c8c299df8e458d0b8e0f074114e93fca8` |

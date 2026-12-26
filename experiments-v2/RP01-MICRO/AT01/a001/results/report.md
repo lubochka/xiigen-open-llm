@@ -5,7 +5,7 @@ The technical report. The human report is next to it: [report-for-user.md](repor
 ## 1. What was checked
 
 Inside the attention layer a tensor of the shape "batch × positions × heads × head size" several times
-swaps the second and the third axes: first to lay out the queries, the keys and the values by
+swaps the second and the third axes: first to lay out the queries, the keys and the values across
 the heads, then to gather the result back. The common permutation in
 `00.TensorCore/Core/TensorOps.cs::Transpose` is built universally: for every element it
 calls `FlatToIndices`, which creates a new array of coordinates, swaps two positions in it
@@ -26,15 +26,15 @@ stand in the common part of both arms, before the branching, and count identical
 ## 2. How it was measured
 
 The pinned state of the sources is `66947785d1318f7cbbc88118f3156cdc75001e16`, 36 files,
-for each the git object hash is checked against the passport of closing the sources of the card
+for each the git object hash is checked against the card's source-closure passport
 (`docs/plans/replanning-possible-diffs/2026-10-20-card-reconciliation/0ea-attn-source-closure.json`).
 The passport of the copies: [source-copy-manifest.json](source-copy-manifest.json).
 
 The common trained start of the family `h64-attn-transpose/v1` did not exist, so it was
-prepared once by the original branch A in a separate process and with a separate budget: 400
+prepared once with the original branch A in a separate process and with a separate budget: 400
 updates, 400 passes forward and back, 4 common readings, 3.38 s. Before training the model
 was wrong on both pinned rows, after it answers `9-4 =` rightly. The start
-is qualified, checked (a typed check of the weight file by the declared topology
+is qualified, checked (a typed check of the weight file against the declared topology
 of the adapters, a fresh loading into a new model with a comparison of the weights, a reading back of the state
 of the optimizer and of the state of the generator) and published.
 
@@ -42,10 +42,10 @@ Every arm in a separate process restored the same weights, the same full optimiz
 state (step 400) and the same snapshot of the generator, took 4 readings without training, performed
 exactly 4 real training steps and took 4 more readings. The factor is off in both arms at
 the first diagnostic point, is turned on directly before the measured training and
-is kept until the second point. The metrics of the readings are computed outside the measurement window, over the already
-received tensors. The result file is opened exclusively before the model is built.
+is kept until the second point. The metrics of the readings are computed outside the measurement window, over the tensors already
+obtained. The result file is opened exclusively before the model is built.
 
-The order of the arms is fixed: A, then B. The four diagnostic points are called so:
+The order of the arms is fixed: A, then B. The four diagnostic points are named as follows:
 A0 is the readings of arm A before training, A1 is the same after it; B0 and B1 are the same for arm B.
 
 The logs and the receipts: [execution.json](execution.json), [arm A](A/code-sign.json),
@@ -56,7 +56,7 @@ The logs and the receipts: [execution.json](execution.json), [arm A](A/code-sign
 
 The table of the cost as assigned by the card.
 
-| What was measured | A TRAIN | B TRAIN | B − A | Success by the metric | Causality |
+| What was measured | A TRAIN | B TRAIN | B − A | Success on the metric | Causality |
 |---|---:|---:|---:|---|---|
 | **Memory allocated, bytes** | 13 640 016 | **12 457 296** | **−1 182 720 (−8.67 %)** | yes | `SUPPORTED_IN_THIS_PAIRED_RUN` |
 | Time, ms | 119.39 | 123.65 | +4.26 | no | not claimed |
@@ -95,15 +95,15 @@ arms there; this is a control point, and it worked.
 
 ## 5. The result of the training matched bitwise
 
-| What was compared | Outcome |
+| What was compared | Result |
 |---|---|
 | Four online losses | equal: 1.1465623 / 1.2090048 / 1.1422932 / 1.2038769 |
 | All parameters after training (bits and fingerprints) | equal |
 | The optimizer state after training (step 404, both moments) | equal |
-| The trained and the frozen sets | equal |
+| The trainable and the frozen sets | equal |
 | The logits of all 8 readings of every arm, 256 numbers each | equal bitwise |
 
-In both arms the trained state really changed and the frozen one did not:
+In both arms the trainable state really changed and the frozen one did not:
 4 optimizer updates here, 404 in total, 0 calls of external models, 0 steps of preference
 training.
 
@@ -121,7 +121,7 @@ the four steps, A1 and B1 after; Δ is the shift inside an arm.
 | Check | average loss | 2.798860 | 2.787996 | 2.798860 | 2.787996 | −0.010863 | −0.010863 | **0** |
 | Check | average rank of the right answer | 2.5 | 2.5 | 2.5 | 2.5 | 0 | 0 | **0** |
 
-The zero column ΔB − ΔA is the main training conclusion: the factor did not shift the quality
+The zero column ΔB − ΔA is exactly the main conclusion about the training: the factor did not shift the quality
 on any of the six measured quantities.
 
 Row by row the answers in arms A and B match bitwise, so there is one table.
@@ -141,17 +141,17 @@ of training and not about the quality of training.
 
 **The execution: `COMPLETED`.** One build (the return code 0, 0 warnings), one
 preparation of the common start (the return code 0), two arms in a row, each in its own process,
-the return codes 0. The whole entry of the experiment took 20.53 s. There are no repetitions, no deadlines expired,
+the return codes 0. The whole entry point of the experiment took 20.53 s. There are no repetitions, no time limits expired,
 there are no error messages in the logs.
 
 **The validity of the training: `VALID_FOR_NAMED_UNIT`.** This is a continuation of a shown skill:
 the row `9-4 =` was right already before the intervention. The four steps really changed
-the trained state, the frozen one did not change. Two real trainings were compared.
+the trainable state, the frozen one did not change. Two real trainings were compared.
 
 **The hypothesis: `SUPPORTED_FOR_NAMED_METRIC`.** The allocations of memory decreased, the state and
 all answers matched bitwise.
 
-**The success by the measured metric (`observed_metric_success`): `true`.** The named metric is
+**The success on the measured metric (`observed_metric_success`): `true`.** The named metric is
 the allocations of memory over four real training steps; they went down by 1 182 720 bytes.
 
 **Causality (`causal_attribution`): `SUPPORTED_IN_THIS_PAIRED_RUN`.** The comparison
@@ -170,7 +170,7 @@ integer arithmetic is now performed without allocations but also without reusing
 the array; a check of this requires a separate experiment with repetitions. Deterministic here is
 only the saving of allocations, confirmed by the arithmetic twice.
 
-The peak of the working set of the process is lower by 147 456 bytes in B, a noisy quantity as the largest
+The peak of the working set of the process is lower by 147 456 bytes in B, a noisy quantity, since it is the largest
 value over the life of the process, and it is not a proof.
 
 The garbage collections are equal: 2 / 1 / 0.
@@ -192,8 +192,8 @@ Ten files written by the .NET program (both receipts of the arms and eight files
 of the family) use the Windows line feed, so `git diff --cached --check` counts
 every line of them as a line with a trailing space, 11 490 remarks in total; two more are empty
 context lines inside `one-factor.diff`, which is normal for the unified diff format.
-These bytes must not be rewritten: their fingerprints are already pinned inside the inventory of the set
-(`bundle.json`) and the passport of the copies, and all 39 former experiments are fixed the same way. The remark
+These bytes must not be rewritten: their fingerprints are already pinned inside the manifest of the set
+(`bundle.json`) and the passport of the copies, and all 39 earlier experiments are recorded the same way. The remark
 is recorded as it is; the correction, to write the Unix line feed, is assigned to the next host.
 
 ## 11. What is written to the disk
@@ -213,5 +213,5 @@ The new set of the family is
 `experiments-v2/RP01-MICRO/_shared-learned-starts/h64-attn-transpose/v1`: the weights, the full
 optimizer state, a snapshot of the random number generator, the passport of the preparation with the full
 panels before and after, the data, their material, the byte codec, the origin, the passport of the sources
-and the inventory of the set. The next cards of this family reuse the start and do not pay for
+and the manifest of the set. The next cards of this family reuse the start and do not pay for
 400 updates a second time.

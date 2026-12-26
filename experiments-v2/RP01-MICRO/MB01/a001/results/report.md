@@ -2,7 +2,7 @@
 
 The topic is the arithmetic of C#: the sign of an integer difference. The trained mechanism is a real native
 Transformer with low-rank adapters on `q_proj`/`v_proj`, supervised training on the next
-token and the AdamW optimizer. The common trained start is taken ready: zero new common lessons.
+token and the AdamW optimizer. The common trained start was taken ready-made: zero new common lessons.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 

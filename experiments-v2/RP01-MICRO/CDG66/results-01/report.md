@@ -162,8 +162,8 @@ remains in force.
    This cannot be removed with a constant number of lessons and is declared in advance.
 5. **Arm B teaches Sign for 135 lessons and not for 120**, as is said in the card: fifteen lessons
    `corrected` stand inside the window.
-6. **The share of right tokens is taken with a forced feed of the right prefix.**
-7. **One grain size of the block, five**, one length of the interval of 23, one training rate.
+6. **The share of right tokens is measured while the right prefix is force-fed.**
+7. **One block size: five**, one interval length: 23, one learning rate.
 8. **The state of the optimizer is common to the two trainers**, as in all arms of the thread beginning with experiment 119.
 9. This is a diagnostic instrument. The product code did not change, the cards and the results of other experiments
    did not change, the file of the source data did not change.

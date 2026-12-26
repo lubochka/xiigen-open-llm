@@ -1,7 +1,7 @@
 # Experiment 90: one bad lesson hits by −0.61, and it is "almost harmless" only because ninety-nine corrections go after it; a trained row holds the blow twice as well
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -13,7 +13,7 @@ a damage of −0.2…−0.4, it came out **−0.1745**, and this is 1.6 times an
 
 The raw files: [the summary](n63c-probe.json),
 [the bad lesson is first](A_bad_lesson_first/dose-curve.json),
-[the bad lesson is last](B_bad_lesson_last/dose-curve.json), [the course of the work](progress.log),
+[the bad lesson is last](B_bad_lesson_last/dose-curve.json), [the work log](progress.log),
 the card: [COLLISION-BAD-LESSON-POSITION-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-BAD-LESSON-POSITION-01.md).
 
 ## The built-in check is passed
@@ -55,29 +55,29 @@ becomes harmless only because ninety-nine corrections have time to go after it.*
 
 The difference is practical and large. If a model is rolled out **right** after a bad
 document got in, it gets a blow of −0.615 and not −0.108. "Almost harmless" refers to
-the state after a long right further training and not to the fact of getting in.
+the state after long correct continued training and not to the fact of getting in.
 
 ## A trained row holds the blow twice as well
 
 The very same lesson took 0.615 off the reference point and only 0.305 off a state raised by ninety-nine
-corrections to +0.9656. **A margin accumulated by a right training works as
+corrections to +0.9656. **A margin accumulated by correct training works as
 armour**: it halves the depth of the blow.
 
-The oppositely directed 1.6 times are made of this: at the end the row is stronger
+The 1.6 times are made up of two oppositely directed effects: at the end the row is stronger
 (the blow is half as strong), but there are no corrections after the blow at all. The two effects almost cancel each
 other, and a moderate difference remains.
 
 As a by-product the limit of the training is visible too: at lessons 95–99 the advantage stood exactly at +0.9656 and did not grow:
-further corrections already added nothing.
+further corrections no longer added anything.
 
 ## What follows from here for the product
 
 1. **One bad document is a full blow and not a scratch.** −0.615 of the −0.772
    that fifty give.
-2. **What decides is not the presence of the blow but the presence of a continuing right training after it.**
+2. **What decides is not the presence of the blow but the presence of continuing correct training after it.**
    Ninety-nine corrections remove 82 % of the blow.
 3. **That is why rolling out right after taking data in is dangerous.** Between taking in a suspicious
-   portion and the rollout either a check or a sufficient right further training is needed.
+   portion and the rollout either a check or sufficient correct continued training is needed.
 4. **A well trained row is twice as resistant.** A margin above the reference point is not an excess but
    a protection.
 5. **The freshness of the contamination matters, but more weakly than expected** (1.6 times), because
@@ -87,16 +87,16 @@ further corrections already added nothing.
 
 1. **One run per arm.**
 2. **Two extreme positions are checked** and not a curve; about a bad lesson in the middle of the stream the experiment
-   does not speak.
+   does not say.
 3. **There is one spoiled lesson.** The case when there are several bad lessons and they stand at the end was not
-   checked, and by the saturation curve of experiment 89 it should be much worse.
+   checked, and according to the saturation curve of experiment 89 it should be much worse.
 4. **The advantage in arm B is measured right after the blow**, without a pause. This is deliberate: this is
    what the state looks like at the moment of the rollout.
 5. **There is one affected row**, `Abs`. Experiment 87 showed that the numbers depend on the row.
 6. **The advantage is measured** and not the overall quality of the model.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 

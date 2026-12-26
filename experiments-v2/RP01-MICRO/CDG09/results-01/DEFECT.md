@@ -11,7 +11,7 @@ the arm of five cycles of experiment 73 byte for byte. It gave **651 divergences
 
 ## The cause
 
-A defect in the code of the node: the distribution of the lessons of repair in a circle was applied to **all** lessons of repair,
+A defect in the code of the node: the round-robin distribution of the lessons of repair was applied to **all** lessons of repair,
 including those that go inside the cycles **before** the source is switched off. Arm B was treated
 with the check set from the eleventh lesson instead of the eighty-first.
 

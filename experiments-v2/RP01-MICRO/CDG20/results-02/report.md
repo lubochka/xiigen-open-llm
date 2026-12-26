@@ -1,8 +1,8 @@
 # Experiment 94: a preference step won back +0.005 against +0.985 for ten lessons, but this is not about the mechanisms, it is about the learning rate, and it also turned out that the "correcting step" of the whole thread moved the advantage by only 0.01
 
-24 October 2026, the run `results-02` (the corrected one; the first run `results-01` fell at
-the step of the recovery and is kept as a proof). The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+24 October 2026, the run `results-02` (the corrected one; the first run `results-01` crashed at
+the recovery step and is kept as proof). The topic of the training is the documentation of C# code.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -15,13 +15,13 @@ premise was not true.
 The raw files: [the summary](n63c-probe.json),
 [the recovery by lessons](A_sft_recovery/dose-curve.json),
 [the recovery by a preference step](B_dpo_recovery/dose-curve.json),
-[the readings of the step of the recovery](B_dpo_recovery/recovery-dpo.json), [the course of the work](progress.log),
-the first, fallen run: [results-01](../results-01/),
+[the readings of the step of the recovery](B_dpo_recovery/recovery-dpo.json), [the work log](progress.log),
+the first, crashed run: [results-01](../results-01/),
 the card: [COLLISION-DPO-VS-SFT-RECOVERY-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-DPO-VS-SFT-RECOVERY-01.md).
 
-## First about the fall of the first run
+## First, about the crash of the first run
 
-The first run fell at the step of the recovery:
+The first run crashed at the recovery step:
 
 ```
 DPO_CHECKPOINT_COLLISION: step 000001 already has a published policy and metrics pair.
@@ -65,13 +65,13 @@ of about two hundred times.
 
 Two things make such a reading inadmissible.
 
-**First: the learning rates differ three hundred times.** The lessons in this thread go at `3e-3`,
+**First: the learning rates differ by a factor of three hundred.** The lessons in this thread go at `3e-3`,
 and the preference step at `1e-5`, this is `DefaultLearningRate` of the product trainer. The difference in
 the result is almost entirely explained by this, and the experiment **does not compare the mechanisms**: it
 compares two means in their present settings.
 
-**Second, and this is more important: my premise was mistaken.** I predicted the force of the preference
-step resting on the correcting step at the beginning of every run having raised
+**Second, and this is more important: my premise was mistaken.** I predicted the strength of the preference
+step relying on the fact that the correcting step at the beginning of every run raised
 the affected row from +0.228 to +0.836. **This is not true.** This is what really raised it:
 
 | Stage | The advantage of the affected row | Contribution |
@@ -95,7 +95,7 @@ with each other. But this changes their name. Wherever the thread says "the corr
 one must understand "a formality that has almost no influence and sets the reference point" and not "a powerful
 correction".
 
-And the consistency confirms this: the preference step gave +0.0102 at the beginning and +0.0050 at
+And the consistency confirms this: the preference step gave +0.0102 at the beginning and +0.0050 during
 the recovery, quantities of one order, both about a hundredth.
 
 ## What the experiment did not separate
@@ -115,7 +115,7 @@ as for the lessons. This will separate the rate and the state.
 1. **A preference step with the default settings does not repair the damage done by training at
    a high rate.** The difference of the rates, `1e-5` against `3e-3`, makes it powerless.
 2. **If preferences and ordinary training go at such different rates in a product,
-   preferences will not be able to correct the consequences of the training.** This is a question of agreeing
+   preferences will not be able to correct the consequences of the training.** This is a question of aligning
    the settings and not of choosing a mechanism.
 3. **For a recovery after an incident ordinary lessons are now the only working
    means** of the two checked.
@@ -135,7 +135,7 @@ as for the lessons. This will separate the rate and the state.
 7. **The advantage is measured** and not the overall quality of the model.
 8. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-9. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+9. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 

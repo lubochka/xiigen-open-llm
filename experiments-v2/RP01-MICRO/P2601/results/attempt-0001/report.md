@@ -131,7 +131,7 @@ The raw data: [the fingerprints of the inputs and sources](source-hashes.json), 
 
 ## The binding of the launch and waiting tool
 
-The launch tool was chosen before the command was issued by the schema of the available tools of the current environment: a synchronous launch of the PowerShell shell with a documented limit of 600 s for one call. This limit is sufficient with a large margin: the assigned limits of the experiment are 600 s for the build and 900 s for the run, actually 22.3 s and 6.0 s. The command was issued once, there are no repeats; the exit code was read from the same call (`0`). The claim for exclusive execution was created before the first access to the tokenizer and the memory (`execution.claim`) and was kept.
+The launch tool was chosen before the command was issued, according to the schema of the available tools of the current environment: a synchronous launch of the PowerShell shell with a documented limit of 600 s for one call. This limit is sufficient with a large margin: the assigned limits of the experiment are 600 s for the build and 900 s for the run, actually 22.3 s and 6.0 s. The command was issued once, there are no repeats; the exit code was read from the same call (`0`). The claim for exclusive execution was created before the first access to the tokenizer and the memory (`execution.claim`) and was kept.
 
 ## The clarification of 29 October 2026: the contract of coordinates and exact UTF-16 positions
 

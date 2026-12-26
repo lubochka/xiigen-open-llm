@@ -1,6 +1,6 @@
 # Check of the execution of rows 37–56 of the queue of experiments on possible edits
 
-23 October 2026. Checker: Claude Opus 5 in Claude Code, the default session model.
+23 October 2026. Checker: Claude Opus 5 in Claude Code, the default model of the session.
 This is **a check by reading the already saved results**, and not a repeated run. A repeated
 run is forbidden here twice: each card refuses when a results root is found
 ("the attempt is already issued, keep it and do not launch", "do not delete old experiments"), and the standing

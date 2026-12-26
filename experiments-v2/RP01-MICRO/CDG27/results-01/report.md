@@ -1,7 +1,7 @@
 # Experiment 101: the rule of observation by the loss on the right text **was not confirmed**: a character of the answer was lost at a loss of 0.62, where the table promised a full answer
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -14,7 +14,7 @@ for the sake of which it was invented.
 
 The raw files: [the summary](n63c-probe.json),
 [a solid portion](A_solid_batch/dose-curve.json),
-[a thinned portion](B_spread_batch/dose-curve.json), [the course of the work](progress.log),
+[a thinned portion](B_spread_batch/dose-curve.json), [the work log](progress.log),
 the card: [COLLISION-ANSWER-LOSS-MONITOR-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-ANSWER-LOSS-MONITOR-01.md).
 
 ## Both built-in checks are passed
@@ -33,7 +33,7 @@ against the declared threshold of 85 %.
 But the card required separately: "the report must show the share of hits separately for the lessons
 where there are fewer than 22 characters". There turned out to be **one** such lesson in the arm, and on it the rule **was wrong**:
 
-| Lesson | The loss on the right text | The rule predicted | Fact | Advantage |
+| Lesson | The loss on the right text | The rule predicted | Actual | Advantage |
 |---:|---:|---:|---:|---:|
 | 94 | **0,6203** | **22** | **21** | +0,0032 |
 
@@ -41,8 +41,8 @@ That is, on the informative lessons the score is **0 of 1**, and 99.3 % are enti
 lessons of 140 standing at 22 characters, where the rule guessed trivially.
 
 Worse still, the value 0.6203 lies **deep inside** the band that the retrospective table
-over 650 lessons assigned to a guaranteed 22 characters (0.490…0.814). A character was lost where
-by the table the loss foretold nothing. So one and the same loss on the right text
+built from 650 lessons assigned to a guaranteed 22 characters (0.490…0.814). A character was lost where
+according to the table the loss foretold nothing. So one and the same loss on the right text
 gives both 22 characters and 21.
 
 **The conclusion: the loss on the right text is not a sufficient sign of the quality of the answer.**
@@ -62,7 +62,7 @@ the loss for long in the area 0.7…1.3, where the retrospective table is almost
 The alternation "one spoiled lesson per three correcting ones" turned out too soft: three lessons
 of repair have time to return the loss almost to the original level, and no accumulation happens. My
 second prediction, "the loss will not exceed 1.20, the answer will not go below 20 characters",
-formally came true but is **empty**: it would have come true with any outcome, because it did not come
+formally came true but **vacuously**: it would have come true with any outcome, because it did not come
 anywhere near 1.20.
 
 This is a mistake of my design and not a failure of the instrument. To populate the alarming area,
@@ -102,10 +102,10 @@ experiment 100.
 
 ## My predictions
 
-| What I predicted | The declared bound | Fact | Outcome |
+| What I predicted | The declared bound | Actual | Outcome |
 |---|---|---:|---|
 | hits by the thresholds | at least 85 % | **99.3 %** | formally yes, **in substance no**: 0 of 1 on the informative lessons |
-| the loss will not exceed 1.20, the answer not below 20 characters | — | 0.760 and 21 characters | came true **emptily**: the area is not reached |
+| the loss will not exceed 1.20, the answer not below 20 characters | — | 0.760 and 21 characters | came true **vacuously**: the area is not reached |
 | the advantage at the end of the window | −0.10…+0.20 | **+0.068329** | a hit |
 | lessons with a divergence | not fewer than 5 | **77** | a hit with a margin |
 
@@ -137,13 +137,13 @@ informative lesson. Two hits of four refer to side quantities.
    stays retrospective.
 4. **There is one rate, `3e-3`;** one affected row, `Abs`. Experiments 87 and 97–99 showed that
    the numbers are tied both to the row and to the rate; the thresholds are almost certainly tied too.
-5. **The right characters of the answer are counted with a hinted continuation** and not at a free
+5. **The right characters of the answer are counted with a supplied continuation**, not with a free
    generation.
-6. **The arms are of different length** (110 and 140 lessons); the comparisons are made by the marks of the schedule and not
-   by the last lesson.
+6. **The arms are of different length** (110 and 140 lessons); the comparisons are made at the marks of the schedule and not
+   at the last lesson.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    The readings of the fourth one are there completely in the arrays `arms[*].afterDpo` and `arms[*].afterSft`,
    all numbers of this report are taken from there.
 
@@ -157,7 +157,7 @@ teacher: zero. The whole run took 1458.2 seconds.
 > characters for 22 lessons in a row, and the loss on the right text stayed all this time in the band
 > 0.639…0.843, that is almost entirely in the area of a guaranteed 22 characters. The share of hits
 > of the thresholds on the informative lessons is **1 of 22, 4.5 %**, with the rejection
-> bound of 40 % declared in the card. All 21 errors are misses of a spoiling, false alarms are zero. The sign is not simply
+> bound of 40 % declared in the card. All 21 errors are missed spoiling; there are zero false alarms. The sign is not simply
 > insufficient, it is blind exactly in the area where the spoiling begins. The alarming
 > area itself could not be populated again (2 lessons instead of 8), but this turned out unimportant: the spoiling
 > of the answer happens to the left of it. The original text is kept.

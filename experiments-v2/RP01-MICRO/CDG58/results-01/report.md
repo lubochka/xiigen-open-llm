@@ -148,7 +148,7 @@ exceptions.
    is measured, and this report deliberately does not draw a curve. Exactly such a habit was the mistake.
 2. **One rate is checked.** The conclusion about the non-smoothness of the full-rate series is not carried over to
    intermediate rates.
-3. **Together with the length of the interval the number of foreign lessons before the near practice changes**,
+3. **Together with the length of the interval, the number of lessons of other rows that stand before the near practice changes**,
    because the total length of the block before the window is pinned at 110 lessons. This limitation is common to
    all arms of the thread beginning with experiment 125.
 4. **The gain is counted from different lessons:** with the length 15 the practice ends at lesson 95, with the length
@@ -156,7 +156,7 @@ exceptions.
 5. **The observation about being a multiple of five is not checked** and is not considered a conclusion in this report.
 6. **The state of the optimizer is common to the two trainers**, as in experiments 119, 128, 129, 130 and 131.
 7. **The row Magnitude is not a clean held-out yardstick**: it is taught directly in the block before the window.
-8. All readings were taken with a forced feed of the right prefix; free generation was not
+8. All readings were taken with a forced feeding of the right prefix; free generation was not
    measured.
 9. This is a diagnostic instrument. The product code did not change, the cards and the results of other experiments
    did not change.

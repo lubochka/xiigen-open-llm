@@ -1,7 +1,7 @@
 # Experiment 69: the limit did not come in five cycles: instead of a failure of the repair the model goes deaf, the fluctuation fades by half per cycle
 
 23 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is a real Transformer of the project with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -11,7 +11,7 @@ learning_validity: `VALID_FOR_NAMED_UNIT`: the "before" is trained: from zero ri
 hypothesis_status: `REFUTED_FOR_NAMED_METRIC`: what was looked for is a cycle at which the repair does not bring
 the advantage into the plus. **There is no such cycle among the five.** Instead another behaviour was discovered.
 
-The raw files: [the summary](n63c-probe.json), [the curve of continuous spoiling](A_all_stale_100/dose-curve.json),
+The raw files: [the summary](n63c-probe.json), [the curve of continuous corruption](A_all_stale_100/dose-curve.json),
 [the curve of five cycles](B_five_cycles/dose-curve.json), [the log of the work](progress.log),
 the card: [COLLISION-CYCLE-LIMIT-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-CYCLE-LIMIT-01.md).
 

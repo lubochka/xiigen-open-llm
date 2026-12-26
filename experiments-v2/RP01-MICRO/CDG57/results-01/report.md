@@ -23,7 +23,7 @@ five.
 3. Lessons 1–75 of both new arms matched each other bitwise: **1050 values, zero
    divergences**.
 
-The composition of the arms by marks matched the declared one character for character: 85 / 10 / 15 in the first arm and
+The composition of the arms according to the labels matched the declared one character for character: 85 / 10 / 15 in the first arm and
 75 / 10 / 25 in the second, with identical marks of the window and the repair and 230 lessons in all in each.
 
 ## The main result: the collapse at twenty is narrow and not wide
@@ -174,7 +174,7 @@ can be studied by a direct comparison of the states and not by statistics.
    The guess about the littering of the moments of the optimizer was again not checked.
 7. **The row `Magnitude` is not a clean held-out measure**: it is taught directly in the block
    before the window.
-8. All indicators are taken with a forced feeding of the right prefix; free generation was not
+8. All indicators were taken with a forced feeding of the right prefix; free generation was not
    measured.
 9. This is a diagnostic instrument. The product code did not change, the cards of other experiments did not
    change.

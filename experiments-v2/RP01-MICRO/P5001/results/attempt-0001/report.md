@@ -127,6 +127,6 @@ The same A with the reverse order of registration of the nodes gives 2 of 4. Tha
 - The proposed change: the builder of the graph of dependences gets the directed edges from a trained unit (`ILogicalUnit`, here `KnnLogicalUnit`), and the Jaccard measure remains only a selection of candidates. The check that must accompany the transfer: the directed edges are compared with the reference separately by the missed and the superfluous ones, and the result is obliged to exceed the ceiling of a constant answer.
 - Good news for the transfer: a new feature of the order need not be invented. The same accuracy is obtained on the pure product path "text -> vocabulary of frequent pieces of words -> index of neighbours", without the experimental map of features.
 
-No new runs were performed for the sake of composing this report; all the numbers are taken from the raw files of this attempt.
+No new runs were performed for the sake of writing this report; all the numbers are taken from the raw files of this attempt.
 
 The text of two lines about the probes S1 and S4 is made more precise (the wording "a broken detail" did not suit the probe of a renaming); the data and the experiment did not change.

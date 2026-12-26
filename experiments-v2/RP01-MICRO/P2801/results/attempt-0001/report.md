@@ -73,9 +73,9 @@ The data, the factor, the number of trainings and the number of requests did not
 
 ## What was really trained
 
-**The memory of the unit** was trained and not neural weights: this learner has neither layers, nor an optimizer, nor a random number generator. The neural updates are 0, and this is not "there was no training" but another kind of what is trained.
+**The memory of the unit** was trained and not neural weights: this learner has neither layers, nor an optimizer, nor a random number generator. There are 0 neural updates, and this is not "there was no training" but a different kind of trainable unit.
 
-Before the training a trained instance does not exist: a training on an empty set of lessons refuses with the code `TRAINING_EXAMPLES_REQUIRED`, there is nothing to ask, and all 6 rows of the cold panel are recorded as `NO_TRAINED_UNIT`, the right answers are 0 of 6. After the training every arm has 4 vectors in the memory and the controls of the training are 2 of 2. The reference is not put into the answer once: the answer always comes from an ordinary call of the trained memory through the product contract, and the reference takes part only in counting the answers already received.
+Before the training a trained instance does not exist: a training on an empty set of lessons refuses with the code `TRAINING_EXAMPLES_REQUIRED`, there is nothing to ask, and all 6 rows of the cold panel are recorded as `NO_TRAINED_UNIT`, the right answers are 0 of 6. After the training every arm has 4 vectors in the memory and the controls of the training are 2 of 2. The reference is never put into the answer: the answer always comes from an ordinary call of the trained memory through the product contract, and the reference takes part only in counting the answers already received.
 
 ## What came out
 
@@ -194,7 +194,7 @@ The raw data: [fingerprints of the inputs](source-hashes.json), [the comparison 
 
 ## The binding of the launch and waiting tool
 
-The launch tool was chosen before the command was issued by the schema of the available tools of the current environment: a synchronous launch of the PowerShell shell with a documented limit of 600,000 ms for one call. This limit is sufficient with a large margin: the assigned limits of the experiment are 600 s for the build and 900 s for the run, actually 15.1 s and 2.5 s. The command was issued once, there are no repeats; the exit code was read from the same call (`0`). The claim for exclusive execution was created before the first training and before the first request to the memory (`execution.claim`) and was kept.
+The launch tool was chosen before the command was issued, according to the schema of the available tools of the current environment: a synchronous launch of the PowerShell shell with a documented limit of 600 000 ms for one call. This limit is sufficient with a large margin: the assigned limits of the experiment are 600 s for the build and 900 s for the run, actually 15.1 s and 2.5 s. The command was issued once, there are no repeats; the exit code was read from the same call (`0`). The claim for exclusive execution was created before the first training and before the first request to the memory (`execution.claim`) and was kept.
 
 ## The clarification of 29 October 2026: the control without a trained memory also gives 4 of 4
 

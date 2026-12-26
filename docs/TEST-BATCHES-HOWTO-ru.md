@@ -2,7 +2,7 @@
 
 A canonical run launches the rows of `tools/test-batches/batches.tsv` strictly
 one after another and writes evidence into `TestResults/batches-<slice>/run-<UTC>Z`.
-The goal is not to make a red tree green but not to lose the results of the other
+The goal is not to make a red tree green but to avoid losing the results of the other
 groups when one group fails or hangs.
 
 Folders of test results are not code. The historical `Tests/TestResults`
@@ -20,7 +20,7 @@ are lawfully named.
 
 If a repeat of the same command with the same `RunRoot` finished a run that was incomplete before,
 the runner deletes the old `incomplete-reason.txt` when `FINISHED` is written. Otherwise
-yesterday's reason of the break would look like the current status of an already closed root.
+the reason for yesterday's break would look like the current status of an already closed root.
 
 `state.txt = INCOMPLETE` is left for really unfinished evidence:
 the plan-only mode, the manual limiters `--max-leaves` / `--max-elapsed-minutes`,
@@ -86,11 +86,11 @@ row.
 `leaf-plan.tsv` stores the estimate of rows for packing leaf packs. If VSTest
 returns more rows for the same planned method, the verifier accepts the
 actual counters of the TRX: these are ordinary theory/data rows. If the TRX contains
-a foreign method or fewer rows than planned, the leaf stays invalid.
+an unrelated method or fewer rows than planned, the leaf stays invalid.
 
 A good example: the manifest planned one `[Theory]` method as one row,
 and the TRX returned six data rows of the same fully-qualified method. This is more than
-planned, but the method is not foreign: the leaf is proven by the actual counters.
+planned, but the method is not an unrelated one: the leaf is proven by the actual counters.
 
 A bad example: the TRX contains a method that is not in `leaf-methods.tsv`, or
 returns zero rows for a planned method. This is no longer a theory expansion
@@ -110,9 +110,9 @@ honest unclosed folder of results (`RunRoot`) after
 `MaxLeaves`/`MaxElapsedMinutes`; it does not turn an old green result below
 the threshold into an accepted result.
 
-Explicit `NotExecuted` stay result rows and enter `total` but are not
+Explicit `NotExecuted` stay result rows and are counted in `total` but are not
 added to `passed`. Extra rows of the same `[Theory]` method are accepted as an
-actual expansion of data if they belong to the same method; foreign or
+actual expansion of data if they belong to the same method; unrelated or
 missing rows stay invalid results of the check (`evidence`).
 
 The self-check of the new threshold does not require a .NET build and is launched from WSL into a new
@@ -132,7 +132,7 @@ method. The launcher (`run-test-batches.sh`) first takes the full list
 of tests of the chosen assembly through `dotnet vstest ... /ListTests`, finds the
 first owner by class for every method and then launches the already exact list of
 methods. This protects from cases when a word of an earlier group occurs
-only in the name of a method of a foreign class.
+only in the name of a method of another class.
 
 For large groups the exact list of methods can be longer than the safe size of
 Linux arguments. Therefore the launcher puts the filter into a VSTest settings file
@@ -144,9 +144,9 @@ got into the derived plan.
 When checking the exact human groups the checking script first builds once
 a map "the full name of the class + the assembly → the first group" for the current main
 list of groups. This map is used only within one call, so as not to
-repeat one and the same walk over the list for every protective rule. If a row
+repeat one and the same traversal of the list for every protective rule. If a row
 of the list changed or the map lacks the needed class, the owner of the class is recomputed
-anew by the current rows; this keeps the protection from a lost class, a foreign
+anew by the current rows; this keeps the protection from a lost class, another
 assembly, a similar class name and the same short name in another
 namespace: they cannot be included into the target group by mistake.
 
@@ -154,7 +154,7 @@ Inside the same call the checking script parses the filters of the rows
 of the list once into positive and negative conditions. This is not a long-lived cache:
 the prepared parse is used only while the original filter string matches
 it byte for byte. If the filter changed, even only in the case of an operator name,
-the script returns to a fresh check by the old way. An unsupported branch of a filter
+the script falls back to a fresh check along the old path. An unsupported branch of a filter
 behaves lazily, as before: if the evaluation did not reach it, it does not break the
 matched row; if it did, the check ends with an error.
 
@@ -185,7 +185,7 @@ bash tools/test-batches/run-test-batches.sh \
 
 The last residual row of the main list of groups, where the filter is written
 as an asterisk (`*`), can turn out to be really empty after all
-methods have already been taken by the earlier named groups. In this only case
+methods have already been taken by the earlier named groups. In this single case
 the launcher (`run-test-batches.sh`) writes a separate state `EMPTY_VERIFIED`:
 it saves the full list of methods of this assembly, the derived assignment of methods
 by class, the binding to the current commit, the checksums of the assembly, of the list of groups,
@@ -246,7 +246,7 @@ public test class over the batch manifest.
 
 A bad example: the verifier recursively enters
 `Tests/bin/Release/net9.0/TestResults/...` and fails on a temporary folder that
-disappeared. This is an infrastructure error of the walk and not a red product test.
+disappeared. This is an infrastructure error of the traversal and not a red product test.
 
 ## A platform skip
 
@@ -282,24 +282,24 @@ groups and one residual safety row. The historical mark of an early
 slice, 25 human groups, is no longer the current count. The group
 `training-entrypoints-and-admission` takes six input classes of training:
 the legacy check of the admission of a DPO pair, the quarantine of old DPO artifacts, the model
-config, the basic trainer, pretraining and the scheduler. Before, these classes went down
+config, the basic trainer, pretraining and the scheduler. Before, these classes fell through
 to the wildcard residue and got lost among dozens of unrelated tests, and now a
 failure points at once at a concrete input of training. The group
 `compression-codecs` takes eight test classes of compression algorithms
 that before got into the safety basket only because of the absence of a
 namespace. Both steps compress the residual batch
-`core-m-z-and-remainder`: the inputs of training are needed for the nearest edits of DPO and
+`core-m-z-and-remainder`: the inputs of training are needed for the upcoming edits of DPO and
 pretraining, while the codecs stay a fast algorithmic route without servers,
 training and external processes.
 The group `model-core-math-tokenizer` takes fifteen test classes of the
 mathematics of the model, tensors, sampling, the tokenizer and the transformer. This is the next
 small diagnostic address after the codecs: if the computing
 kernel of the model breaks, it no longer hides among dozens of unrelated M-Z classes.
-The immutable baseline of weak classes is not widened at that: only those rows were removed from the active
+The immutable baseline of weak classes is not widened by this: only those rows were removed from the active
 snapshot that received a strong `FullyQualifiedName~`
 route in `batches.tsv`. For the six inputs of training the full class FQN is used,
 therefore the route stays exact for a class without the focused syntax `FullyQualifiedName=`.
-The body of the baseline is additionally stitched to the code through
+The body of the baseline is additionally tied to the code through
 SHA-256 `bf61271266a0ba29510763c634fffcc3fa41706b21bdd5d644bcfe97df5fe9bc`,
 therefore one cannot quietly add a new weak class to both snapshot files and
 recompute their internal header hashes.
@@ -362,7 +362,7 @@ The group `phase08-common-user-two-leg-lifecycle` takes exactly one class,
 is a class-boundary one: it matches the methods `Class.Method` but will not capture a
 future `Phase08CommonUserTwoLegLifecycleTestsLookalike`. After the previous
 Phase 08 compression there historically were 26 groups and six weak rows. After the
-singleton slice there historically became 27 groups: 26 named and one residual.
+singleton slice the count historically became 27 groups: 26 named and one residual.
 The slice of the structure of flows and of the hierarchy of correcting a result historically brought the
 ladder to 28 groups: 27 named and one residual. The current three groups
 of recording pairs, of executing a graph and of the protected folder of saved models
@@ -448,10 +448,10 @@ pairs and rows of corrections. The class has six ordinary tests, therefore `min_
 means six executions and not the quality of training. The filter
 `FullyQualifiedName~ResultGapPhase07DpoWriterTests.` ends with a dot:
 it keeps the launch on the full name of the class and does not capture a similar name.
-In the TSV this exact row stands with the early order 11, right after
+In the TSV this exact row stands early, at order 11, right after
 `design-conversion-remainder-n-z`, that is, before the wide `dynamic-graph`,
 `teaching-translation-dpo` and `orchestration-skills-wiki`: the launcher checks the
-groups by the first match and does not have time to take it into a wide route by a
+groups by the first match and never gets as far as putting it into a wide route by a
 word from the name of a method.
 
 A short launch of recording pairs:
@@ -472,7 +472,7 @@ tests and two tests with two sets of input data give 18 executions, therefore
 `min_rows=18`. The filter
 `FullyQualifiedName~SingleCombinationGraphCandidateRunnerTests.` also
 ends with a dot and keeps the launch on the full name of the class.
-This exact row stands with the early order 12, before the wide graph, training and
+This exact row stands early, at order 12, before the wide graph, training and
 orchestration groups. Therefore all 18 rows of test execution stay in their own
 group,
 including the method
@@ -518,17 +518,17 @@ class names: `MachineLearningTests`, `MatrixAlgorithmsTests`,
 `TextGeneratorSeededSamplingTests`, `TokenizerEdgeCaseTests`, `TokenizerTests`,
 `TransformerKnnTokenizerE15Tests` and `TransformerModelTests`. Short terms
 of the form `Tokenizer`, `Transformer`, `Tensor` and `Npy` are forbidden here: they can
-catch a foreign method by name even if the class belongs to another group.
+catch an unrelated method by name even if the class belongs to another group.
 
 The group `semantic-compiler-search-vector` takes ten classes of semantic
 compilation, search and vector search: `OssEquivalentsTests`,
 `OssEquivalentsV4Tests`, `PatternFusionTests`, `RoslynCodeAnalyzerTests`,
 `SearchEngineTests`, `SemanticCompiler29Tests`, `SemanticCompilerTests`,
 `SemanticNlpTests`, `VectorSearchEdgeCaseTests` and `VectorSearchTests`. These
-classes used to go down to `core-m-z-and-remainder`, therefore an edit of search
+classes used to fall through to `core-m-z-and-remainder`, therefore an edit of search
 or compiler logic required looking at a large residual batch. In the TSV
 they are listed by full class names with the namespace `LlmFromScratch.Tests`,
-so that the filter does not fire on a similar name of a method in a foreign group. A green
+so that the filter does not fire on a similar name of a method in another group. A green
 result of this group means only a fast signal about search and the semantic
 compiler; it is not a full green run of the project.
 
@@ -574,7 +574,7 @@ current DLL showed 46 methods, 46 portions and 60 estimated rows. This is not
 a proof that all server tests pass; only a
 closed RunRoot with results files can be called green. If the class or its xUnit collection
 gets a real common resource of tests (`IClassFixture<...>`,
-`ICollectionFixture<...>` or a record in `leaf-shared-collections.tsv`),
+`ICollectionFixture<...>` or a write to `leaf-shared-collections.tsv`),
 the planning of this group must stop fail-closed and not cut the common
 resource by methods. This is a narrow conservative refusal and not a universal C# analysis:
 any list of base classes or interfaces of the exact class, a common object of the
@@ -611,14 +611,14 @@ stays as it was and goes on protecting from lost classes; only the
 way of launching inside the group changes. This is needed because `TestSuiteBatchInventoryGuardTests`
 itself checks heavy mutations of manifest/snapshot/verifier: if one such method
 hung or reddened, the neighbouring RAG and measurement methods are already recorded by separate
-evidence and do not burn together with it. The fingerprint includes the effective mode,
+evidence and are not lost together with it. The fingerprint includes the effective mode,
 the hash of the override file and the override row, therefore an old pack run cannot be
 reused as method-level evidence on resume.
 
 If one method of the guard checks several bad variants of one and the same
 list of groups, it must build the snapshot of the repository inventory once and
 reuse it for all mutations. Otherwise every corruption launches the
-heavy walk over the tests again: such a method can hang as a whole and destroy a
+heavy traversal of the tests again: such a method can hang as a whole and destroy a
 resumable run, because instead of one diagnostic portion there will be
 several hidden full scans.
 
@@ -628,7 +628,7 @@ leaves and the remaining open leaves. Such a limited set is useful for
 diagnostics but is still not a green full run and does not close the whole
 group if a part of the leaves has not been launched yet.
 
-`-MaxLeaves` is the common budget of new attempts to execute portions (`leaf`) per one
+`-MaxLeaves` is the common budget of new attempts to execute portions (`leaf`) per
 call of the launcher (`runner`) over all chosen groups. For example,
 `-MaxLeaves 3` can first close two portions of the first group and one portion
 of the second; the next group will not begin an extra test in the same sitting. A repeat of the same
@@ -666,13 +666,13 @@ stays an unlimited launch.
 `-MaxElapsedMinutes` also concerns the current sitting, but this is not a hard
 guarantee of the total time of the command: the launcher checks the time before launching
 the next portion and does not kill an already safely begun VSTest in the middle. Both
-limits are written into the journal in the folder of results for an honest report but do not
-enter the control fingerprint of the plan (`fingerprint`). If the override, the
+limits are written into the journal in the folder of results for an honest report but are not
+part of the control fingerprint of the plan (`fingerprint`). If the override, the
 effective leaf mode, the filter, the source map, the test DLL or another meaning of the plan changes,
 a continuation with the same folder of results must refuse fail-closed through a
 mismatch of the control fingerprint.
 
-With an automatic launch of the PowerShell wrapper this time limit is so far
+With an automatic launch of the PowerShell wrapper this time limit is for now
 counted separately in every child process. The total time of the whole command
 can be longer; in this correction only the limit of the number of
 portions became common (`MaxLeaves`).
@@ -703,7 +703,7 @@ previous rows and the hash of its own content. Therefore a second resume sitting
 does not erase the budget of the first, and the verifier sees an absent or spoiled
 header, a deleted first row, a broken sequence, a duplicate
 invocation-id, a non-numeric budget and a substitution of an old row as separate red
-facts of evidence. This journal is needed for an audit of the calls; it intentionally does not enter the
+facts of evidence. This journal is needed for an audit of the calls; it is intentionally not part of the
 fingerprint of the leaf plan.
 
 The RAG check inside this group is not excluded in WSL. If a historical path
@@ -721,7 +721,7 @@ moved class, an extra test assembly without a batch row, a manual exact-method
 filter in the canonical manifest and a break of indivisible groups.
 
 `Tests/TestSuiteBatchLegacySnapshot.txt` now stores only weak classes:
-those that went down to the wildcard residue without an explicit `FullyQualifiedName~...`
+those that fell through to the wildcard residue without an explicit `FullyQualifiedName~...`
 signal in `batches.tsv`. Next to it lies
 `Tests/TestSuiteBatchLegacyWeakBaseline.txt`, an immutable list of old
 weak classes that permits only a compression of the active snapshot. After
@@ -740,14 +740,14 @@ The hash is computed over the LF canon of the snapshot body: a CRLF checkout doe
 inventory. An automatic refresh is forbidden: a red snapshot is a review signal and not
 a request to the test to rewrite itself. The message
 `new_test_class_without_strong_batch_signal` means a simple thing: a new test
-so far rests only on the common basket, therefore one has to add a meaningful
+for now rests only on the common basket, therefore one has to add a meaningful
 `FullyQualifiedName~...` prefix or decide explicitly to which group it belongs.
 
 `DesignConversionLocalIndependentQwenRuntimeCanaryTests` must no longer
 lie in the weak snapshot: its name receives a strong signal through
 `DesignConversionL` and stays in the batch `design-conversion-remainder-a-m`. This is
 neither a proof of the quality of Qwen nor a green runtime canary: the contract layer of
-Qwen holds a separate boundary of 24 of 24 without an access to the model, while the four
+Qwen holds a separate boundary of 24 of 24 without calling the model, while the four
 real production attempts of the canary stay at 0 of 4 accepted until the operator
 switches on the Windows route with the opt-in flag and the three production pins of the
 model. In Linux/WSL such a real-model canary without an opt-in must be an honest
@@ -760,21 +760,21 @@ This is neither a new division of tests nor a second system of batches. This is 
 adaptation of the already existing first-match ladder: the new checks of
 how code documentation creates DPO sets and publishes model checkpoints into
 the repository must go next to the other repository training artifacts
-and not fall into the large safety basket of the residue.
+and not fall into the large catch-all basket of the remainder.
 
 The rule `repository-owned-training-artifacts` now takes the remaining classes
 whose full name begins with `CodeDocumentation`. This covers the new checks of the
 life cycle: the command line of the batch launch of code documentation,
 the server lease of creating a DPO set, the executor of training on a DPO set,
 the start of a repository checkpoint, the publication of a checkpoint and the coordinator of the full
-path "a saved DPO set → further training → a new published model".
+path "a saved DPO set → continued training → a new published model".
 
 Two older classes stay in `core-a-f`: `CodeDocumentationRoutingFlowTests`
 and `CodeDocumentationTrainingRunnerTests`. They are already taken by an earlier row of the
 ladder, therefore the first-match rule does not give them to the late group
 `repository-owned-training-artifacts`. This is important: we do not widen the old
-core batch and do not create a double owner of tests; we only do not let the new
-life checks fly away into the last common residue.
+core batch and do not create a double owner of tests; we only keep the new
+life-cycle checks from flying off into the last common remainder.
 
 To view the plan of only this group without launching tests:
 
@@ -788,12 +788,12 @@ To check the distribution table itself after a change of the batches:
 .\tools\test-batches\select-impacted-batches.ps1 -SelfCheck
 ```
 
-## A fast choice of the affected batches by changed files
+## A fast choice of the affected batches from the changed files
 
 `tools/test-batches/select-impacted-batches.ps1` is needed for the first short
 run after a small edit. It reads the changed paths, parses the
 C# source of the tests with a Roslyn syntax tree and assigns the classes found
-by the first match of the current main list of groups (`batches.tsv`). The active
+according to the first match in the current main list of groups (`batches.tsv`). The active
 weak snapshot is no longer a map of owners: it can be empty but
 stays a checkable control list of old classes without their own
 exact route. The parameter `SnapshotPath` is kept for the compatibility of old
@@ -815,7 +815,7 @@ untouched.
 
 If one C# file is connected to two test assemblies, the selector must return both
 routes. For example, `Tests/DesignConversionModelActivationRegistryTests.cs`
-gets both into the main assembly and into the separate assembly of switching on the model, therefore
+gets both into the main assembly and into the separate assembly for switching on the model, therefore
 the first short launch must choose both batch ids:
 `design-conversion-remainder-a-m,model-activation`.
 
@@ -847,7 +847,7 @@ coverage and does not return a partial list.
 
 The PowerShell wrapper launches a short focused command for the infrastructure before
 the main group if the launcher itself, the selector, the weak snapshot or the
-guard was changed. This protects from a quiet loss of the focused manifest: the small guard first
+guard was changed. This protects from a silent loss of the focused manifest: the small guard first
 checks the ladder, the snapshot and the guard, and only then may time be spent on a
 heavier group.
 If only this mandatory short check is needed, use
@@ -868,7 +868,7 @@ becomes red, and the other 17 rows of the manifest go on being executed.
 
 The second incomplete RunRoot showed that `[Theory]`/data rows of the same method
 were wrongly counted as a violation of membership. Now extra rows of the same method
-are permitted, but foreign methods and a shortage of rows are still forbidden.
+are permitted, but other methods and a shortage of rows are still forbidden.
 
 The final check showed a third defect of the verifier: the source scan entered the
 runtime folders `bin`/`obj`. Now the verifier walks only the source `.cs` files
@@ -876,8 +876,8 @@ without mixing published evidence with temporary artifacts of VSTest.
 
 The fourth review edit closes the timing: the parent batch row is now counted
 only after a strict check of every leaf journal row. The timestamp must
-be exactly `yyyy-MM-ddTHH:mm:ssZ`, `seconds` a non-negative integer text,
-and the mandatory fields cannot be empty. A bad timestamp or `seconds=2x`
+be exactly `yyyy-MM-ddTHH:mm:ssZ`, `seconds` must be non-negative integer text,
+and the mandatory fields must not be empty. A bad timestamp or `seconds=2x`
 make batch/root incomplete instead of a false `FINISHED`.
 
 ## The current canonical evidence `batches-full-f91d6c36-20260829T193803Z`
@@ -902,8 +902,8 @@ Important for reading: the extra raw row is an old `LEAF_INCOMPLETE` for
 `single-serial-groups`, after which there is a terminal `COMPLETED_GREEN`. It is not
 deleted from the journal but is not counted a second time in the projected totals.
 
-What was done on that historical slice: batching brought all 20 human groups of that
-time into the accounting, a timeout leaf did not kill the queue, theory/data rows
+What was done on that historical slice: batching got all 20 human groups of that
+time counted, a timeout leaf did not kill the queue, theory/data rows
 of the same exact method were accepted, the verifier cut off corrupt timing and the runtime
 `bin`/`obj` noise. Then the current `batches.tsv` grew to 24 groups. Now the
 main list has 30 groups: the later slices added new exact routes, while the
@@ -945,12 +945,12 @@ This is an addition to the section above; the former wordings stay in force.
 
 The summarizer now names the **origin** of every number, because a number from the
 journal and a number read from `result.trx` are different evidence, and after they were
-added up they could not be told apart. In `summary.md` lines appeared, which the script prints in Russian:
+added up they could not be told apart. In `summary.md` these lines appeared:
 
 - `Происхождение чисел: TRX | JOURNAL_ONLY | MIXED | NONE` (origin of the numbers) — `TRX` means
   "read from the results files", `JOURNAL_ONLY` "claimed by the journal about itself",
   `MIXED` both together, `NONE` that there is not a single number in the result. The last
-  value occurs not only on an empty run: for a spoiled confirmed
+  value occurs not only on an empty run: for a corrupted, confirmed
   empty group the claimed total count is intentionally not imported into the result, therefore
   there are no numbers in the result, while the claim about executed checks is named by a line below;
 - `Из них заявлено журналом без сырого файла результатов: N` (of them claimed by the journal without a raw results file);
@@ -968,16 +968,16 @@ The counter of batches was renamed to
 checks claimed as executed are confirmed by a raw file.
 
 **What changed in the behaviour.** A batch whose journal declared the path
-`result.trx` while there is no file at this path is **no** longer counted as read and
+`result.trx` while there is no file at this path is **no** longer counted as read, and it
 moves the run into an unclosed state. A platform skip and a confirmed
 empty group with an honest journal row are not touched by this: they claim zero
 executed checks, and this is true.
 
 But **any** of the four branches with journal numbers now reads the checks claimed
 as executed from the journal row. Therefore a row of a platform skip or of a
-confirmed empty group that claims executed checks is named by a
+confirmed empty group that claims executed checks is reported by a
 warning with the name of the batch and the number, does not get into the confirmed ones and gives
-the exit code `66`. The claimed total count is not imported into the result at that: the lie is
+the exit code `66`. The claimed total count is not imported into the result in this case: the lie is
 caught by the count of the ones claimed as executed and not by arithmetic.
 
 **Exit codes.** `66`: the result has checks claimed as executed without a

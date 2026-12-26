@@ -59,7 +59,7 @@ The training here is a real one, and this is visible by the producer: before the
 
 ## What is written to the disk
 
-The directory of the results: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\TS01\results\attempt-0001`. It contains: the common design of the attempt; for each arm the mark of the issue, the full indicators, the final weights and the directory of the checkpoints with the state of the optimiser and the snapshot of the random number generator; a copy of the common start in the subdirectory `common`; the technical report, the candidate of a change and this report.
+The directory of the results: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\TS01\results\attempt-0001`. It contains: the common design of the attempt; for each arm the mark of the issue, the full indicators, the final weights and the directory of the checkpoints with the state of the optimiser and the snapshot of the random number generator; a copy of the common start in the subdirectory `common`; the technical report, the candidate change and this report.
 
 The common trained start of the family: `C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\_shared-learned-starts\h512-dt-segmented\v1`: eleven files, the state is "full": the weights 47.9 MB, the state of the optimiser, the snapshot of the generator, the passport of the training with the panel before and after, the training data and their material, the powers, the list of the sources, the settings and the vocabulary.
 

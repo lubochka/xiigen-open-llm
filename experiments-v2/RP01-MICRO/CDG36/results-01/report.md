@@ -1,7 +1,7 @@
 # Experiment 110: the likeness of the content has nothing to do with it: an unrelated abandoned row rose **twice as strongly** as a like one. But the set cannot separate the likeness of the rule from the likeness of the mistake
 
 24 October 2026, the run `results-01`. The topic of the training is the documentation of C# code.
-The trained unit is a real Transformer of the project with low-rank adapters.
+The trainable unit is the project's real Transformer with low-rank adapters.
 The executor: Claude Opus 5 in Claude Code, the default model of the session.
 The checker: an independent check was not performed.
 
@@ -12,8 +12,8 @@ hypothesis_status: `REFUTED`: all three declared predictions missed, the main on
 the opposite direction.
 
 The raw files: [the summary](n63c-probe.json),
-[the second damaged one is like](A_second_similar/dose-curve.json),
-[the second damaged one is unrelated](B_second_unrelated/dose-curve.json),
+[the second damaged row, a like one](A_second_similar/dose-curve.json),
+[the second damaged row, an unrelated one](B_second_unrelated/dose-curve.json),
 [the course of the work](progress.log),
 the card: [COLLISION-CROSS-REPAIR-SIMILARITY-01](../../../../docs/plans/replanning-possible-diffs/experimets/cards/COLLISION-CROSS-REPAIR-SIMILARITY-01.md).
 
@@ -29,7 +29,7 @@ second row is spoiled.
 
 ## The main thing: the prediction is refuted in the reverse direction
 
-| The abandoned second damaged row | It was | It became | Change |
+| The abandoned second damaged row | Before | After | Change |
 |---|---:|---:|---:|
 | **like** (`Magnitude`, the same rule) | −0.039535 | +0.014810 | **+0.054346** |
 | **unrelated** (`Sign`, another rule) | −0.044101 | +0.069547 | **+0.113648** |
@@ -63,7 +63,7 @@ That is, the repair of the first row:
 
 ## An honest reservation: this set does not separate the likeness of the rule from the likeness of the mistake
 
-Before making a rule out of this, a weak place must be named, and it is essential.
+Before making a rule out of this, the weak spot must be named, and it is a serious one.
 
 The three rows of the set differ in **what** they compute: a modulus, a modulus under another name,
 a sign. But the wrong texts of all three are built **identically**: in all three the branches
@@ -75,7 +75,7 @@ Magnitude right  x<0?-x:x      wrong  x<0?x:-x
 Sign      right  x<0?-1:1      wrong  x<0?1:-1
 ```
 
-`Sign` is named in the set an unrelated control, and by the rule of the computation it is one. But **by the form
+`Sign` is named in the set as an unrelated control, and by the rule of the computation it is one. But **by the form
 of the mistake it is kindred to the others**: it is the same mixed-up branch.
 
 Therefore the experiment proves less than it seems. It refuted the explanation through the likeness
@@ -86,7 +86,7 @@ a row spoiled differently, not by a mixed-up branch, is needed, and there is non
 I call this a limitation of the set and not of the experiment, and the next step from here is clear: spoil a row
 in another way.
 
-## As a by-product: a damage of a like row costs more
+## A side effect: damage to a like row costs more
 
 | | Arm A (a like one is damaged) | Arm B (an unrelated one is damaged) |
 |---|---:|---:|
@@ -103,26 +103,26 @@ directions: both the repair and the damage are transmitted by it.
 
 ## My predictions
 
-| What I predicted | The declared bound | Fact | Outcome |
+| What I predicted | The declared bound | Actual | Outcome |
 |---|---|---:|---|
 | the unrelated abandoned row will not rise | −0.05…+0.02 | **+0.113648** | **a miss, in the reverse direction** |
 | the first row will end identically | a divergence of less than 0.05 | **0.083438** | a miss |
 | the answer of the first row will stay 21 of 23 | in both arms | **21 in A, 22 in B** | a miss for arm B |
 
-Three of three missed. The cause of all three is one: I expected the likeness to help the repair, and in reality
+Three of three missed. All three have one cause: I expected the likeness to help the repair, and in reality
 the likeness **connects the rows in general**: both the repair and the damage are transmitted by it.
 
 ## What follows from here for the product
 
-1. **Damaged documents are pulled up at the repair of a neighbour regardless of what they are
+1. **Damaged documents are pulled up during the repair of a neighbour regardless of what they are
    about.** This simplifies the plan of a repair: the damages do not have to be sorted by topics.
 2. **Whole documents behave oppositely: like ones grow, unlike ones sink.** For
-   them the likeness does matter, and this specifies experiment 100.
+   them the likeness does matter, and this clarifies experiment 100.
 3. **A contamination of a like document is more expensive than of an unlike one.** The same dose of spoiling inflicted
    on a kindred file cost the first one 0.083 of the advantage and a character of the answer that did not recover.
 4. **Do not derive from this "anything can be repaired".** All three rows of the set are spoiled
    in the same way, and the experiment does not distinguish "any damaged one is pulled up" from
-   "one spoiled in the same way is pulled up". Until a check this is an open question.
+   "one spoiled in the same way is pulled up". Until it is checked, this is an open question.
 
 ## The limits
 
@@ -131,15 +131,15 @@ the likeness **connects the rows in general**: both the repair and the damage ar
    by a mixed-up branch of a condition. The experiment refuted the explanation through the likeness of the content but does not
    distinguish "any damaged one" from "damaged in the same way". Another way of spoiling is needed.
 3. **The damages of the second row in the two arms are not numerically the same**: the pits are 0.1869 and 0.2085.
-   This is a consequence of the studied factor, but it means that the comparison goes by the direction and
-   the order of the size.
+   This is a consequence of the studied factor, but it means that the comparison is made on the direction and
+   the order of magnitude.
 4. **The rows start from different levels**, so the changes are compared and not the levels.
 5. **The node records the right characters of the answer only for the first row.**
 6. **There is one rate of the lessons, `3e-3`;** preference steps were not used. Experiments 87 and 97–99
    showed that the numbers are tied to the row and to the rate.
 7. **There was no independent check.** The product code is not changed; the nodes of the former experiments were only
    read.
-8. **The named panel of the summary lists three rows of four**, a legacy of the former nodes.
+8. **The named summary panel lists three rows out of four**, a legacy of the former nodes.
    All numbers of the report are taken from the curves of the lessons.
 
 The expense (measured, the field `budget.scoringForwards`): 3254 diagnostic passes, 2 preference
@@ -157,15 +157,15 @@ teacher: zero. The whole run took 2278.7 seconds.
 > A note of 24.10.2026 (the executor), after experiment 112: the reservation named here,
 > that all rows of the set are spoiled in one way and therefore "any damaged one" and
 > "damaged in the same way" are not separated, **is closed in favour of the first**. Experiment 112 spoiled
-> the second row by the form "there is no condition at all" and measured it against its own text
+> the second row with the form "there is no condition at all" and measured it against its own text
 > of the spoiling: the damage rolled back by 187 per cent of the pit against 55 for a swap of the branches,
 > that is the row ended above the original level. The repair of a neighbour rolls back a damage
-> of any form. A reservation to the conclusion: the pits of the two forms differ 6.7 times, so the conclusion is
+> of any form. A reservation to the conclusion: the pits of the two forms differ by a factor of 6.7, so the conclusion is
 > grounded but not proven. The original text is kept.
 
 > **A correction of 24.10.2026 (the executor), after a recount before experiment 113.** The card
 > and this report say that in the window of a double spoiling every row receives **ten**
-> spoiled lessons. This is wrong: there are **fifteen** of them. A recount by the records of the lessons in the window
+> spoiled lessons. This is wrong: there are **fifteen** of them. A recount from the records of the lessons in the window
 > (lessons 81–140) gives exactly 15 lessons `stale`, 15 `corrected`, 15 `stale-second` and 15
 > `corrected-second` in all nodes of experiments 109–112. I repeated the mistake in four
 > cards and four reports in a row.
@@ -176,6 +176,6 @@ teacher: zero. The whole run took 2278.7 seconds.
 > the number of lessons.
 >
 > The comparisons with the single spoiling of experiments 103–108, where the dose really was ten
-> lessons, are specified by this: a double spoiling gave every row one and a half times more
+> lessons, are clarified by this: a double spoiling gave every row one and a half times more
 > spoiled lessons than a single one. Where the report compared the pits of a double and a single
 > spoiling, this must be taken into account. The original text is kept.

@@ -2,7 +2,7 @@
 
 ## What this was
 
-In the attention layer a model constantly "lays out" numbers by the attention heads and then
+In the attention layer a model constantly "lays out" numbers across the attention heads and then
 gathers them back. Technically this is a permutation of two axes of a four-axis set of numbers:
 it was "position × head", it became "head × position". The common code of the permutation is universal:
 to move one single element it creates every time a small array of
@@ -18,12 +18,12 @@ is turned on before the measured training and is kept until the readings after i
 
 ## What was learned on
 
-The student is the project's own Transformer with trained adapters; the topic is the programming
-language C#, a narrow task: to name the sign of a subtraction by one character.
+The student is the project's own Transformer with trainable adapters; the topic is the programming
+language C#, a narrow task: to name the sign of a subtraction with one character.
 
 A common trained start for this family of experiments did not exist, so I first
-prepared it myself: 400 training steps by the original branch A on two pinned rows,
-once and by a separate account (3.4 seconds). Before them the model was wrong on both rows,
+prepared it myself: 400 training steps with the original branch A on two pinned rows,
+once and as a separate expense (3.4 seconds). Before them the model was wrong on both rows,
 after them it answers `9-4 =` rightly (`+`). This is a memorization of one row and not a general rule
 of the sign. The start is checked (a typed check of the weight file, a fresh loading into a new
 model, a reading back of the optimizer and of the random number generator) and published as
@@ -81,8 +81,8 @@ of the training, and the same was repeated on the readings. This is exactly what
 **The deteriorations, and they are real here.** The time of four steps is higher by 4.26 ms in arm B, and
 the processor time by 31.25 ms. I do not call this a slowdown (one cold process per
 arm, a fixed order A → B, no repetitions), but there is nothing to call an acceleration either:
-the numbers go to the worse side. It looks like the same arithmetic is now computed without allocations but
-also without reusing an already ready array; to check this a separate experiment with
+the numbers move in the worse direction. It looks like the same arithmetic is now computed without allocations but
+also without reusing an array that already exists; to check this a separate experiment with
 repetitions is needed. Only the saving of memory is firmly proven: it is confirmed by the arithmetic twice.
 
 The peak memory of the process is lower by 147 456 bytes in B, but this is a noisy quantity (the largest value
@@ -93,22 +93,22 @@ over the life of the process), and it is not a proof.
 **The execution is done.** One build (0 errors, 0 warnings), one preparation
 of the common start (400 updates) and two processes of the arms in the order A → B. In every arm exactly
 4 optimizer updates, 4 passes forward and back and 8 readings without training. Calls of
-external models: 0, preference training steps: 0, repetitions: 0, no deadlines expired,
+external models: 0, preference training steps: 0, repetitions: 0, no time limits expired,
 there are no error messages in the logs. The whole run took 20.5 seconds. The machine label:
 `COMPLETED`.
 
 **The validity of the training: the measurement is valid.** This is a continuation of a shown skill: before
 the four steps the model already answered `9-4 =` rightly. The four steps really changed
-the trained state (the fingerprints of the weights before and after differ, the losses went down),
+the trainable state (the fingerprints of the weights before and after differ, the losses went down),
 the frozen parameters did not change. This means that two real trainings were compared and not
 two empty runs. The machine label: `VALID_FOR_NAMED_UNIT`.
 
 **The hypothesis is confirmed on the named axis.** The card supposed that the direct computation
-of the address would remove the allocations and keep the mathematics and the received state. The allocations
+of the address would remove the allocations and keep the mathematics and the resulting state. The allocations
 decreased, the state and all answers matched bitwise. The machine label:
 `SUPPORTED_FOR_NAMED_METRIC`.
 
-**A success by the measured metric: yes.** The named metric is the allocations of memory over four
+**A success on the measured metric: yes.** The named metric is the allocations of memory over four
 real training steps; they went down by 1 182 720 bytes.
 
 **Causality is confirmed for this paired setup.** Exactly the assigned
@@ -153,14 +153,14 @@ Ten files that the .NET program writes (the receipts of both arms and eight file
 of the set of the family) use the Windows line feed. Because of this the check before the commit
 counted a trailing space on every line of them: 11 490 remarks, plus two on empty
 lines inside the file with the text of the edit, which is normal for the diff format. These bytes
-must not be rewritten: their fingerprints are already pinned inside the inventory of the set and the passport of the copies, and all 39
-former experiments are fixed the same way. I write it as it is and assign the correction to the next
+must not be rewritten: their fingerprints are already pinned inside the manifest of the set and the passport of the copies, and all 39
+earlier experiments are recorded the same way. I record it as it is and assign the correction to the next
 host: to write the Unix line feed.
 
 ## About Git
 
-I commit and push by your instruction: all files are added completely, the commit is named by the number
-of the experiment, the branch is the former one, `codex/dpo-implementation`. The product code was not changed: both branches
+I commit and push at your instruction: all files are added completely, the commit is named after the number
+of the experiment, the branch stays the same as before, `codex/dpo-implementation`. The product code was not changed: both branches
 are built from pinned copies.
 
 I wrote out a candidate: `fix-candidate.md` and one record in the summary list of changes;
@@ -169,6 +169,6 @@ together with the deterioration in time and processor time named next to it.
 
 ## What is next
 
-By the route of the card the next experiment is "a repeated use of the settings of the JSON parse"
-(number 42 in the index, card JSON-OPTIONS-REUSE-01). I will begin it from zero: I will read
+According to the card's route, the next experiment is "a reuse of the JSON parsing settings"
+(number 42 in the index, card JSON-OPTIONS-REUSE-01). I will begin it from scratch: I will read
 the agent files and the obligatory skills again, read the card and prepare everything it needs.
