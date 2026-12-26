@@ -1,8 +1,8 @@
 # What the branch mainV3 contains
 
 `mainV3` is the public copy of the development branch `codex/dpo-implementation`.
-It was taken from the commit `73d9253f8f9e47cf06854d1a11f47de7ec9c0f50`
-(tree `1b3961d2d25503f72220fb08f3572a5f486497b0`). The development history is not published:
+It was taken from the commit `8a051af2a9448f10709d03554b544a7c1382706b`
+(tree `1037dd06255a25844a7fcefc45aa8f0a75c10a46`). The development history is not published:
 the branch starts from the public `main` and replaces its content.
 
 ## What was prepared before the publication
@@ -29,8 +29,8 @@ the branch starts from the public `main` and replaces its content.
 | What | Files | Size | Why |
 |---|---:|---:|---|
 | Checkpoints of the experiments | 2,667 | 74.5 GB (31.9 GB of different content) | Too large for this repository. The list with sizes and SHA-256 is in [left-out-checkpoints.tsv](public-branch/left-out-checkpoints.tsv). |
-| Raw work evidence: logs and receipts of the development | 78,556 | 4.0 GB | Not published in the first portion, see the table below. The files that a test or a tool names in its code are included. |
-| Documents whose translation is not finished | 2,704 | 151.6 MB | Work plans and journals. They are added when they are in English. |
+| Raw work evidence: logs and receipts of the development | 78,555 | 4.0 GB | Not published in the first portion, see the table below. The files that a test or a tool names in its code are included. |
+| Documents whose translation is not finished | 2,629 | 146.8 MB | Work plans and journals. They are added when they are in English. |
 | Work notes and run records in Russian | 709 | 10.9 MB | The same reason. |
 | Old versions of sources with Russian comments | 253 | 20.5 MB | Copies and patches kept as evidence. The current sources are here. |
 | Packed and binary records | 50 | 273.3 MB | Their content cannot be checked as text. |
@@ -46,7 +46,7 @@ Raw work evidence by folder:
 | `.kiro/xiigen-slices` | 32,498 | 2.6 GB |
 | `qa-results` | 27,253 | 616.7 MB |
 | `artifacts/extension-runtime-token-quality-learnability` | 7,683 | 94.7 MB |
-| `docs/plans/evidence` | 4,547 | 172.1 MB |
+| `docs/plans/evidence` | 4,546 | 172.0 MB |
 | `artifacts/fbe` | 2,796 | 262.2 MB |
 | `experiments-v2/_runners` | 901 | 154.6 MB |
 | `experiments-v2/_audits` | 545 | 12.6 MB |
