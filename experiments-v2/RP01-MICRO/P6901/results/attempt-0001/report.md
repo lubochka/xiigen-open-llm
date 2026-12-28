@@ -9,7 +9,7 @@ Sources: the passport is the card of the experiment `docs/plans/replanning-possi
 
 ## What was changed
 
-One factor: the window of the embedding of a text. This is the place where a long document is truncated to the size of the window before it is turned into a vector. In the product the window is arranged so: the first N token codes are taken, the rest is thrown away silently. The source place is the method of splitting a text into codes (`Tokenize`) in the embedding model (`05.Embeddings/EmbeddingModel.cs`, line 82):
+One factor: the window of the embedding of a text. This is the place where a long document is truncated to the size of the window before it is turned into a vector. In the product the window is arranged so: the first N token codes are taken, the rest is thrown away silently. The place in the original code is the method of splitting a text into codes (`Tokenize`) in the embedding model (`05.Embeddings/EmbeddingModel.cs`, line 82):
 
     return toks.Count > _maxLen ? toks.Take(_maxLen).ToList() : toks;
 
@@ -23,9 +23,9 @@ Where a lesson writes the skill and who reads it. A lesson is written into the m
 
 ## What it was checked on
 
-The set DOC-FACT is four facts of the Cedar project: the owner Dana, the status approved, the release Friday, the language C#. The training questions are short keys of a fact ("Cedar owner" and so on). The exam questions are separate ones, in a natural form ("Who owns Cedar?" and so on); they were not presented to the learner and did not get into the training text of the tokenizer (checked, the value "false" in `before.json`).
+The set DOC-FACT is four facts of the Cedar project: the owner Dana, the status approved, the release Friday, the language C#. The training questions are short keys of a fact ("Cedar owner" and so on). The exam questions are separate ones, in a natural form ("Who owns Cedar?" and so on); they were not presented to the learner and did not get into the training text of the tokenizer (checked, the value `false` in `before.json`).
 
-The initial state. One frozen model with the settings from the passport: the vocabulary 320, the context length 128, the hidden dimension 32, one layer, 4 query heads, 2 key and value heads, the size of the feed-forward layer 64. One source initialization is shared by both arms; no constructor by seed was assumed. One tokenizer BPE320, trained only on the training part.
+The initial state. One frozen model with the settings from the passport: the vocabulary 320, the context length 128, the hidden dimension 32, one layer, 4 query heads, 2 key and value heads, the size of the feed-forward layer 64. One starting initialization is shared by both arms; a constructor taking a seed was not provided for. One tokenizer BPE320, trained only on the training part.
 
 The long base: four documents with an identical verbatim opening and a fact in the tail. The measured length of the common opening is 287 codes; the full lengths of the documents are 298, 300, 301 and 301 codes. The short base (a control without truncation): the same four facts separately, 12, 14, 15 and 15 codes, shorter than the window, therefore no truncation is applied to them in either arm.
 
@@ -34,17 +34,17 @@ The actual calls and the budget separately:
 | What is counted | Plan of the passport | Actually | Remark |
 |---|---:|---:|---|
 | Training question-answer pairs | 4 | 4 | matched |
-| Buildings of an index of 4 documents | 2 | 4 | the 2 extra ones are the indexes of the short base; the eight answers on the short base cannot be obtained without indexes of their own, and the plan requires these eight answers |
+| Builds of an index over 4 documents | 2 | 4 | the 2 extra ones are the indexes of the short base; the eight answers on the short base cannot be obtained without indexes of their own, and the plan requires these eight answers |
 | Answers in all | 24 | 24 | of them 4 are cold ones, observations without a trained instance, that is, there are 20 real calls to the trained unit |
 | Searches | 16 | 16 | matched |
 
-The extra operations beyond the plan: two buildings of an index for the short base (listed above, not silently included in the main result). No other operations beyond the budget were performed: neither a warm-up, nor repeats, nor a reverse order of the arms, nor repeated runs.
+The extra operations beyond the plan: two index builds for the short base (listed above, not silently included in the main result). No other operations beyond the budget were performed: neither a warm-up, nor repeats, nor a reverse order of the arms, nor repeated runs.
 
 The controls and the condition of an invalid start. The trained exact control gave 4 of 4 before the contrast: the start is valid. The common opening of 287 codes is greater than the window 64: arm A certainly does not see a single distinguishing code. The equality of the start: the fingerprint of the file of the weights and the digest of the values of the parameters matched for the control, for arm A, for arm B and after the whole work (the file `868ab14f884646c9…`, the digest `bb3d199e06cbf76a…`, 29 792 values of the parameters). The vectors of a request matched between the arms in both groups: the factor did not go beyond the truncation. The negative control is passed: on the short base the arms gave answers that are the same character by character.
 
 The control of the fallback path of the embedding (added by the architect before the build and before the run). The fallback path of a zero vector did not fire even once: 0 for the documents and 0 for the requests in each of the four runs; the branch of the string hash, which is randomized per process, is also 0 of 0. So the vectors were given by the encoder and not by the fallback, and the conclusion about the cause is valid.
 
-The retention of what was learned. The fingerprint of the inventory of the memory was taken right after every intervention, before any restoration, and matched the fingerprint right after the training (`1071bb5014518…` at all three points). Both arms worked with one and the same instance of the trained unit, there was no restoration at all.
+The retention of what was learned. The fingerprint of the manifest of the memory was taken right after every intervention, before any restoration, and matched the fingerprint right after the training (`1071bb5014518…` at all three points). Both arms worked with one and the same instance of the trained unit, there was no restoration at all.
 
 ## What came out
 
@@ -59,13 +59,13 @@ The retention of what was learned. The fingerprint of the inventory of the memor
 | Firings of the fallback path of a zero vector | — | 0 | — | 0 | expected 0, obtained 0 |
 | Critical errors (a confident wrong answer), long base, of 4 | — | 2 | — | 2 | the confidence of the wrong answers is 0.9984 without warnings |
 
-The cost of a real training transition: the record of four lessons into the memory took 544.6 ms (by the unit's own inventory 541.7 ms), 1 284 904 bytes were allocated; the training of the tokenizer took 1 376.4 ms. There were 0 neural updates, therefore "seconds per update" is not applicable; instead of it, 0.136 s per accepted training example. The cost of the training is one and the same for the arms: the trainable unit is common and was trained once before the contrast.
+The cost of a real training transition: the record of four lessons into the memory took 544.6 ms (according to the unit's own manifest, 541.7 ms), 1 284 904 bytes were allocated; the training of the tokenizer took 1 376.4 ms. There were 0 neural updates, therefore "seconds per update" is not applicable; instead of it, 0.136 s per accepted training example. The cost of the training is one and the same for the arms: the trainable unit is common and was trained once before the contrast.
 
 Time, processor and memory in separate lines. The full time of the run is 11 973 ms. The peak of the working set of the process is 49 123 328 bytes; 34 082 312 bytes were allocated in all. Video memory is not applicable: the computation is on the processor, no graphics device is used. The file of the weights is 119 832 bytes, 29 792 values of the parameters. The files of the index: 1968, 1977, 1976 and 1973 bytes over the four runs.
 
 The time of the embedding: long base A 1060.4 ms (241 codes per second), long base B 42.5 ms (6021 codes per second); short A 505.0 ms, short B 8.9 ms. Both arms embedded exactly the same number of codes (256 on the long base, 56 on the short one), that is, the work is the same and the time is not. The order of the launches was fixed, arm A went first. I did not establish the reason of the difference in time and did not set up a separate control for it, therefore I declare neither the warm-up of the executed code, nor the order of the launch, nor noise a proven reason. The total latencies of the search: 24.2 ms and 18.3 ms on the long base; the latencies of the answer 3.27 ms and 3.22 ms.
 
-The layers of the model: 1 in all, 0 trainable (the model is frozen, the rule of counting is the transformer blocks). The levels of the units: only level 2 is involved, one trainable unit of the kind `ILogicalUnit`, the actual depth passed is 1. Before equals after: the factor changed only the expression of the window, it did not concern the architecture of the levels.
+The layers of the model: 1 in all, 0 trainable (the model is frozen, the rule of counting is the transformer blocks). The levels of the units: only level 2 is involved, one trainable unit of the kind `ILogicalUnit`, the actual depth traversed is 1. Before equals after: the factor changed only the expression of the window, it did not concern the architecture of the levels.
 
 Every actual answer and the reference, long base (the answer of arm A and of arm B matched in every row):
 
@@ -78,13 +78,13 @@ Every actual answer and the reference, long base (the answer of arm A and of arm
 
 The short base (the arms matched character by character): Dana is right, Dana with the reference approved is wrong, Friday is right, C# is right.
 
-The most graphic observation. In arm A the index gave all four documents one and the same score of closeness to the sixth digit (for example 0.184466 four times), because their vectors matched byte for byte. The choice of the document was determined not by the content but by the order of the addition to the index. In arm B the scores became different and a real order appeared (for example 0.239345 against 0.190385 against 0.0973 against 0.085241), but in three questions of four one and the same owner document was first all the same.
+The most illustrative observation. In arm A the index gave all four documents one and the same score of closeness to the sixth digit (for example 0.184466 four times), because their vectors matched byte for byte. The choice of the document was determined not by the content but by the order of the addition to the index. In arm B the scores became different and a real order appeared (for example 0.239345 against 0.190385 against 0.0973 against 0.085241), but the same owner document still came first in three questions of four.
 
 ## The gains and the deteriorations
 
 The gain, measured and useful: head-tail returned the distinguishability of the sources. With the truncation four different documents turned into one vector with identical scores: the search physically could not tell them apart and silently returned the first one added. This is false identical evidence: the system confidently answered from the wrong document with the confidence 0.9984 and without a single warning. Arm B raised the number of distinguishable vectors from 1 to 4, that is, it removed the very cause of the indistinguishability.
 
-A gain in the speed of the embedding was observed (42.5 ms against 1060.4 ms at the same work), but I did not establish the reason, therefore I do not call this a physical speed-up by the factor.
+A gain in the speed of the embedding was observed (42.5 ms against 1060.4 ms for the same work), but I did not establish the reason, therefore I do not call this a physical speed-up by the factor.
 
 The deteriorations and the absence of a gain, next to the gain and not instead of it:
 
@@ -121,7 +121,7 @@ The exact source method and the proposed changes for Luba's decision, in descend
 
 1. The most proven and the cheapest is the observability of false identical evidence. The place: the addition of a vector to the index (`08.GraphRag/Indexer.cs`, the method `IndexGraphAsync`) and the output of the result of a search (`08.GraphRag/LocalSearch.cs`, the method `Search`). Now identical vectors are added silently, and the search silently gives the first of the equal ones. The proposed change: at the addition, to detect a match of a vector with one already added and to mark such a pair as indistinguishable sources, and at equal scores to give this warning outside instead of an arbitrary choice. This does not change a single answer, but it removes the most dangerous thing in what was found: the confidence 0.9984 on the wrong document without a sign of trouble.
 2. The second by how well it is proven is the absence of a sign of truncation. The place: the same expression of the window (`05.Embeddings/EmbeddingModel.cs`, line 82). Now the codes thrown away are not reflected anywhere. The proposed change: to return outside the fact and the volume of the truncation, so that the consumer can tell a full text from a truncated one. This is observability too and not a change of behaviour.
-3. The third is head-tail itself on line 82. The measured use is only in the distinguishability of the sources (1 against 4); there is no use in the quality of the answer on this panel, and the price in the form of the loss of the middle of a document is named and not measured. On this evidence I do not propose to transfer it into the product.
+3. The third is head-tail itself on line 82. The measured benefit is only in the distinguishability of the sources (1 against 4); there is no benefit in the quality of the answer on this panel, and the price in the form of the loss of the middle of a document is named and not measured. On this evidence I do not propose to transfer it into the product.
 4. A separate architectural candidate revealed by the course of the work: to introduce a substitution point for the embedding (an interface or a virtual method) instead of a concrete type in the constructors of `08.GraphRag`. Now no change of the window can be checked on the native chain of the search without copying the whole chain: this limits the checkability of the product itself and not only this experiment.
 
 A correction to the recipe for the author of the card, if the subcase is repeated: to set the common opening close to the required 72 codes (the window plus 8) and not 287, and to add a separate group "the fact only in the middle" for measuring the named loss of arm B. This is for the author of the passport to assign and not for me.

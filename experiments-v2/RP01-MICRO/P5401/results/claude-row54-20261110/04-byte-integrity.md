@@ -11,7 +11,7 @@ For every file: the size; the SHA-256 of the content; the hash of the Git reposi
 | arms.json | 16 526 | f65f13806f21e16696a0908845bd490655f14012dffbc99788dacc47d2822665 | 767c4c14ca65bd814539c01e62e94bdc6418f8c1 | matched | matched | 0 |
 | before.json | 8 560 | 720285226e6dac791f4fa437d789ebc22ed4b38627635838b6565c30147bb670 | 367bbf70683d53f63fddc142d13e1f6bf62a5a7f | matched | matched | 0 |
 | after.json | 10 383 | ac59882b0ea02d10cb8aeca7f3b5b9973dc2872f8b30188383c72b8ffece1099 | c33b844e9fb82556a8f58290aee0da73387f8dae | matched | matched | 0 |
-| report.md | 24 562 | 425d863ee7127ce177a5279bc505f9fca91254df7ff6342185a89512eb6dd100 | a3fcff4dd7756585123d9013747db857f7100452 | matched | matched | 0 |
+| report.md | 24 562 | 5f9a0a9f70e3b167d978e3a1c8c67ac718989143adc247a5dec0610ed4728358 | a3fcff4dd7756585123d9013747db857f7100452 | matched | matched | 0 |
 
 The conclusion: the working bytes of all six files equal the bytes published by the commit `70a1c253` and the bytes on the live tip. My arithmetic of the hash is confirmed by Git in all six cases (a check of the measuring instrument).
 

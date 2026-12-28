@@ -11,7 +11,7 @@ The evidence: `git rev-parse HEAD` -> `3b9b6eb3ec37b016a94f0ce3e78de8d94fbfee50`
 ## The cleanness of the paths that I will read
 
 Evidence: `git status --porcelain -- <all the paths below>` -> an empty output (not one changed and not one untracked line).
-Evidence: `git show HEAD:<index>` | sha256sum -> `5627c2d5…3967d2`, it matches the working file; `git show HEAD:<card>` | sha256sum -> `ba9c5cd1…1e99e`, it matches the working file. That is, a comparison "by hand", bypassing `git diff`, which is blind for this file (the attributes `text: unset`, `diff: unset` are confirmed by `git check-attr -a`).
+Evidence: `git show HEAD:<index>` | sha256sum -> `5627c2d5…3967d2`, it matches the working file; `git show HEAD:<card>` | sha256sum -> `ba9c5cd1…1e99e`, it matches the working file. That is, a comparison "by hand", bypassing `git diff`, which is blind to this file (the attributes `text: unset`, `diff: unset` are confirmed by `git check-attr -a`).
 Evidence: `git hash-object` (without `-w`) of the six evidence files = `git ls-tree HEAD` of the same paths, all six pairs matched (see the section "The evidence" below).
 
 Limitation: this proves that I began with an untouched working tree; it proves nothing about the content of the files.
@@ -21,7 +21,7 @@ Limitation: this proves that I began with an untouched working tree; it proves n
 Evidence: `ls -la experiments-v2/RP01-MICRO/P5301/results/` -> exactly one subdirectory: `attempt-0001` (created 30 October 09:17, changed 09:27).
 Evidence: `find experiments-v2 -type d -iname '*attempt*' -path '*P53*'` -> four directories:
 - `experiments-v2/RP01-MICRO/P5301/results/attempt-0001`: the only attempt of the results of the experiment;
-- `experiments-v2/_runners/P53-BATCH-ATOMICITY-attempt-0001`: the logs of the build/launch (the output log, the error log, the return code, the tip);
+- `experiments-v2/_runners/P53-BATCH-ATOMICITY-attempt-0001`: the logs of the build/launch (the output log, the error log, the return code, the head);
 - `experiments-v2/_runners/FIX-P53-BATCH-JSON-attempt-0001`: the logs of the TRANSFER (the correction) that follows from this experiment, the first attempt;
 - `experiments-v2/_runners/FIX-P53-BATCH-JSON-attempt-0002`: the same, the second attempt (the passport of a re-measurement of 9 November).
 
@@ -46,7 +46,7 @@ The count of the card: `wc -l` counts the bytes 0x0A and gives 475; the last byt
 - `e0b8567a8d7e9627ab6c4b1b5ed27daa50d83f6b41b5e07d2808ebd460fca814` · 47921 · 1347 · 0 · `69e5ffad…` — `arms.json`
 - `72d051967ce71d7f75b9f7b8ffcc6c3d6c258b79e611b8f5a208802d793b57a7` · 10284 · 303 · 0 · `bf6c4a12…` — `before.json`
 - `8bf7c1bbeac9422889b1735985ba539334b55443be37baf248262b8d1e082a62` · 9217 · 223 · 0 · `4ebfb54c…` — `metrics.json`
-- `424c650b89b6f5f5a6855f30412a88bc045cffd529abdbe1d1c00f6a81a3cf54` · 24768 · 159 · 0 · `db4f4bfc…` — `report.md`
+- `3ae5259d3cabedfb6ad2465e4a72f83dccb4a65b572e58dce68a343ddbe95431` · 24768 · 159 · 0 · `db4f4bfc…` — `report.md`
 - `73ada8277d850db973b0bbf1d775255dae965c1ea395bef4482d8a383ec0060c` · 305 · 12 · 0 · `a4fd947d…` — `status.json`
 
 ### The source of the experiment
@@ -57,7 +57,7 @@ The count of the card: `wc -l` counts the bytes 0x0A and gives 475; the last byt
 
 The directories `bin/` and `obj/` are present on the disk but are not tracked (`git ls-files` -> 0 paths); they are not evidence, I will not read them.
 
-### The register of the reconciliation of the fingerprints
+### The fingerprint reconciliation registry
 - `1611672256da309c2bf4ef58cb5e704e2d521aaf6526cf0f73784cb33cb0d31d` · 50579 · 1119 · 0 — `experiments-v2/_audits/2026-11-01-post89-execution-boundary-audit/registry-reconciliation.json`
 
 ### The launch logs of the experiment (the directory `_runners/P53-BATCH-ATOMICITY-attempt-0001`)

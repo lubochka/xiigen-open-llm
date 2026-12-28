@@ -1,12 +1,12 @@
 # A reading of the card and of the evidence: questions 1, 2 and the question about two attempts
 
-An analysis of the fifty-second row of the queue of experiments (the identifier Q052), the experiment "what is created from a right translation pair" (the card P52, the subcase "marks of the rules from the rejected variant against verified marks of the right side", the designation P52.1, the acting experiment P52-PRIMARY-01).
+An analysis of the fifty-second row of the queue of experiments (the identifier Q052), the experiment "what is created from a right translation pair" (the card P52, the subcase "marks of the rules from the rejected variant against verified marks of the right side", the designation P52.1, the current experiment P52-PRIMARY-01).
 
 I started nothing. Everything below is a reading of saved files and of the live code.
 
 ## Question 1. What the experiment asked
 
-**The hypothesis (in the words of the card).** "The annotation of the rejected side must not set the correct training address". In human words: a training pair has two sides, the correct translation and the rejected one (deliberately wrong as an illustration, with the tag "why it is wrong", for example `[RULE: TENSE_PRESENT]`). A lesson is put into the memory by an address (a signature string), and the rule tag is appended to this address. If the tag is taken from the rejected side, then for a pair about tense it names the OPPOSITE tense, and the lesson will land at an address with a wrong label.
+**The hypothesis (in the words of the card).** "The annotation of the rejected side must not set the correct training address". In plain words: a training pair has two sides, the correct translation and the rejected one (deliberately wrong as an illustration, with the tag "why it is wrong", for example `[RULE: TENSE_PRESENT]`). A lesson is put into the memory at an address (a signature string), and the rule tag is appended to this address. If the tag is taken from the rejected side, then for a pair about tense it names the OPPOSITE tense, and the lesson will land at an address with a wrong label.
 
 Evidence: the card, line 114 "Hypothesis / limit of the conclusion: P52.1: the annotation of the rejected side must not set the correct training address" -> read.
 
@@ -27,9 +27,9 @@ Evidence: the card, lines 116 and 121; `attempt-0001/before.json` fields `train_
 
 Evidence: the card, line 123 "Budget: 2 arms×2 pairs×3 records=12 Unit-lessons;4 cold+4 A+4 B=12 Flow. 2 native Tokenize readbacks per arm=4; 16 readings in all" -> read.
 
-**What counts as a confirmation (the controls and the criteria of the card, line 125).** To show the actual signatures of the training rows and the reading of the parse after the training; the mere appearance of the right tag string does not equal a correct translation, exact answers are counted separately; "Source tokenization already distinguishes the tenses: NO_CONTRAST is possible, this is not a reason to change the data"; "Any measured improvement of a useful indicator is a success of this indicator and of the domain, with the deteriorations next to it. 0→0 without an acquired skill is not a training result".
+**What counts as a confirmation (the controls and the criteria of the card, line 125).** To show the actual signatures of the training rows and the reading of the parse after the training; the mere appearance of the right tag string does not equal a correct translation, exact answers are counted separately; "Source tokenization already distinguishes the tenses: NO_CONTRAST is possible, this is not a reason to change the data"; "Any measured improvement of a useful indicator is a success of this indicator and of the domain, with the deteriorations alongside. 0→0 without an acquired skill is not a training result".
 
-**The acceptance line (the block "Acceptance after the audit of 30 October 2026", lines 56–62).** "P5201 is done: address labels 0/2→2/2, mutation 0/2; an exact translation 4/4 in all the compared trained arms. By the text this is KEY_SHAPE_ONLY/NO_CONTRAST; production BuildRuleTags(pair.Rejected) is not changed by this experiment." Plus three checks:
+**The acceptance line (the block "Acceptance after the audit of 30 October 2026", lines 56–62).** "P5201 is done: address labels 0/2→2/2, mutation 0/2; an exact translation 4/4 in all the compared trained arms. This is KEY_SHAPE_ONLY/NO_CONTRAST on the text; production BuildRuleTags(pair.Rejected) is not changed by this experiment." Plus three checks:
 - P52-ADDRESS-VS-TRANSLATION: the positive one: a correct verified tag gives the assigned address with the sides of the pair unchanged, known requests keep their text; the negative one: a substituted tag changes the address but does not increase the "quality gain".
 - P52-CHECKPOINT-BYTES: the full state is saved as bytes/structure, a hash alone does not allow it to be imported; a new process restores the records and the answers.
 - P52-SINGLE-USE-ENTRY: one atomic launch, the claim (execution.claim) is not removed unconditionally.
@@ -52,11 +52,11 @@ Evidence: `sed -n '891p' Program.cs` -> the line above; `xxd run-exitcode.txt` -
 
 **Which guards fired.** Exactly two (lines 864 and 875):
 1. «адресный путь не достигнут ни одной строкой экзамена ни в одном плече» ("the address path is not reached by any exam row in any arm"): the full address of a lesson with the appended tag is unreachable by an ordinary request (0 of 4 in A and in B);
-2. «проверка чувствительности не уронила метрику плеча B» ("the sensitivity check did not drop the metric of arm B"): with permuted tags the answers are 4→4 and the tense 4→4, although the address label fell 2→0. The guard deliberately counts only the answers (`mutationSensitive = mutationDroppedExact || mutationDroppedTense`, line 873), so that a contrast by the address cannot be passed off as a contrast by the answers.
+2. «проверка чувствительности не уронила метрику плеча B» ("the sensitivity check did not drop the metric of arm B"): with permuted tags the answers are 4→4 and the tense 4→4, although the address label fell 2→0. The guard deliberately counts only the answers (`mutationSensitive = mutationDroppedExact || mutationDroppedTense`, line 873), so that a contrast on the address cannot be passed off as a contrast on the answers.
 
 Evidence: `attempt-0001/status.json` field `problems` -> exactly these two texts; `run-stdout.log` -> «проблем: 2» (the number of problems), «код выхода: 9» (the exit code).
 
-**An honest signal or a breakage.** An honest signal, not a breakage: the status is COMPLETED, all five arms were executed, all six evidence files are written, the error stream is empty (0 bytes), the build succeeded. The meaning of code 9 is exact: "the measurement is completed, but the assigned comparison by the answers is insensitive to the factor, and nobody reads the recorded address". This is NOT "the hypothesis was not confirmed" as a whole: on the axis of the address the hypothesis is confirmed (A 0 of 2, B 2 of 2); it is not confirmed on the axis of the text of the translation, and the program refused to call such a comparison sensitive.
+**An honest signal or a breakage.** An honest signal, not a breakage: the status is COMPLETED, all five arms were executed, all six evidence files are written, the error stream is empty (0 bytes), the build succeeded. The meaning of code 9 is exact: "the measurement is completed, but the assigned comparison on the answers is insensitive to the factor, and nobody reads the recorded address". This is NOT "the hypothesis was not confirmed" as a whole: on the axis of the address the hypothesis is confirmed (A 0 of 2, B 2 of 2); it is not confirmed on the axis of the text of the translation, and the program refused to call such a comparison sensitive.
 
 Evidence: `run-stderr.log` size 0 bytes (sha256 of an empty file e3b0c442…); `status.json` `execution_status=COMPLETED`.
 
@@ -78,9 +78,9 @@ Limitation: the heading of the index row "exit_code=9; no contrast in the final 
 
 Evidence: `git log -- results/attempt-0001` -> the only commit cbf3b1d834c; `git log -- results/attempt-0002 src` -> the only commit 8095693765f; `git merge-base --is-ancestor 0213a843012 8095693765f` -> yes; `git merge-base --is-ancestor 1c6eb412af3 ...` follows from the date 01.11 < 09.11 and from the history of the builder file.
 
-**Which attempt is current.** The second: it is the last completed measurement for the row, with the real product builder and with the units trained by their own method, with exit code 0 and a confirmation of the hypothesis by the named indicator (the address). The first is not cancelled: it alone contains the control of the fidelity of the copy and the permutation of the tags, that is, the proof that the axis of the answers is blind to the factor. Both must be visible from the row.
+**Which attempt is current.** The second: it is the last completed measurement for the row, with the real product builder and with the units trained by their own method, with exit code 0 and a confirmation of the hypothesis on the named indicator (the address). The first is not cancelled: it alone contains the control of the fidelity of the copy and the permutation of the tags, that is, the proof that the axis of the answers is blind to the factor. Both must be visible from the row.
 
-**Does the index row point to the right attempt.** No, not fully. Row 252 refers only to the receipt of the first attempt and says "All attempts/digests: reconciliation 116", while the register of the reconciliation (dated 01.11) contains exactly one receipt of this row, that of the first attempt. Neither the index row nor the card says a word about the second attempt.
+**Does the index row point to the right attempt.** No, not fully. Row 252 refers only to the receipt of the first attempt and says "All attempts/digests: reconciliation 116", while the reconciliation registry (dated 01.11) contains exactly one receipt of this row, that of the first attempt. Neither the index row nor the card says a word about the second attempt.
 
 Evidence: `grep -c 'P5201' registry-reconciliation.json` -> 1, the path `.../attempt-0001/status.json`; `grep -i -E 'attempt-0002|втор(ая|ой) попытк|8095693' P52-semantic-annotation.md` (it also searches for the words "second attempt") -> empty.
 

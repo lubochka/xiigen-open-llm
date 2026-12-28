@@ -11,16 +11,16 @@ The register: `experiments-v2/_audits/2026-11-01-post89-execution-boundary-audit
 | `path` | `experiments-v2/RP01-MICRO/P5301/results/attempt-0001/status.json` | the file exists | yes |
 | `bytes` | 305 | `stat -c %s` -> 305 | yes |
 | `sha256` | `73ada8277d850db973b0bbf1d775255dae965c1ea395bef4482d8a383ec0060c` | `sha256sum` and Python `hashlib.sha256` -> the same | yes |
-| `git_blob` | `a4fd947de2ccb05bcf13d3b07c29d05ecc9866ad` | **by arithmetic**: Python `sha1(b"blob 305\0" + байты)` (plus the bytes) -> `a4fd947de2ccb05bcf13d3b07c29d05ecc9866ad`; also `git hash-object` (without `-w`) and `git ls-tree HEAD` -> the same | yes |
+| `git_blob` | `a4fd947de2ccb05bcf13d3b07c29d05ecc9866ad` | **by arithmetic**: Python `sha1(b"blob 305\0" + bytes)` -> `a4fd947de2ccb05bcf13d3b07c29d05ecc9866ad`; also `git hash-object` (without `-w`) and `git ls-tree HEAD` -> the same | yes |
 | `reported_fields.experiment` | `P53-PRIMARY-01` | `status.json` | yes |
 | `reported_fields.execution_status` | `COMPLETED` | `status.json` | yes |
 | `reported_fields.exit_code` | 0 | `status.json`; independently `run-exitcode-attempt-01.txt` = `0` | yes |
 
-There are no other mentions of `P53`/`Q053` in the register (a walk over all the fields by a script: only `rows[5]`).
+There are no other mentions of `P53`/`Q053` in the register (a traversal of all the fields by a script: only `rows[5]`).
 
 ## The other five evidence files: the register does not cover them
 
-The register reconciles only `status.json`. For the other files there are my fingerprints, computed arithmetically (`sha1("blob <длина>\0" + байты)`, with the length and the bytes) and compared with the tree of the tip:
+The register reconciles only `status.json`. For the other files there are my fingerprints, computed arithmetically (`sha1("blob <length>\0" + bytes)`) and compared with the tree of the tip:
 
 | File | Bytes | sha256 | blob (my calculation) = `git ls-tree HEAD` |
 |---|---:|---|---|
@@ -38,7 +38,7 @@ All six files: 0 carriage returns, the last byte is `0a` (see `00-pre-work-state
 - The evidence was first published by the commit `d190722004b` (30 October 2026, 09:36:29 +02:00): 16 files, +3987 lines, among them all six evidence files, the host of the experiment and five launch logs.
 - After it **not one commit touched** the directory `results/attempt-0001`: `git log d190722004b..HEAD -- <directory> | wc -l` -> 0. The working tree is clean (`git status --porcelain` on the directory is empty).
 - The card (line 86) refers to `report.md` at the address of the commit `aab5e5143f2516b92b42ce82606759bb6b4ef0b2`; this commit exists locally (30 October, 09:56:19 +02:00), and `git show aab5e514…:…/report.md | sha256sum` = `f6fa3337…668c3e2a` = the current file. The reference of the card is correct byte for byte.
-- By its folder the register is recorded on 1 November (the work order says "2 November"; the difference is the date of the folder against the date of the record, it is insignificant for the conclusion). It cannot know about events later than its date, but after it nothing happened to these files anyway, so there was nothing to know.
+- According to its folder, the register was recorded on 1 November (the work order says "2 November"; the difference is the date of the folder against the date of the record, it is insignificant for the conclusion). It cannot know about events later than its date, but after it nothing happened to these files anyway, so there was nothing to know.
 
 ## The index of the experiments: the blind spot of the comparison is confirmed
 

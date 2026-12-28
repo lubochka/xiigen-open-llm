@@ -5,7 +5,7 @@ The checker: an independent check was not performed.
 
 execution_status: **COMPLETED**.
 learning_validity: **VALID_FOR_NAMED_UNIT**. The training took place: after eight lessons the executor unit of the direction "English→Russian" (`executor-en_ru`) answers the lessons themselves 8 of 8, and before the training 0 of 8; there are now 9 exact sources in its memory (8 lessons plus one correcting one). The raw data before/after: `after.json` (the sections `panelDoObucheniya`, `kontrolPoUrokam`, `panelPosleNachalnogoObucheniya`), the snapshot of the memory `../../shared/S0.json`.
-hypothesis_status: **NOT_SUPPORTED_IN_VALID_COMPARISON**. Replacing the prepared string of the corpus by the actual wrong answer did not change a single answer and did not change a single byte of the trained memory.
+hypothesis_status: **NOT_SUPPORTED_IN_VALID_COMPARISON**. Replacing the prepared string of the corpus with the actual wrong answer did not change a single answer and did not change a single byte of the trained memory.
 
 Sources: the passport `docs/plans/replanning-possible-diffs/experimets/cards/P58-feedback-learning.md`; the set T-ENRU from `docs/plans/replanning-possible-diffs/experimets/35-P-fixture-packs.md`; the bindings to the sources: `source-pins-attempt-01.txt`; the commands: `../../Run-Experiment.ps1` and `../../Run-StateCheck.ps1`.
 
@@ -20,7 +20,7 @@ One factor: **what is put into the "rejected" side of the correcting lesson**.
 
 The "chosen" side (the reference translation), the identifier of the pair, the source, the direction, the name of the batch and the way of constructing the signature are the same in both arms. This is confirmed by a line-by-line comparison of the two constructed lessons in `arms.json` -> `razlichiyaUrokov`: `vseStoronyVybranoSovpadayut = true`, `vsePodpisiSovpadayut = true`.
 
-A is the real code of the product, connected by a reference to the project `27.TranslationDomain`, without a single edit of the product. The lesson is built by `TranslationStructuredBatchBuilder.BuildGeneralBatch`, trained by `TranslationMachine.TrainStructuredBatchAsync`, the memory is written by `SemanticTokenizerUnit.TrainOnExample`, `ExecutorUnit.TrainOnExample` and `QualityVerifierUnit.TrainOnExample`. The lesson is read by the ordinary consumer: `GetOrchestratorAsync` -> `TranslationRoutingFlow` -> the final text of the translation.
+A is the real code of the product, connected by a reference to the project `27.TranslationDomain`, without a single edit of the product. `TranslationStructuredBatchBuilder.BuildGeneralBatch` builds the lesson, `TranslationMachine.TrainStructuredBatchAsync` trains on it, `SemanticTokenizerUnit.TrainOnExample`, `ExecutorUnit.TrainOnExample` and `QualityVerifierUnit.TrainOnExample` write the memory. The lesson is read by the ordinary consumer: `GetOrchestratorAsync` -> `TranslationRoutingFlow` -> the final text of the translation.
 
 The reference is pinned before the run: `before.json` is written to disk before the build, the program of the experiment reads it as an input and refuses to work without it. The reference cannot be fitted to the result: it is not an output of the program.
 
@@ -30,7 +30,7 @@ The set T-ENRU: 8 training rows and 8 exam ones. The exam set was not passed to 
 
 The first wrong exam in the fixed order is **e1**: to `Anna opened the window` with the reference «Анна открыла окно» ("Anna opened the window") the machine answered «Анна открыла дверь» ("Anna opened the door"). This row became the correcting lesson.
 
-**The budget, planned and actual, separately.** The passport assigned 10 lessons (8 initial + 1 per arm) and 32 calls to the flow. In fact there are exactly 10 lesson pairs, but the product builder turns every pair into **three** examples (the parser of the sentence, the executor unit, the verifier unit), therefore 30 training examples came out and not 10. There are **40** calls to the flow, 8 more than the budget: a cold panel before any training is added in order to tell "the training did not help" from "there was no training". Beyond the budget an additional check of the equality of the snapshots of the memory was also performed: 2 pairs (6 training examples) after the main run; its first attempt was spoiled by the executor's own error (different names of the batches in arms A and B gave a false difference of the snapshots) and was redone, that is 6 more examples. All the extra operations are listed here and are not silently included in the main result.
+**The budget, planned and actual, separately.** The passport assigned 10 lessons (8 initial + 1 per arm) and 32 calls to the flow. In fact there are exactly 10 lesson pairs, but the product builder turns every pair into **three** examples (the sentence tokenizer, the executor unit, the verifier unit), therefore 30 training examples came out and not 10. There are **40** calls to the flow, 8 more than the budget: a cold panel before any training is added in order to tell "the training did not help" from "there was no training". Beyond the budget an additional check of the equality of the snapshots of the memory was also performed: 2 pairs (6 training examples) after the main run; its first attempt was spoiled by the executor's own error (different names of the batches in arms A and B gave a false difference of the snapshots) and was redone, that is 6 more examples. All the extra operations are listed here and are not silently included in the main result.
 
 The exit codes: the main run: the build 0, the run 0 (`run-receipt.json`, `completion.json`); the additional check: 0 both times.
 
@@ -82,13 +82,13 @@ The reason is in `27.TranslationDomain/TranslationStructuredBatchBuilder.cs:269`
 
 Not one of the three trained units **reads** the field of the "rejected" side. A search for `RejectedOutputJson` over the whole file of the trained units `27.TranslationDomain/TranslationTrainedUnits.cs` gives **zero** occurrences. Every training method parses exactly two fields, the input and the "chosen" side:
 
-- the parser of the sentence: line 130;
+- the sentence tokenizer: line 130;
 - the executor unit: lines 409 and 410;
 - the verifier unit: lines 1100 and 1101.
 
 The input of the verifier unit really differs in arms A and B (a different text lies in the field "candidate", `arms.json`), but its training method reads only the source text from the input and does not use the field of the candidate.
 
-This is confirmed not only by the match of the answers but also by a direct comparison of the memory: `state-equality-check.json` -> `obuchennayaPamyat.sovpadaetPobaytovo = true`. The store of nearest neighbours, the memory of the parser, the memory of the executor unit and the memory of the verifier unit match byte for byte. In the whole snapshot only three service fields differ: the time of the export and two measurements of the training time (`cpu_ms`, `elapsed_ms`).
+This is confirmed not only by the match of the answers but also by a direct comparison of the memory: `state-equality-check.json` -> `obuchennayaPamyat.sovpadaetPobaytovo = true`. The store of nearest neighbours, the memory of the tokenizer, the memory of the executor unit and the memory of the verifier unit match byte for byte. In the whole snapshot only three service fields differ: the time of the export and two measurements of the training time (`cpu_ms`, `elapsed_ms`).
 
 ## The gains and the deteriorations
 
@@ -105,7 +105,7 @@ This is confirmed not only by the match of the answers but also by a direct comp
 
 ## The limit of the conclusion and the candidate of a change
 
-**What is proven.** On the set T-ENRU, in the direction "English→Russian", with training through the real product path: the choice between the prepared string of the corpus and the actual wrong answer in the "rejected" side of the correcting lesson **affects not a single answer and not a single byte of the trained memory**, because neither the parser of the sentence, nor the executor unit, nor the verifier unit reads this field.
+**What is proven.** On the set T-ENRU, in the direction "English→Russian", with training through the real product path: the choice between the prepared string of the corpus and the actual wrong answer in the "rejected" side of the correcting lesson **affects not a single answer and not a single byte of the trained memory**, because neither the sentence tokenizer, nor the executor unit, nor the verifier unit reads this field.
 
 **What the experiment does not prove.**
 - It does not prove that the "rejected" side is useless in principle. It proves only that the three named units do not read it.

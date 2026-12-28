@@ -18,15 +18,15 @@ One factor: the **yardstick** by which an answer is assessed. The answers of the
 
 - **The coarse yardstick (A).** The normalized answer must literally match the **first** accepted reference string. Nothing else is checked.
 - **The semantic yardstick (B).** The verbatim rubric of the pinned yardstick `score.cjs` (checksum `9d091163a9d528a25355ed6e260b669ec9ab6719d8c1a81ca999eaf7a3c2d1a6`): the answer must be counted as an answer, be in the **list of admissible variants** and pass the checks of the action, the object, the mode (command / negation / question), the quantity and the second object.
-- The common normalization of both yardsticks is one: lower case; `ё`→`е` (the letter yo is replaced by ye); removal of the punctuation at the edges; collapse of spaces.
+- Both yardsticks share one normalization: lower case; `ё`→`е` (the letter yo is replaced by ye); removal of the punctuation at the edges; collapse of spaces.
 
-The original mechanism (the origin, it was not changed): `27.TranslationDomain/TranslationMachine.cs`, the method `TrainStructuredBatchAsync` writes a lesson into the memory of the executor of the translation, the method `GetOrchestratorAsync` gives out the ordinary flow `TranslationRoutingFlow`, which reads this learned skill. The experimental part is entirely in my folder of the experiment (`experiments-v2/RP01-MICRO/P5701/`); the product code and the product tests were not changed by a single letter.
+The original mechanism (the origin, it was not changed): `27.TranslationDomain/TranslationMachine.cs`, the method `TrainStructuredBatchAsync` writes a lesson into the memory of the executor of the translation, the method `GetOrchestratorAsync` returns the ordinary flow `TranslationRoutingFlow`, which reads this learned skill. The experimental part is entirely in my folder of the experiment (`experiments-v2/RP01-MICRO/P5701/`); the product code and the product tests were not changed by a single letter.
 
 ## What it was checked on
 
 The program of the run is exactly the one the passport assigned, and it was executed once, sequentially:
 
-1. An empty real memory of the translator, nothing is preloaded (the snapshot `states/initial.json`: zero maps, the version `0.1.0`, the sign of structural training `false`).
+1. An empty real memory of the translator, nothing is preloaded (the snapshot `states/initial.json`: zero maps, the version `0.1.0`, the structural-training flag `false`).
 2. **24 ordinary passes of the flow BEFORE the training** on the twenty-four inputs of the exam.
 3. **Exactly one real `TrainStructuredBatchAsync`** on the eight lessons of batch B. The batch is reassembled from `train.json` by the same code as in the original harness and **matched byte for byte** the historical `training-batch-B.json` (`batch-equality.json`: the match is confirmed, the checksums are equal). The result: success, 8 rows trained, exactly one owner promoted, `executor-en_ru`, the memory changed.
 4. **24 ordinary passes of the flow AFTER the training** on the same inputs, matched strictly by the identifier (`x01`…`cc05`) and not by the position. All 24 identifiers are complete, not one comparison is blocked as "not measured".
@@ -42,7 +42,7 @@ The budget (planned and actual separately): the build 74.1 s with a limit of 600
 
 ### The main number: the divergence of the yardsticks on the real answers equals zero
 
-| Indicator, unit and area | Coarse yardstick, before | Coarse yardstick, after | Semantic yardstick, before | Semantic yardstick, after | The change and its meaning |
+| Indicator, unit and scope | Coarse yardstick, before | Coarse yardstick, after | Semantic yardstick, before | Semantic yardstick, after | The change and its meaning |
 |---|---:|---:|---:|---:|---|
 | Correct answers of 24 | 0 | 19 | 0 | 19 | The training gave +19 equally by both yardsticks |
 | Share of the correct ones | 0.00 | 0.79 | 0.00 | 0.79 | The yardsticks gave exactly one and the same number |
@@ -70,9 +70,9 @@ These are checks of the yardstick and not of the model. The inputs are synthetic
 | quantity, lawful | «удалите два файла» ("delete two files") | yes | **rejected it** | counted it | the coarse yardstick **wrongly rejected** a listed lawful variant |
 | quantity, wrong | «удалите один файл» ("delete one file") | no | rejected it | rejected it | the semantic one named the reason: not the right quantity |
 
-The outcome of the checks of the yardstick: false acceptances **0 for both** yardsticks; false refusals **2 of 2 for the coarse one** and **0 for the semantic one**. The semantic yardstick fulfilled the requirement of the passport: it rejected the reversal of the negation and the substitution of the quantity and accepted both listed lawful paraphrases.
+The outcome of the checks of the yardstick: false acceptances **0 for both** yardsticks; false rejections **2 of 2 for the coarse one** and **0 for the semantic one**. The semantic yardstick fulfilled the requirement of the passport: it rejected the reversal of the negation and the substitution of the quantity and accepted both listed lawful paraphrases.
 
-**The honest limit of this conclusion.** In the pinned rubric the list of admissible variants stands in the same AND-condition as the features. Therefore for the two wrong candidates two reasons of refusal fired at once: "not in the list" and the feature itself. This rubric does not allow the strength of the features to be measured separately without the list; nor did I do this, the reason of the refusal is recorded for every row separately (`scorer-verdicts.json`, the field `semanticReason`).
+**The honest limit of this conclusion.** In the pinned rubric the list of admissible variants stands in the same AND-condition as the features. Therefore for the two wrong candidates two reasons for rejection fired at once: "not in the list" and the feature itself. This rubric does not allow the strength of the features to be measured separately without the list, and I did not do it; the reason for the rejection is recorded for every row separately (`scorer-verdicts.json`, the field `semanticReason`).
 
 ### What the semantic yardstick really gave on the live answers: not a different verdict but a named reason
 
@@ -124,7 +124,7 @@ Before the training all 24 answers came from the fallback adapter `bootstrap-en_
 | Indicator of the memory | Before the training | After the training |
 |---|---:|---:|
 | Version of the state | 0.1.0 | 0.1.1 |
-| Sign of structural training | no | yes |
+| Flag of structural training | no | yes |
 | Exact matches of the source | 0 | 8 |
 | Phrase mappings | 0 | 16 |
 | Triples of nearest neighbours | 0 | 24 |
@@ -180,9 +180,9 @@ My implementation of the semantic rubric in C# is compared with the pinned yards
 
 ## The gains and the deteriorations
 
-**The gain in the trustworthiness of the yardstick, confirmed.** The semantic yardstick corrects two false refusals of two on the lawful listed paraphrases and does not bring in a single false acceptance on the wrong candidates. This is a success on the axis "trustworthiness of the measuring instrument" in the domain of the translation English→Russian.
+**The gain in the reliability of the yardstick, confirmed.** The semantic yardstick corrects two false rejections of two on the lawful listed paraphrases and does not bring in a single false acceptance on the wrong candidates. This is a success on the axis "reliability of the measuring instrument" in the domain of the translation English→Russian.
 
-**The gain in intelligibility, confirmed.** On the live answers the semantic yardstick names the concrete breakage (the reversal of the negation and the substitution of the mode) where the coarse yardstick can only say "did not match". This is useful for analysing the reasons, although the verdict does not change with this.
+**The gain in intelligibility, confirmed.** On the live answers the semantic yardstick names the concrete breakage (the reversal of the negation and the substitution of the mode) where the coarse yardstick can only say "did not match". This is useful for analysing the reasons, although the verdict itself does not change.
 
 **The deterioration in price, confirmed.** The semantic yardstick is more expensive: ×5.08 by the number of checks of features and ×1.44 by time on this set.
 
@@ -198,7 +198,7 @@ The growth from 0 to 19 of 24 is a result of the **training** and not of a chang
 
 ## The limit of the conclusion and the candidate of a change
 
-**What the experiment proved.** On this concrete panel of 24 inputs and with this concrete translator memory the two yardsticks give the same verdict on all 48 real outputs; the measured difference of the yardsticks shows itself only on lawful paraphrases, which this memory does not generate. The semantic yardstick is strictly better than the coarse one by false refusals, 2 against 0, and strictly more expensive by calls, ×5.08.
+**What the experiment proved.** On this concrete panel of 24 inputs and with this concrete translator memory the two yardsticks give the same verdict on all 48 real outputs; the measured difference of the yardsticks shows itself only on lawful paraphrases, which this memory does not generate. The semantic yardstick is strictly better than the coarse one in false rejections, 2 against 0, and strictly more expensive by calls, ×5.08.
 
 **What the experiment did not measure and does not prove.**
 - This is not an improvement of the translation model. Any reading of the numbers as "the model became better from the new yardstick" is wrong.
@@ -216,13 +216,13 @@ The growth from 0 to 19 of 24 is a result of the **training** and not of a chang
 | File | What is in it |
 |---|---|
 | `raw-outputs.json` | all 48 actual outputs of the flow with the adapter, the verdict and the time |
-| `scorer-verdicts.json` | the row-by-row verdicts of both yardsticks with the reason of the refusal |
+| `scorer-verdicts.json` | the row-by-row verdicts of both yardsticks with the reason for the rejection |
 | `measurements.json` | the matrix of the divergence, the checks of the yardstick, the cost, the fingerprint of the memory, the change after the training, the limit of a constant answer, the honest reservation |
 | `training-receipts.json` | the only call of the training, 8 trained rows, the promoted owner |
 | `batch-equality.json` | the proof that batch B is reassembled byte for byte as the historical `training-batch-B.json` |
 | `state-receipts.json`, `states/initial.json`, `states/trained.json` | the snapshots of the memory before and after the training |
 | `input-pins.json` | the checksums of all the inputs and of the passport |
 | `native-provenance.json` | the checksums of the built product code that was called |
-| `cost.json`, `run-receipt.json` | the cost of the run and the observance of the budget |
+| `cost.json`, `run-receipt.json` | the cost of the run and keeping to the budget |
 | `pinned-scorer/`, `pinned-scorer-crosscheck.json` | the launch of the pinned yardstick `score.cjs` on the same outputs and the comparison 48 of 48 |
 | `experiments-v2/_runners/P57-SEMANTIC-MEASUREMENT-attempt-0001/` | the pinning of the sources, the logs of the build, of the run and of the pinned yardstick |

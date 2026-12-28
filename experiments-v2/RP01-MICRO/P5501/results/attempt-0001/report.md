@@ -5,7 +5,7 @@ Executor: Claude Opus 5, the mode of an executor, effort max.
 Checker: the check was not performed (an independent checker was not launched).
 execution_status: COMPLETED.
 learning_validity: VALID_FOR_NAMED_UNIT; the unit is `ExecutorUnit` of the direction EN→RU (`executor-en_ru`); the raw state before and after: `before.json` and `after.json`, the fingerprint of the learned content `f67af715…4349` → `ad8e194e…2a32`, pairs in the memory 0 → 9.
-hypothesis_status: SUPPORTED_FOR_NAMED_METRIC: by the correctness of the answer on the panel and by the correctness of the reading of the learned memory; beyond this set nothing is proven.
+hypothesis_status: SUPPORTED_FOR_NAMED_METRIC: in terms of the correctness of the answer on the panel and of the correctness of the reading of the learned memory; beyond this set nothing is proven.
 Sources: the passport `docs/plans/replanning-possible-diffs/experimets/cards/P55-translation-laws.md`; the raw data `before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json` in this folder; the logs of the build and the run: `experiments-v2/_runners/P55-NEGATION-POLARITY-attempt-0001`; the command `pwsh -NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P5501/Run-Experiment.ps1`.
 
 ## What was changed
@@ -49,18 +49,18 @@ The main table: arm A against arm B for every row of the panel.
 | R3 | I never open the door | «Я никогда не открываю дверь» ("I never open the door") | **«Я никогда не открываю дверь»** ✔ | the same ✔ | the exact match of the string |
 | R4 (control) | I cannot open the door | «Я не могу открыть дверь» ("I cannot open the door") | **«Я не могу открыть дверь»** ✔ | the same ✔ | the exact match of the string |
 
-| Indicator, unit and area | Cold | A after | B after | The change and its meaning |
+| Indicator, unit and scope | Cold | A after | B after | The change and its meaning |
 |---|---:|---:|---:|---|
 | Correct answers on the panel, rows of 4 | 0 | 3 | 4 | +1 row; the whole growth is given by the single row R2 |
 | Correct answers, share | 0.00 | 0.75 | 1.00 | +0.25 |
 | Rows answered (coverage), share | 1.00 | 1.00 | 1.00 | **no changes**: coverage and correctness are separated, only the second indicator grew |
 | Falsely accepted (there is an answer, it is wrong), share | 1.00 | 0.25 | 0.00 | −0.25; the only false acceptance is removed |
-| Reading of the learned memory only, rows of 4 | not measured | 1 | 4 | +3 rows: on the address section the difference is much wider than in the final answer |
+| Reading of the learned memory only, rows of 4 | not measured | 1 | 4 | +3 rows: on the addressed section the difference is much wider than in the final answer |
 | Training controls, rows of 3 | not measured | 3 | 3 | **the former skill is not lost** |
 | The ordinary consumer of the product, rows of 4 | 0 | 3 | — | the product behaves like arm A, the defect is reproduced on the live code |
 | Pairs in the learned memory | 0 | 9 | 9 | one and the same trained point for both arms |
 
-The cost of the training transition: one batch of three lessons, A and B did not repeat it (the readers are cloned from one state), therefore the cost of the training is the same for the arms and is not touched by the factor. The resources of the whole run (the assembly of the measurement, both arms, all the controls): time 4296.8 ms; processor time 750 ms; allocated 2 454 784 bytes; the peak of the working set of the process 46 780 416 bytes. One run without a warm-up; the reason of the difference in time is not established and is not attributed to the factor.
+The cost of the training transition: one batch of three lessons, A and B did not repeat it (the readers are cloned from one state), therefore the cost of the training is the same for the arms and is not touched by the factor. The resources of the whole run (the assembly of the measurement, both arms, all the controls): time 4296.8 ms; processor time 750 ms; allocated 2 454 784 bytes; the peak of the working set of the process 46 780 416 bytes. One run without a warm-up; the reason for the difference in time is not established and is not attributed to the factor.
 
 The layers of the model: not applicable, what is trained is the memory of a unit and not neural weights. The levels: `ILearningMachine` (`TranslationMachine`) → `ILogicalFlow` (`TranslationRoutingFlow`) → `ILogicalUnit` (`ExecutorUnit`); the executed depth is three levels, it did not change between the arms.
 
@@ -84,13 +84,13 @@ Two reasons are seen at once. The first: the protective law is silent, because `
 
 **The fidelity of the copy.** Arm A (the factor is switched off) is compared with the product reader `ExecutorUnit.Execute`, trained on the same three lessons, by the text of the answer and by the name of the route: **0 mismatches in 4 rows**. In addition the ordinary consumer of the product (orchestrator → flow → unit) gave the same 3 of 4 on the panel and the same error on R2. The conclusions about the product rest exactly on this match.
 
-**Sensitivity (three probes, each one must drop the result).** The support answer of arm B on the distinguishing row is «Я не могу открыть дверь» ("I cannot open the door").
+**Sensitivity (three probes, each one must drop the result).** The baseline answer of arm B on the distinguishing row is «Я не могу открыть дверь» ("I cannot open the door").
 
 1. Removing the key element of the memory: 3 pairs with the source `I cannot open the door` and its exact match are deleted → the answer became «I can't открываю the дверь» ("I can't open the door" with two words in Russian; it was assembled from scraps of the dictionary). It changed ✔
-2. Substituting a learned value: the translation of the same 3 pairs is replaced by the mark «Я подменённый ответ памяти» ("I am a substituted answer of the memory") → the answer became exactly this mark. So the answer **is assembled from the memory and not substituted from the reference** ✔
+2. Substituting a learned value: the translation of the same 3 pairs is replaced by the label «Я подменённый ответ памяти» ("I am a substituted answer of the memory") → the answer became exactly this label. So the answer **is assembled from the memory and not substituted from the reference** ✔
 3. An empty memory: all the tables are cleared → the answer is "I can't open the door", there is no reference in it. It changed ✔
 
-**The reachability of the address path.** Of the four rows of the panel the studied section of the memory is reached by the ordinary consumer **only on row R2** (the route "the ordinary search by the source"). R1, R3 and R4 are intercepted by an earlier step, the exact match of the source string, and on them the arms must coincide; their coincidence is not a success of the factor. The card warns of this directly ("Exact and KNN trace are separated"). To measure the section itself, a separate measurement "a reading of the learned memory only" was taken, around the dictionary bypasses: there A gives 1 correct of 4, B 4 of 4.
+**The reachability of the addressed path.** Of the four rows of the panel the studied section of the memory is reached by the ordinary consumer **only on row R2** (the route "the ordinary search by the source"). R1, R3 and R4 are intercepted by an earlier step, the exact match of the source string, and on them the arms must coincide; their coincidence is not a success of the factor. The card warns of this directly ("Exact and KNN trace are separated"). To measure the section itself, a separate measurement "a reading of the learned memory only" was taken, bypassing the dictionary detours: there A gives 1 correct of 4, B 4 of 4.
 
 **The table of admission (12 probes, a mechanical observable result).** Law A returned "I do not know" in all 12 cases: on this set it does not work at all. Law B: 5 matches of the sign ("I do not know", the admission is allowed) and 7 contradictions. The controls of the card are fulfilled: `can't` and `cannot` are recognized as equivalent (the sign of both is "simple negation", there is no contradiction); `never` is **not** replaced by an ordinary `not` (negation-always against a simple negation gives a contradiction in both directions).
 
@@ -120,9 +120,9 @@ The fact: 3 lessons (exactly by the plan). There are 30 presentations of the pan
 | Calls to the product reader | 4 | the check of the fidelity of the copy by the text and the route |
 | Calls to the product consumer after the training | 4 | a confirmation that the defect is in the live product and not only in the copy |
 | The training of the product reader that serves as the reference | 3 | the same reader needs the same three lessons |
-| The measurement "a reading of the learned memory only" | 8 | the address section is reachable by the ordinary path only on one row |
+| The measurement "a reading of the learned memory only" | 8 | the addressed section is reachable by the ordinary path only on one row |
 | The table of admission | 12 | a mechanical observable result and the controls "can't = cannot", "never ≠ not" |
-| The sensitivity probes | 4 | the requirement of three probes plus a support measurement |
+| The sensitivity probes | 4 | the requirement of three probes plus a baseline measurement |
 | The edge cases | 5 | edges set in advance |
 
 The excess is not hidden in the main result: all the counters lie in `metrics.json`, the field `budget.actual_counters`. Not one of these calls is additional training: the training was performed exactly once, with three lessons.
@@ -137,10 +137,10 @@ No deteriorations were measured: the coverage did not fall, there are no false r
 
 - **The victory on the panel is arithmetically small.** There is exactly one distinguishing row (R2). "4 of 4 against 3 of 4" is one row and not a broad improvement of the quality of the translation.
 - **Three of the four rows of the panel do not concern the studied mechanism.** They are answered by the exact match of the source string. The coincidence of the arms on them is not a success of the factor.
-- **This is not an understanding of negation.** The field of the sign of the statement is a closed list of the marks of English negation and a list of contractions. Any form outside the list remains unrecognized. A double negation is taken out of the area of the conclusion deliberately: there the sign field gives no right of veto and the decision returns to the former law.
+- **This is not an understanding of negation.** The field of the sign of the statement is a closed list of the marks of English negation and a list of contractions. Any form outside the list remains unrecognized. A double negation is taken out of the scope of the conclusion deliberately: there the sign field gives no right of veto and the decision returns to the former law.
 - **The training was not measured as a process.** Both arms read one and the same learned state; the experiment measures the reading of the memory and not the speed, the cost or the quality of the training. There is no gain in the training here and none is claimed.
 - **The direction and the set are narrow.** One set of words, one direction EN→RU, one topic. A carry-over to other directions and other source languages was not checked; the historical Russian rule `-л/-ла` (the endings of the past tense) has no relation to this conclusion.
-- **The second reason of the error is not closed by the factor.** The list of words that carry little information, which throws out `not`, and the tearing of `can't` at the apostrophe remained as they were: arm B removes the wrong candidate by the law, but the score of the match of words for it still equals 1.00. If the law ever keeps silent, the error will return.
+- **The second reason for the error is not closed by the factor.** The list of words that carry little information, which throws out `not`, and the tearing of `can't` at the apostrophe remained as they were: arm B removes the wrong candidate by the law, but the score of the match of words for it still equals 1.00. If the law ever keeps silent, the error will return.
 - **An independent check was not performed.** A separate checker did not read the report and the raw data.
 
 ## The limit of the conclusion and the candidate of a change
@@ -151,7 +151,7 @@ The measurement proves: on this set the product admission of a candidate from th
 
 - File: `C:/Projects/llm_mvp_core/27.TranslationDomain/TranslationMemorySourceLaw.cs`.
 - The method: `TranslationMemorySourceLaw.Compare`, lines 24–41.
-- The edit: before the existing parsing of a copular sentence, compute the field of the sign of the statement for `querySource` and `candidateSource` (a separate closed list: the expansion of `can't`/`don't`/`isn't`…, the marks of a simple negation `not`/`cannot`/`no`, the marks of negation-always `never`/`nothing`/`nobody`/`nowhere`/`none`). With two and more marks it is "ambiguous": give no veto and hand the decision over to the former code. With different known signs return `SourceCompatibility.Contradiction`. With the same signs execute the existing code without changes. Raise the version number of the policy to `en-source-polarity-field-v2`.
+- The edit: before the existing parsing of a copular sentence, compute the field of the sign of the statement for `querySource` and `candidateSource` (a separate closed list: the expansion of `can't`/`don't`/`isn't`…, the marks of a simple negation `not`/`cannot`/`no`, the marks of negation-always `never`/`nothing`/`nobody`/`nowhere`/`none`). With two or more marks it is "ambiguous": give no veto and hand the decision over to the former code. With different known signs return `SourceCompatibility.Contradiction`. With the same signs execute the existing code without changes. Raise the version number of the policy to `en-source-polarity-field-v2`.
 - A related but **separate** edit that this experiment did not check: `TranslationUnitContracts.cs`, lines 195–200 and 308–314: the list of words that carry little information throws out `not`/`no`, and the splitting into words tears `can't`. This is the second half of the same loss of negation, and it must be measured by a separate experiment and not mixed with this factor.
 
 No new runs were made for the sake of writing the report. All the numbers are taken from the saved `before.json`, `arms.json`, `after.json`, `metrics.json`.

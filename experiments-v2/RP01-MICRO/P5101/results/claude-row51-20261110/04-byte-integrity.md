@@ -53,17 +53,17 @@ begin with `{`, the report with `# `.
    was published**: no removal of carriage returns happened to this file,
    and after 2 November no one changed it.
 
-5. **For the other five files there is nothing to compare "it was/it became" with, there is no source.**
-   The register of the comparison keeps the fingerprint of the receipt only; neither the report, nor the summary, nor
+5. **For the other five files there is nothing to compare "before/after" with, there is no source.**
+   The reconciliation registry keeps only the fingerprint of the receipt; neither the report, nor the summary, nor
    the journal of the run saved the sizes and fingerprints of the other files (the card
-   directly forbade counting fingerprints for the sake of the report, line 139), and the history of the branch
+   explicitly forbade computing fingerprints for the sake of the report, line 139), and the history of the branch
    is forbidden by this work order. Therefore about `after.json`, `arms.json`,
    `before.json`, `metrics.json` and `report.md` the honest answer is
-   **there is no source for the comparison "it was/it became"** and not "there is no defect".
-   What can be said with a support in the evidence: if the carriage returns had been taken off,
+   **there is no source for the comparison "before/after"** and not "there is no defect".
+   What can be said on the basis of the evidence: if the carriage returns had been removed,
    the files would have lost one byte per line, 39, 633, 146, 220, 210 and 6
-   bytes respectively; this is a large loss and not 1–9 bytes, and it could not
-   pass unnoticed by the parser only because the format permits it.
+   bytes respectively; this is a large loss and not 1–9 bytes, and the parser could not
+   have let it pass unnoticed merely because the format permits it.
    No signs of such a loss (broken pairs, mixed line endings, "glued"
    lines) were found.
 6. I restored nothing. It was not required either: a restoration is forbidden

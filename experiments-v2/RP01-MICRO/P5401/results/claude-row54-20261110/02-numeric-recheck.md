@@ -6,7 +6,7 @@ The method: the five JSON evidence files are parsed in Python; every number of t
 
 ## The two divergences
 
-1. **Two different durations of one run in the receipt itself.** `elapsed_ms` = 2258 (the stopwatch `Stopwatch`, `Program.cs` lines 200 and 749), while `finished_utc − started_utc` = 08:00:52.0534819 − 08:00:49.6236403 = **2429.8 ms** (`Program.cs` lines 199 and 748). The difference is 171.8 ms. Both quantities are taken in one place of the program, the mark of the beginning is in the same line where the stopwatch is started (199–200), therefore they must agree to within milliseconds. The reason is not established (a jump of the system clock during the run is only an assumption and not evidence). The report (line 129) and `metrics.json` (`всего_мс` = 2258, the ms in all) repeat only the number of the stopwatch. It does not affect the meaning of the row; the parent saw the same picture in the receipt of the neighbouring experiment P5301 (index row 253: "2975 ms by the stopwatch against 3195 ms by the time of the beginning and the end").
+1. **Two different durations of one run in the receipt itself.** `elapsed_ms` = 2258 (the stopwatch `Stopwatch`, `Program.cs` lines 200 and 749), while `finished_utc − started_utc` = 08:00:52.0534819 − 08:00:49.6236403 = **2429.8 ms** (`Program.cs` lines 199 and 748). The difference is 171.8 ms. Both quantities are taken in one place of the program, the start timestamp is taken in the same line where the stopwatch is started (199–200), therefore they must agree to within milliseconds. The reason is not established (a jump of the system clock during the run is only an assumption and not evidence). The report (line 129) and `metrics.json` (`всего_мс` = 2258, the ms in all) repeat only the number of the stopwatch. It does not affect the meaning of the row; the parent saw the same picture in the receipt of the neighbouring experiment P5301 (index row 253: "2975 ms by the stopwatch against 3195 ms by the time of the beginning and the end").
 2. **The microseconds in the report: 37 984 against 37 983.8 in the summary.** My check "truncation" gave 37 983, but the report writes 37 984: this is a **correct rounding** of 37 983.8; the error was in my hypothesis and not in the report. 130 173 and +92 189 (from 130 173.0 and 92 189.2) are also rounded correctly.
 
 ## There is no rigging in favour of a success
@@ -16,7 +16,7 @@ The method: the five JSON evidence files are parsed in Python; every number of t
 - The limit of a constant answer 1 of 4 is recounted as the greatest frequency of a reference among the four (all the references are different): it matched.
 - The counters of the calls (10 / 7 / 9) are real counters (`_consumerCalls += 1`, line 1196; `_composerCallsEnumerating/_composerCallsGreedy += 1`, line 871) and not constants; their values are derived from the number of rows in the raw data: 10 = 4 cold + 4 arm A + 2 edges; 7 = 4 copies with the factor switched off + 2 edges + 1 probe of an empty memory (line 363); 9 = 4 arm B + 2 edges + 3 probes (lines 348, 359, 364).
 - The only "derived" and not measured number is the final answer of arm B on the rows where the assembly refused (the product answer is taken): the rule is recorded in `arms.json` (`как_получен_итоговый_ответ`, how the final answer is obtained) and in the report (line 143), and I recounted the final answers by this rule: they matched.
-- The roundings in the report (µs) are to the nearest and not to the advantageous.
+- The roundings in the report (µs) go to the nearest value and not to the favourable one.
 
 ## The full table of the recount (205 rows)
 
@@ -77,16 +77,16 @@ Designations: OK means matched; XX means a divergence. "Declared" is the value i
 | 111 | rows in the panel (two fields) | 4, 4 | 4, 4 | OK |
 | 112–127 | `metrics.покрытие_отдельно_от_правильности` (the coverage separately from the correctness): r1/c1/c2/c3 × (A coverage, B coverage, A correct, B correct) | "2 of 3"/"3 of 3"/false/true; "2 of 2"/"2 of 2"/true/true; …; "1 of 1"/"1 of 1"/true/true | the same | OK ×16 |
 | 128–151 | `after.покрытие_и_правильность_раздельно` (the coverage and the correctness separately): r1/c1/c2/c3 × (covered A/B; in all A/B; enumerated B; assembly A/B; the answer and the address of the product A; the answer and the correctness of B) | r1: 2/3, 3/3, 5, f/t, «закрой пользователя» ("close the user")/ordinary-knn, «закрой сеанс пользователя» ("close the user session")/true; c1: 2/2, 3, t/t, exact-source; c2: 2/2, 2; c3: 1/1, 2 | the same | OK ×24 |
-| 152–163 | the edges e1/e2 × (words = SourceTokenCount = len(split); enumeration allowed = (words≤8); covered A/B; enumerated/rollback; the route and the answer of the product; reference = null) | e1: 8, true, 2/3, 5/false, bootstrap-en_ru, null; e2: 9, false, 2/2, 0/true, bootstrap-en_ru, null | the same | OK ×12 |
+| 152–163 | the edges e1/e2 × (words = SourceTokenCount = len(split); enumeration allowed = (words≤8); covered A/B; enumerated/fallback; the route and the answer of the product; reference = null) | e1: 8, true, 2/3, 5/false, bootstrap-en_ru, null; e2: 9, false, 2/2, 0/true, bootstrap-en_ru, null | the same | OK ×12 |
 | 164 | lines of refusals | 12 | 12 | OK |
 | 165 | greedy: the refusals "below the threshold" | e1, e2, r1 | e1, e2, r1 | OK |
 | 166 | enumeration: the refusals "below the threshold" | e1, e2 | e1, e2 | OK |
 | 167 | the table of the refusals = the field RefusalKind of the raw rows (12 triples) | — | — | OK |
-| 168 | enumerated by rows, metrics = raw | r1 5, c1 3, c2 2, c3 2, e1 5, e2 0 | the same | OK |
+| 168 | enumerated per row, metrics = raw | r1 5, c1 3, c2 2, c3 2, e1 5, e2 0 | the same | OK |
 | 169 | the list of the report "5, 3, 2, 2, 5 and 0" | — | — | OK |
 | 170 | the limit 256 / 8 words | 256, 8 | 256, 8 | OK |
 | 171 | the limit is not reached anywhere | true | true | OK |
-| 172 | a rollback to the greedy one only on e2 | [e2] | [e2] | OK |
+| 172 | a fallback to the greedy choice only on e2 | [e2] | [e2] | OK |
 | 173 | e2: the copies A and B are identical in 11 fields | — | — | OK |
 | 174 | the plan of the readings 16 = 4+4+4+2·2 | 16 | 16 | OK |
 | 175 | the excess = the fact − the plan | 10 | 10 | OK |
@@ -119,8 +119,8 @@ Designations: OK means matched; XX means a divergence. "Declared" is the value i
 | 202 | acquired/lost recounted by rows | [r1], [] | [r1], [] | OK |
 | 203 | ten controls are true, 3 training checks | — | — | OK |
 | 204 | problems is empty in status and metrics | [], [] | [], [] | OK |
-| 205 | the training history | «p54-lessons: строк 3, точность 0.0000 -> 0.0000» (the rows and the accuracy) | the same | OK |
+| 205 | the training history | «p54-lessons: строк 3, точность 0.0000 -> 0.0000» (the number of rows and the accuracy before and after) | the same | OK |
 
 An explanation of row 10: nine records of the associative memory with three lessons are the observed content of `KnnEntries` in `before.json` (every lesson is present under three signatures: twice `SVO` and once `SVO|NOUN…`); the number 9 in the report (line 7) is a retelling of this fact and not an error.
 
-An explanation of row 205: the product's own measure of how well it is trained ("accuracy 0.0000 -> 0.0000") is counted on the held-out examples of the batch, and there are none (`HeldOut=false` on all three lessons), therefore the product itself measured nothing about the acquired skill; the only testimony of generalisation is the experiment's own panel (file 05).
+An explanation of row 205: the product's own measure of how well it is trained ("accuracy 0.0000 -> 0.0000") is counted on the held-out examples of the batch, and there are none (`HeldOut=false` on all three lessons), therefore the product itself measured nothing about the acquired skill; the only evidence of generalisation is the experiment's own panel (file 05).

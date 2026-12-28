@@ -11,14 +11,14 @@ Sources: the passport `docs/plans/replanning-possible-diffs/experimets/cards/P61
 
 One factor: the composition of the "address" under which a lesson is put into the neighbour memory and by which it is searched for there.
 
-What receives the change: the semantic parser (`27.TranslationDomain/TranslationSemanticTokenizer.cs`, the method `Tokenize`, lines 98–151) assembles three fingerprints of a sentence; the training method (`TranslationTrainedUnits.cs`, `ExecutorUnit.TrainOnExample`, lines 404–456) puts the pairs "source → translation" into the store by these fingerprints (`TranslationUnitContracts.cs`, `TranslationKnnStore.AddPair`); the selection of a neighbour (`ExecutorUnit.TrySelectKnnCandidate`, lines 333–364) searches by the same fingerprints through `TranslationKnnStore.FindNearestCascade`.
+What receives the change: the semantic tokenizer (`27.TranslationDomain/TranslationSemanticTokenizer.cs`, the method `Tokenize`, lines 98–151) assembles three fingerprints of a sentence; the training method (`TranslationTrainedUnits.cs`, `ExecutorUnit.TrainOnExample`, lines 404–456) puts the pairs "source → translation" into the store by these fingerprints (`TranslationUnitContracts.cs`, `TranslationKnnStore.AddPair`); the selection of a neighbour (`ExecutorUnit.TrySelectKnnCandidate`, lines 333–364) searches by the same fingerprints through `TranslationKnnStore.FindNearestCascade`.
 
 - **Arm A, as it is now.** Only recognized concepts enter the full and the prefix fingerprint. Lines `Tokenize` 124–139 filter the tokens by the condition `t.Concept != SemanticConcept.UNKNOWN`, therefore the words `without` and `consent`, which the English dictionary of concepts does not know, do not get into the address.
 - **Arm B, the proposed change.** An ordered sequence of the unfamiliar words in lower case is appended to the key of the record and to the key of the request, with the label `UNK:`, so that a word does not collide with the name of a concept or of a part of speech. The order is not rearranged. The recognized concepts, the law of the source (`TranslationMemorySourceLaw`), the number of neighbours k = 5 and the order of the output do not change. The structural fingerprint was not touched.
 
-The product code is not changed by a single line: arm B is implemented in a separate host `experiments-v2/RP01-MICRO/P6101` on top of the real parser, the real training method and the real store, connected by a reference to the project.
+The product code is not changed by a single line: arm B is implemented in a separate host `experiments-v2/RP01-MICRO/P6101` on top of the real tokenizer, the real training method and the real store, connected by a reference to the project.
 
-The actual fingerprints obtained by the real parser (`before.json`, section `precondition`):
+The actual fingerprints obtained by the real tokenizer (`before.json`, section `precondition`):
 
 | Lesson | Arm A, full fingerprint | Arm B, full fingerprint |
 |---|---|---|
@@ -35,17 +35,17 @@ The lessons (2 per arm, both arms start from an equally empty memory; the full t
 
 The exam is the same for both arms and was not passed to the teacher: both training rows (`q1`, `q2`); their variants with a double space between the words (`q3`, `q4`: a control of the former normalization of spaces); an unknown name `null customerId43` (`q5`: a refusal is admissible, giving out somebody else's `customerId42` is not admissible).
 
-The measurement was made at two different levels, and they were kept separately:
+The measurement was made at two different levels, and the results were kept separately:
 - **a direct reading of the trained memory**: the cascade `FindNearestCascade` by the keys of its own arm, 5 calls per arm;
 - **the ordinary consumer**: `ExecutorUnit.Execute`, 5 calls per arm plus 5 cold calls before the training.
 
 The calculation is performed by the copied mechanism itself; the reference was not substituted into the answer. The order of the arms is fixed: first A, then B; the reverse order was not performed.
 
-**The budget.** Planned: 4 lessons; 15 calls of the ordinary consumer (5 cold + 5 A + 5 B); 10 calls to the memory (5 per arm). Actual: 4 / 15 / 10, exactly by the plan, not one line is exceeded. There were no warm-ups, repeats, reverse order and check of the facade.
+**The budget.** Planned: 4 lessons; 15 calls of the ordinary consumer (5 cold + 5 A + 5 B); 10 calls to the memory (5 per arm). Actual: 4 / 15 / 10, exactly as planned, not one line is exceeded. There were no warm-ups, repeats, reverse order or check of the facade.
 
-A remark on the arithmetic of the passport: the line "25 in all" does not agree with the sum of the passport's own terms (4 + 15 + 10 = 29). If "25" means only the observations (15 + 10), the plan is executed exactly; if "25" means all the operations, the named line-by-line limits are not exceeded all the same. The field `actual_total_operations: 29` in `metrics.json` is the sum of the three line-by-line counters and not an overrun.
+A remark on the arithmetic of the passport: the line "25 in all" does not agree with the sum of the passport's own terms (4 + 15 + 10 = 29). If "25" means only the observations (15 + 10), the plan is executed exactly; if "25" means all the operations, the named line-by-line limits are still not exceeded. The field `actual_total_operations: 29` in `metrics.json` is the sum of the three line-by-line counters and not an overrun.
 
-Operations outside the planned budget, listed separately and not included in the main result: 5 parsings of text (every unique string is parsed exactly once: the preparation of the keys); 7 readings of memory cells for saving the state (serialization, a separate method); 1 additional record of a prefix key in arm B (see below).
+Operations outside the planned budget, listed separately and not included in the main result: 5 tokenizations of text (every unique string is tokenized exactly once: the preparation of the keys); 7 readings of memory cells for saving the state (serialization, a separate method); 1 additional record of a prefix key in arm B (see below).
 
 ## What came out
 
@@ -53,7 +53,7 @@ Operations outside the planned budget, listed separately and not included in the
 
 | Indicator, unit and scope | A before | A after | B before | B after | Change and meaning |
 |---|---:|---:|---:|---:|---|
-| The needed lesson is chosen at a direct reading of the memory, of 4 address requests | not measured (the memory is empty, 0 pairs) | 2 | not measured (the memory is empty, 0 pairs) | 4 | +2 in favour of B: in A `q2` and `q4` led to the lesson `P61-t01`, in B to `P61-t02` |
+| The needed lesson is chosen at a direct reading of the memory, of 4 addressed requests | not measured (the memory is empty, 0 pairs) | 2 | not measured (the memory is empty, 0 pairs) | 4 | +2 in favour of B: in A `q2` and `q4` led to the lesson `P61-t01`, in B to `P61-t02` |
 | The first neighbour is literally equal to the reference, of 5 calls | not measured | 2 | not measured | 4 | +2 in favour of B |
 | The reservation «без согласия» ("without consent") at the chosen neighbour, of 1 request with a reservation | not measured | 0 | not measured | 1 | B preserves the reservation, A loses it |
 | Correct answers of the ordinary consumer, of 4 requests with a reference | 0 | 4 | 0 | 4 | the training took place (0 → 4); there is no difference between the arms |
@@ -109,13 +109,13 @@ The control of the former normalization of spaces: `q3` and `q4` with double spa
 
 ## The limit of the conclusion and the candidate of a change
 
-**What the measurement proves.** On these two lessons and five requests the current composition of the key (arm A) merges two different phrases into one address of the memory, and because of this a direct reading of the memory gives the short lesson where the long one is needed. Appending the unfamiliar tail (arm B) separates this address, and the needed lesson is chosen in all four address cases. The training is real: the cold unit gave 0 correct answers of 4, after a real `TrainOnExample` 4 of 4; the memory grew from 0 pairs to 6 (A) and 7 (B).
+**What the measurement proves.** On these two lessons and five requests the current composition of the key (arm A) merges two different phrases into one address of the memory, and because of this a direct reading of the memory gives the short lesson where the long one is needed. Appending the unfamiliar tail (arm B) separates this address, and the needed lesson is chosen in all four addressed cases. The training is real: the cold unit gave 0 correct answers of 4, after a real `TrainOnExample` 4 of 4; the memory grew from 0 pairs to 6 (A) and 7 (B).
 
 **What the measurement does not prove and did not measure.**
 
 1. This is a distinction by the literal tail and not an understanding of reservations: a synonym or a reordering of the words will give another key. A generalisation to "all reservations" was not checked.
-2. **The answer of the ordinary consumer did not change in any of the five cases, and this is the main limiter of the conclusion.** The reasons are measured and not assumed: (a) on `q1`–`q4` the map of the exact source fires first (`_exactSourceMap`, `Execute`, lines 266–268), the answer is given out before the neighbour search: the path is marked `EXACT_MEMORY_HIT_KNN_NOT_REACHED`; (b) on `q5` the neighbours are requested before the answer after all, but all the found translations are rejected by the check of the compatibility of the direction (`IsTargetCompatibleForDirection`, lines 924–940): for EN→RU Cyrillic **without Latin letters** is required, while every trained translation contains `customerId42`, that is, Latin letters. Therefore the changed neighbour search did not once affect the answer that was given out: `knn_reached` = 0 in both arms. An exact hit in the store is not considered an influence on the neighbour search: the levels were kept separately exactly for this.
-3. The level of the full flow (`GetOrchestratorAsync` → `RunAsync`) is not measured: the flow builds the key of the request inside the product parser, and for arm B to get its own key there the product code would have to be changed, which is forbidden to this experiment. The contrast A/B is measured at the level of the Unit (`ExecutorUnit.Execute`) and at the level of a direct reading of the memory.
+2. **The answer of the ordinary consumer did not change in any of the five cases, and this is the main limitation of the conclusion.** The reasons are measured and not assumed: (a) on `q1`–`q4` the map of the exact source fires first (`_exactSourceMap`, `Execute`, lines 266–268), the answer is given out before the neighbour search: the path is marked `EXACT_MEMORY_HIT_KNN_NOT_REACHED`; (b) on `q5` the neighbours are requested before the answer after all, but all the found translations are rejected by the check of the compatibility of the direction (`IsTargetCompatibleForDirection`, lines 924–940): for EN→RU Cyrillic **without Latin letters** is required, while every trained translation contains `customerId42`, that is, Latin letters. Therefore the changed neighbour search did not once affect the answer that was given out: `knn_reached` = 0 in both arms. An exact hit in the store is not considered an influence on the neighbour search: the levels were kept separately exactly for this.
+3. The level of the full flow (`GetOrchestratorAsync` → `RunAsync`) is not measured: the flow builds the key of the request inside the product tokenizer, and for arm B to get its own key there the product code would have to be changed, which is forbidden for this experiment. The contrast A/B is measured at the level of the Unit (`ExecutorUnit.Execute`) and at the level of a direct reading of the memory.
 4. The layers of the model and the neural updates were not measured: the trainable unit is discrete, it has no layers.
 5. One run, the fixed order A, then B; the numbers of the resources are observations without an established causality.
 
@@ -125,4 +125,4 @@ The file `27.TranslationDomain/TranslationSemanticTokenizer.cs`, the method `Tok
 
 The transfer alone will not improve the translation visible to the user on these data: first a separate decision is needed on the two obstacles that were found: the priority of the map of the exact source over the neighbour search and the rejection of translations with a Latin identifier by the check of the compatibility of the direction EN→RU. These are two independent candidates and not a part of the given factor; no new launches were made here for the sake of checking them.
 
-The record in the common file of the remaining changes is not made: the file is occupied by a parallel session; the transfer is proposed above in the section "The limit of the conclusion and a candidate for a change".
+The record in the common file of the remaining changes is not made: the file is occupied by a parallel session; the transfer is proposed above in the section "The limit of the conclusion and the candidate of a change".

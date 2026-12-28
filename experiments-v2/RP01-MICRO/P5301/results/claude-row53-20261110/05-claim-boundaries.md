@@ -19,21 +19,21 @@ The experiment P53-PRIMARY-01, subcase P53.1; the code snapshot `2afbfd7d43c0c50
 
 ## Proven for the named unit
 
-- For `executor-en_ru` the training really took place and is read by the ordinary consumer through `GetOrchestratorAsync` (the address path): before the lesson `keep` -> «[EN_RU:BOOTSTRAP] keep» through `bootstrap-en_ru`, after it «сохрани» ("keep") through `executor-en_ru-exact-source`.
+- For `executor-en_ru` the training really took place and is read by the ordinary consumer through `GetOrchestratorAsync` (the addressed path): before the lesson `keep` -> «[EN_RU:BOOTSTRAP] keep» through `bootstrap-en_ru`, after it «сохрани» ("keep") through `executor-en_ru-exact-source`.
   Evidence: `before.json` `холодное_состояние` (the cold state) and `начальное_состояние_ответы` (the answers of the initial state).
 - The leak of half of a batch is observed precisely in the stores of this unit (the exact memory, the associative memory) and in the shared set of identifiers of the machine; the dictionaries of words/phrases/surface forms and the memory of other directions are not touched (0→0).
   Evidence: `after.json` `плечо_A` (arm A), the other containers 0→0.
 
 ## Not proven at all
 
-- Indivisibility at **other kinds of refusal**: an incompatible type with syntactically correct JSON, a refusal of a deferred evaluation, a refusal of the publication/carry-over, a cancellation, a shortage of memory. One kind is checked: unreadable JSON of the correct answer (the report, line 152, says this itself).
+- Indivisibility under **other kinds of failure**: an incompatible type with syntactically correct JSON, a failure of the held-out evaluation, a failure of the publication/carry-over, a cancellation, a shortage of memory. One kind was checked: unreadable JSON of the correct answer (the report, line 152, says this itself).
 - The behaviour with a batch longer than two rows, with several units in one batch, with held-out rows, with other directions (the report, line 153).
 - That the transaction of arm B is fit as a product solution: its price is measured only on a tiny state (the report, line 154). (In the end a different, narrower solution was brought into the product: file `06`.)
 - That variant 1 (a check of the whole batch before the write) would have worked: it is not implemented in the experiment (the report, line 155). (Today it is in the product with its own tests: file `06`; but it was not measured by this experiment.)
-- The behaviour of B at a refusal of `ImportCheckpoint` itself (the report, line 158).
+- The behaviour of B when `ImportCheckpoint` itself fails (the report, line 158).
 - **The quality of the translation**: the panel is three training rows, there are no held-out examples (file `02`, question 6).
 - The subcases **P53.2** (an unknown unit) and **P53.3** (readiness after an empty action): they were not launched.
-- The damage from the remainder of half of a batch in a real working cycle (the report, line 151).
+- The damage from the leftover half of a batch in a real working cycle (the report, line 151).
 - The reason of the differences in time and allocations between the arms: one run, the resolution of the measuring instrument was not controlled (the report, line 157).
 
 ## Not measured at all
@@ -42,7 +42,7 @@ The experiment P53-PRIMARY-01, subcase P53.1; the code snapshot `2afbfd7d43c0c50
 - The accuracy on held-out rows (`AccuracyAfterLastBatch` = 0 everywhere, because there are no held-out rows).
 - Repeatability: there is one run, the spread was not assessed.
 - The number of actual calls of `TrainOnExample`: the counter is derived from the readability of the rows and not taken instrumentally (file `01`, question 2).
-- An independent check by another executor at the moment of the experiment: not performed (the report, lines 5 and 159). The present analysis is the first independent check, only by the saved evidence and a reading of the code.
+- An independent check by another executor at the moment of the experiment: not performed (the report, lines 5 and 159). The present analysis is the first independent check, based only on the saved evidence and a reading of the code.
 
 ## The limit of the analysis itself
 

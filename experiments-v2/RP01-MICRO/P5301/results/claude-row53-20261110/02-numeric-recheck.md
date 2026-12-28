@@ -30,7 +30,7 @@ The sources of the recount: `before.json`, `arms.json`, `after.json` (the raw on
 | 22 | training attempts 14 (status, metrics, stdout) | 1 + (1+1)+(1+1) + 2+2 + (1+1)+2 + 1 = 14; the number is a derived one (see question 2) | yes |
 | 23 | the plan 9 / 18; the excess +5 / +6 (metrics, report 48) | 14−9 = 5; 24−18 = 6 | yes |
 | 24 | bytes allocated, corrupted: B−A = +464 (report 119) | 650 320 − 649 856 = 464 | yes |
-| 25 | bytes allocated, sound: B−A = +53 872 (report 120) | 535 136 − 481 264 = 53 872; "53.9 KB" is decimal kilobytes (52.6 in binary ones) | yes, the unit is not specified |
+| 25 | bytes allocated, sound: B−A = +53 872 (report 120) | 535 136 − 481 264 = 53 872; "53.9 KB" is decimal kilobytes (52.6 in binary ones) | yes, the unit is not clarified |
 | 26 | training time, ms: −1 and +2 (report 121–122) | 13−14 = −1; 6−4 = +2 | yes |
 | 27 | the whole run 2 975 ms (report 123) | `metrics.json` `всего_мс=2975` (ms in all) = `status.json` `elapsed_ms`; by the time marks `finished−started` = 3194.8 ms, another interval, it includes the writing of the JSON (explained in question 2) | yes by the field; a reservation |
 | 28 | the peak of the working set 45 MB (report 124) | `metrics.json` `пик_рабочего_набора_мб=45` (the peak of the working set in MB) | yes |
@@ -39,7 +39,7 @@ The sources of the recount: `before.json`, `arms.json`, `after.json` (the raw on
 | 31 | acquired/lost by branches (report 132) | `Gained`: A corrupted [r2], B corrupted [], A sound [r2, r3], B sound [r2, r3]; `Lost` is [] everywhere | yes |
 | 32 | the nine lines of `run-stdout-attempt-01.log` | 0/3, 1/3, A True 5 1, B False 0 0, 3/3, 3/3, the limit 1/3, 14/24, code 0: everything matches `metrics.json`/`status.json` | yes |
 
-**The outcome of question 3:** 32 numbers and equalities are checked; 32 matched to the last digit; there are 0 divergences in the headline numbers. Two reservations that are not divergences: (27) two different time intervals in one receipt (2975 against 3195 ms, the reason is clear from the code); (25) the unit "KB" without a specification.
+**The outcome of question 3:** 32 numbers and equalities are checked; 32 matched to the last digit; there are 0 divergences in the headline numbers. Two reservations that are not divergences: (27) two different time intervals in one receipt (2975 against 3195 ms, the reason is clear from the code); (25) the unit "KB" without clarification.
 
 **Numbers rigged in favour of a success:** not found. Two things that look "convenient" but are not a rigging:
 - "3 of 3 exceeded the limit 1 of 3" is true arithmetically but trivial: the panel consists of the same rows as the lessons (see question 6), and the answers come from the exact memory (`AdapterId=executor-en_ru-exact-source`).

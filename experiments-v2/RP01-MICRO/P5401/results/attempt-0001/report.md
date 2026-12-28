@@ -1,11 +1,11 @@
 # P54-PRIMARY-01 (subcase P54.1): the greedy choice of a split takes the first piece from the left and loses an obligatory word, while an enumeration of the learned spans keeps it
 
 Domain: translation, direction EN→RU, the general topic.
-Executor: Claude Opus 5 (`claude-opus-5`), the default mode of the session, without a reassignment.
+Executor: Claude Opus 5 (`claude-opus-5`), the default mode of the session, without an override.
 Checker: the check was not performed (an independent check by another executor was neither assigned nor carried out).
 execution_status: COMPLETED.
 learning_validity: VALID_FOR_NAMED_UNIT. The trainable unit is the executor of the translation English→Russian (`executor-en_ru`). Before the lessons the memory is empty and the ordinary consumer answers all four rows of the panel by the fallback path `bootstrap-en_ru`; after three lessons the fingerprint of the state changed from `cfee431c5320…` to `ae569381bf4a…`, 3 records are assigned: the trainer reported 3, and the memory is observed to hold 3 phrase mappings, 3 records of the exact memory and 9 records of the associative memory, and the same consumer answers with the learned text. The full snapshots before and after are in `before.json`.
-hypothesis_status: SUPPORTED_FOR_NAMED_METRIC. The guess of the card "the choice of a split does not read the learned phrase mappings as a set but takes the first fitting piece from the left" **was confirmed**: on the independent exam the greedy reader covered 2 source words of 3 and refused by the coverage threshold, the enumeration covered 3 of 3 and assembled the correct translation. The conclusion is limited to this pair of indicators and to this set.
+hypothesis_status: SUPPORTED_FOR_NAMED_METRIC. The guess of the card "the choice of a split does not read the learned phrase mappings as a set but takes the first fitting piece from the left" **was confirmed**: on the independent exam the greedy reader covered 2 source words of 3 and refused because of the coverage threshold, the enumeration covered 3 of 3 and assembled the correct translation. The conclusion is limited to this pair of indicators and to this set.
 Sources: the passport of the card P54-PRIMARY-01 (subcase P54.1); the execution contract 34; the common input "Translation DTO" of set 35. The raw data: `before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json` next to this report. The logs: `experiments-v2/_runners/P54-PHRASE-COMPOSITION-attempt-0001/`.
 
 ## What was changed
@@ -29,9 +29,9 @@ if (phrase.SourceTokens is { Length: > 0 })
 
 It does not consider other splits: having taken a piece, it can no longer give it back.
 
-**Arm B is an edit only of the experimental copy of the assembler.** With no more than eight meaningful words all the non-overlapping sets of spans of learned phrases are enumerated; the greatest number of covered source words is chosen, then the smallest number of spans, then the smallest ordinal numbers of the mappings in the order of their appearance in the source row. The ordinal numbers are assigned in advance by the order of the lessons: `close user` = 1, `user session` = 2, `close` = 3. The candidate translation is glued together from the actually learned target strings. The limit of the enumeration is 2^8 = 256 splits per request. With more than eight meaningful words the behaviour of arm A is kept without a single change.
+**Arm B is an edit of only the experimental copy of the assembler.** With no more than eight meaningful words all the non-overlapping sets of spans of learned phrases are enumerated; the greatest number of covered source words is chosen, then the smallest number of spans, then the smallest ordinal numbers of the mappings in the order of their appearance in the source row. The ordinal numbers are assigned in advance by the order of the lessons: `close user` = 1, `user session` = 2, `close` = 3. The candidate translation is glued together from the actually learned target strings. The limit of the enumeration is 2^8 = 256 splits per request. With more than eight meaningful words the behaviour of arm A is kept without a single change.
 
-Everything else in the copy is repeated word for word: the normalization of the keys, the fallback path by words (together with its index shift: this is a separate subcase P54.2, it is not mended here), the coverage threshold 0.85, the relaxation for two and more repeating phrases, the check of the composition of the target for the direction. The product code was not changed.
+Everything else in the copy is repeated word for word: the normalization of the keys, the fallback path by words (together with its index shift: this is a separate subcase P54.2, it is not mended here), the coverage threshold 0.85, the relaxation for two or more repeating phrases, the check of the composition of the target for the direction. The product code was not changed.
 
 ## What it was checked on
 
@@ -90,7 +90,7 @@ The greedy choice did not simply give a worse translation: it **led the request 
 
 Acquired: `r1`: it was «закрой пользователя» ("close the user"), it became «закрой сеанс пользователя» ("close the user session"). Lost: nothing.
 
-The refusals by kind: the greedy reader has "the coverage of the source words is below the threshold" on `r1`, `e1`, `e2`; the reader with the enumeration only on `e1` and `e2`. On the training rows the assembly took place in both (in the product the exact memory intercepts them all the same).
+The refusals by kind: the greedy reader has "the coverage of the source words is below the threshold" on `r1`, `e1`, `e2`; the reader with the enumeration only on `e1` and `e2`. On the training rows the assembly took place in both (in the product the exact memory intercepts them anyway).
 
 **The control of the fidelity of the copy agreed on all six rows.** The copy with the factor switched off predicted in advance the route and the text of the ordinary product consumer: on `c1`/`c2`/`c3` an interception by the exact memory with the same text; on `r1`, `e1`, `e2` a refusal of the phrase assembly and a departure further along the chain. The actual addresses of the routes matched all six predictions. Therefore the difference A/B may be attributed to one factor, the choice of the split.
 
@@ -101,9 +101,9 @@ The refusals by kind: the greedy reader has "the coverage of the source words is
 | `e1` | 8 | yes | 2 of 8, `close user` | **3 of 8**, `close` + `user session` | 5 | Both readers refused: 3 of 8 is 0.375, below the threshold 0.85, and the relaxation for repeating phrases requires not less than 0.50. The route of the product did not change: `bootstrap-en_ru` |
 | `e2` | 9 | no | 2 of 9, `close user` | 2 of 9, `close user` | 0 | Arm B returned to the greedy choice; the result is byte for byte the same as that of A |
 
-That is, on eight words the enumeration finds a route with a greater coverage (3 against 2), but **this does not affect the final translation**: the admission threshold is not passed all the same. This is exactly the case for the sake of which the card requires the coverage to be measured separately from the correctness.
+That is, on eight words the enumeration finds a route with a greater coverage (3 against 2), but **this does not affect the final translation**: the admission threshold is still not passed. This is exactly the case for the sake of which the card requires the coverage to be measured separately from the correctness.
 
-The limit of the enumeration is not reached anywhere: 5, 3, 2, 2, 5 and 0 splits by rows with a limit of 256.
+The limit of the enumeration is not reached anywhere: 5, 3, 2, 2, 5 and 0 splits per row with a limit of 256.
 
 ### Sensitivity: the guard is built into the program itself
 
@@ -130,7 +130,7 @@ The limit of the resolution is named honestly: this is **one** measurement on fo
 
 ## The gains and the deteriorations
 
-The gain: on the independent exam the coverage of the source words 2 of 3 → 3 of 3, the correctness of the translation 0 → 1, the total of the panel 3 of 4 → 4 of 4, and one false acceptance with confidence 0.99 is removed. This is a success by the indicators "coverage of the obligatory source words" and "accuracy on the independent exam" in the domain of translation, direction EN→RU.
+The gain: on the independent exam the coverage of the source words 2 of 3 → 3 of 3, the correctness of the translation 0 → 1, the total of the panel 3 of 4 → 4 of 4, and one false acceptance with confidence 0.99 is removed. This is a success in terms of the indicators "coverage of the obligatory source words" and "accuracy on the independent exam" in the domain of translation, direction EN→RU.
 
 The deteriorations and the price: +14 536 bytes of allocations on four rows; the code of the assembler becomes more complex by an enumeration with a limit of 256; on eight words the enumeration gives a greater coverage but brings no final gain; on nine words there is no gain at all by construction. There are no lost rows: not one answer that was correct before was spoiled.
 
@@ -144,7 +144,7 @@ The deteriorations and the price: +14 536 bytes of allocations on four rows; the
 - **It does not prove that the threshold 0.85 is right.** The experiment showed that with the greedy choice the threshold is not passed; it did not measure which threshold is the right one.
 - **It does not measure the pure price of the enumeration in time.** The order of the runs and the absence of a warm-up are named above.
 - **It does not check the index shift on the fallback path by words** (subcase P54.2): the dictionaries of separate words are empty in this experiment, which is confirmed by a guard, therefore this path was not executed even once.
-- **It does not measure the relative order of phrases of equal length.** In the product the memory of phrases is walked in the order of insertion, in the snapshot of the state alphabetically; on these data both orders give one result, which is confirmed by the agreed control of the fidelity of the copy, but in the general case this is not checked.
+- **It does not measure the relative order of phrases of equal length.** In the product the memory of phrases is walked in the order of insertion, in the snapshot of the state alphabetically; on these data both orders give one result, which is confirmed by the control of the fidelity of the copy, which agreed, but in the general case this is not checked.
 
 ### A candidate for a change, for Luba's decision
 

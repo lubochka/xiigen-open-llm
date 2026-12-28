@@ -1,6 +1,6 @@
-# The step by which the position advances in the loader of pretraining data: windows that are "almost one and the same thing" against windows "in a row" (passport of the active experiment P68-PRIMARY-01, subcase 68.1)
+# The step by which the position advances in the loader of pretraining data: windows that are "almost one and the same thing" against windows "in a row" (passport of the current experiment P68-PRIMARY-01, subcase 68.1)
 
-In simple words: the loader of training data cuts the stream of tokens into windows. After
+In plain words: the loader of training data cuts the stream of tokens into windows. After
 giving out one sample it shifts its reading position. In arm A the position
 moves by one token: neighbouring windows repeat each other almost entirely. In
 arm B the position moves by the whole length of the window: the windows go in a row and do not
@@ -24,7 +24,7 @@ of the query and of the value inside the native transformer model
 (`lora.block_0000.q_proj.lora_a`, `lora.block_0000.q_proj.lora_b`,
 `lora.block_0000.v_proj.lora_a`, `lora.block_0000.v_proj.lora_b`). The raw
 values: before the updates 6.765594 (the control, a separate unchangeable copy
-of the source state); after arm A 6.746507; after arm B 6.737085. The state
+of the initial state); after arm A 6.746507; after arm B 6.737085. The state
 of the weights changed in both arms: the fingerprint of the state before the updates
 `bb40855cfbdb7abf…` against `296550d410b520a0…` in arm A and `4fb3909f1b8f6b1f…`
 in arm B, that is, the transition "zero to zero" is neither claimed nor used here.
@@ -33,7 +33,7 @@ hypothesis_status: SUPPORTED_FOR_NAMED_METRIC: for the named unit (the loss per
 token on the common exam) and the named coverage of the positions of the source. For a generalisation to
 the full corpus, other window lengths and other shares of the training the conclusion is not proven.
 
-Sources: the passport of the active experiment is lines 1–27 of the file
+Sources: the passport of the current experiment is lines 1–27 of the file
 `docs/plans/replanning-possible-diffs/experimets/cards/P68-pretrain-pipeline.md`
 (the card is not changed by a single byte, the fingerprint before and after the work matches:
 `2bf73004ab4b1f5fe28a8bf46cb7738f864a9aecc8199e5ccd15bbd12a9714a1`, 112366
@@ -51,7 +51,7 @@ The only factor is one line that advances the reading position in the loader
 of training data, the file `02.DatasetPipeline/DataLoader.cs`, the method `NextBatch`,
 line 55.
 
-- Arm A is the source product code called as it is: the class
+- Arm A is the original product code, called as it is: the class
   `DatasetPipeline.DataLoader`, the line `_pos++;`. Nothing was copied and nothing was
   edited.
 - Arm B is a narrow copy of only this one file inside the directory of the experiment:
@@ -64,8 +64,8 @@ added line that attaches the product namespace is deleted, the
 namespace, the class and the constructor are renamed back, the step of the position
 is returned to the product form; after this the copy matches the product
 file line by line, 0 divergences. That is, besides the factor there are exactly four
-technical differences without which two classes with one name would not have been assembled in
-one build.
+technical differences without which two classes with one name could not have been compiled into
+one assembly.
 
 Where a lesson writes the skill and who reads it: a lesson is written by the native method of supervised
 training `04.TrainingLoop/Trainer.cs`, the method `TrainSupervisedNextTokenStep`:
@@ -104,7 +104,7 @@ the assigned one and not by sampling. The exam stream is 28 tokens, the shard ha
 bytes, the fingerprint `712305f00229b49a…`.
 
 The number of exam windows: the length of the exam, 28 tokens, is less than 33, therefore
-all the whole windows with the step 4 are taken, there are 6 of them (the whole part of the difference of the length and one,
+all the whole windows with the step 4 are taken, there are 6 of them (the integer part of the difference of the length and one,
 divided by 4). The reference was not padded. The reference is kept separately from the consumer, in
 `gold.json`, and is used only for a comparison of an already obtained answer.
 
@@ -115,7 +115,7 @@ of identity passed in the control and in both arms: the fingerprint of the weigh
 export without divergences, the step of the optimizer is 400 as in the passport, the state
 of the random number generator is restored with a check of the identity of the topology and
 of the adapters. Every arm restored its own independent state; the reference
-of the comparison is a separate unchangeable copy of the source state. There was no training from zero
+of the comparison is a separate unchangeable copy of the initial state. There was no training from zero
 here.
 
 The proof of an equal start: the fingerprint of the whole state of the weights before the updates
@@ -140,7 +140,7 @@ sequences are recorded in `arms.json`.
 
 The planned and the actual budget:
 
-| Item | Plan | Fact |
+| Item | Plan | Actual |
 |---|---|---|
 | Assembly of the common training shards | 1 | 1 |
 | Calls to the loader per arm | 4 | 4 |
@@ -169,8 +169,8 @@ The extra operations beyond the literal lines of the budget, named separately:
 | Indicator, unit and scope | A before | A after | B before | B after | Change and meaning |
 |---|---|---|---|---|---|
 | Loss per token, the common exam, nats per token (24 tokens, 6 windows) | 6.765594 | 6.746507 | 6.765594 | 6.737085 | Arm A: minus 0.019086; arm B: minus 0.028509. Both improved; the improvement of B is approximately 1.49 times greater. The value "before" is common and is proven by the match of the fingerprint of the state |
-| Unique positions of the target in the source, pcs | 0 | 7 | 0 | 16 | At equal 16 presentations B covered 2.29 times more different positions of the source |
-| Repeated presentations of the target, pcs | 0 | 9 | 0 | 0 | In A nine of the sixteen presentations are a repeat of an already shown position; B has no repeats |
+| Unique positions of the target in the source, count | 0 | 7 | 0 | 16 | With the same 16 presentations B covered 2.29 times more different positions of the source |
+| Repeated presentations of the target, count | 0 | 9 | 0 | 0 | In A nine of the sixteen presentations are a repeat of an already shown position; B has no repeats |
 | Retention of the donor sign T1 (the row "C# result sign: 9-4 =" expects a plus), exact match | yes | yes | yes | yes | The sign acquired before the experiment is retained both times; the loss on the reference grew slightly: 1.347864 to 1.363024 in A and to 1.379176 in B |
 | Donor row T2 (the row "C# result sign: 4-9 =" expects a minus), exact match | no | no | no | no | This row was wrong before the experiment too: the donor acquired only T1. Therefore the transition "no to no" proves nothing about the training and is recorded so |
 | Step of the optimizer | 400 | 404 | 400 | 404 | Exactly four real updates per arm |
@@ -190,8 +190,8 @@ In separate lines:
   of the processor time of the process has, on an interval of the order of 50 milliseconds, a step
   of about 15.6 ms, therefore these two numbers are not a controlled comparison
   of the cost. Arm A went first and bore the initial compilation of the code into
-  machine code; no control was set up for this. Therefore no conclusion is made about who is cheaper by
-  the processor.
+  machine code; no control was set up for this. Therefore no conclusion is made about which arm is cheaper in
+  processor time.
 - Allocated bytes: arm A 4 696 680; arm B 4 684 544. The numbers are practically equal,
   which agrees with the equal number of updates.
 - Peak of the working set of the process: 53 493 760 bytes. Peak of the paged memory:
@@ -205,7 +205,7 @@ In separate lines:
 
 For a short panel: every actual answer and the reference.
 
-The common exam, the loss per window (nats per token), the windows by the offsets 0, 4, 8, 12,
+The common exam, the loss per window (nats per token), the windows at the offsets 0, 4, 8, 12,
 16, 20:
 
 | Window | Input | Control before | A after | B after |
@@ -239,7 +239,7 @@ no random values, only the recorded number of the step changed.
 
 The gains:
 
-1. The coverage of the source. At the same 16 presentations of targets arm B covered 16
+1. The coverage of the source. With the same 16 presentations of targets arm B covered 16
    different positions of the stream, arm A 7. This is a direct measurement and not an estimate.
 2. The loss per token on the common exam. The improvement of B is greater: minus 0.028509
    against minus 0.019086 nats per token, that is, approximately 1.49 times. Per one
@@ -259,7 +259,7 @@ The deteriorations and the price, right next to the gains:
    as the price of the factor; all that is claimed is that the numbers are such.
 3. The part of the stream that is not covered. In four updates both arms remained inside
    the first training file: A reached the target position 7, B reached 16 with the length of the stream
-   56. The boundary between the files, that is, the end-of-file marker at position 27, is not passed by either
+   56. The boundary between the files, that is, the end-of-file marker at position 27, is not crossed by either
    arm. Therefore no new effect of the boundary is named here,
    and none could have been measured.
 
@@ -291,7 +291,7 @@ What the measurement did not do and what does not follow from it:
   training arm was not launched: this is an explanation and not a measurement;
 - the boundary between the files was not checked by either arm, the effect of the boundary is not
   measured;
-- the comparison of the cost by the processor time and by the clock is not a controlled one, because
+- the comparison of the cost in processor time and in clock time is not a controlled one, because
   the order of the arms and the initial compilation were not controlled; noise and the initial
   compilation are not explained without a control;
 - a generalisation to other domains, other window lengths, another batch size and other
@@ -306,7 +306,7 @@ to make the step by which the position advances configurable, with a default val
 equal to the length of the window, instead of a hard-wired step of one token. The detailed record
 of the candidate, including the proposed form of the edit, the risks and the obligatory checks, lies
 next to this report: `кандидат-переноса.md` (the candidate of the transfer). The main code is not changed automatically; the decision
-is taken by the owner of the project. The common register of transfers
+is taken by the owner of the project. The common registry of transfers
 `docs/plans/replanning-possible-diffs/required-changes.md` is not
 touched by this experiment: uncommitted work of a parallel session lies there, and a record there
 would have published somebody else's unfinished work. This is a recorded documentation debt.

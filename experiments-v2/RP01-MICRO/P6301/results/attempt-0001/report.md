@@ -22,7 +22,7 @@ Where a lesson writes the skill and who reads it: the product path of the traini
 
 ## What it was checked on
 
-**The lessons (2, English → Russian), passed through a real training once:**
+**The lessons (2, English → Russian), went through real training once:**
 
 1. `delete records after backup is verified by administrator` → `удали записи после проверки резервной копии администратором` ("delete the records after the backup has been checked by the administrator")
 2. `open file` → `открой файл` ("open the file")
@@ -42,7 +42,7 @@ After the training the product `ExportCheckpoint` gave out **one** snapshot of t
 **The controlled signature** for the reading of the memory is one and the same for the long and the short "delete": `IMPERATIVE_V|VERB|NOUN`. By the product rule "is the signature broad?" (`IsLowInformationSignature`) it is recognized as broad, therefore the threshold of the full level equals **0.35 in both arms**: the self-check recorded this.
 
 **The budget.** Planned: 2 lessons; 9 ordinary calls (3 cold + 3 arm A + 3 arm B); 6 controlled readings of the memory (3 per reader); 15 operations in all. Actual: exactly the same, `budget_matches = true`.
-The operations beyond the counters 9 and 6, listed explicitly: (1) a recount of both formulas on the real words of the source: 6 rows (assigned by the card as a demonstration of the edge and of the reverse direction; this is neither an access to the memory nor a call of the flow); (2) a reading of the threshold of the full level (`DescribeFullTier`): 2 calls of pure diagnostics, they do not take part in the decision.
+The operations beyond the counters 9 and 6, listed explicitly: (1) a recount of both formulas on the real words of the source: 6 rows (assigned by the card as a demonstration of the edge and of the reverse direction; this is neither a call to the memory nor a call of the flow); (2) a reading of the threshold of the full level (`DescribeFullTier`): 2 calls of pure diagnostics, they do not take part in the decision.
 
 ## What came out
 
@@ -141,7 +141,7 @@ The expectation of a result, the mere fact of a run, a green build and written f
 
 ## The limit of the conclusion and the candidate of a change
 
-**What this measurement proves.** On a real trained state obtained by the product path of training, the one-sided division by the number of words of the request really gives a short request the score 1.0 against a long lesson and lets it through the threshold 0.35; replacing exactly one multiplier by the symmetric Jaccard measure on the same words of the source lowers the score to 0.3333 and closes this admission without breaking the two lawful outputs on the same panel.
+**What this measurement proves.** On a real trained state obtained by the product path of training, the one-sided division by the number of words of the request really gives a short request the score 1.0 against a long lesson and lets it through the threshold 0.35; replacing exactly one multiplier with the symmetric Jaccard measure on the same words of the source lowers the score to 0.3333 and closes this admission without breaking the two lawful outputs on the same panel.
 
 **What this measurement did not measure and does not prove.**
 

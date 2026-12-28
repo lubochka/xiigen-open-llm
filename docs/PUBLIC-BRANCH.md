@@ -1,8 +1,8 @@
 # What the branch mainV3 contains
 
 `mainV3` is the public copy of the development branch `codex/dpo-implementation`.
-It was taken from the commit `85e24a1dad7e852d8fb4dfd40d0fbbc3e803dd6d`
-(tree `c5ac7b4e2a4713bb6b9caa09e69528c35d602479`). The development history is not published:
+It was taken from the commit `056863933f503371a6ad7ddaa23ff36e4e0218c5`
+(tree `3ae356e006d4b31e7540c202a25153cbc398300d`). The development history is not published:
 the branch starts from the public `main` and replaces its content.
 
 ## What was prepared before the publication
@@ -29,8 +29,8 @@ the branch starts from the public `main` and replaces its content.
 | What | Files | Size | Why |
 |---|---:|---:|---|
 | Checkpoints of the experiments | 2,667 | 74.5 GB (31.9 GB of different content) | Too large for this repository. The list with sizes and SHA-256 is in [left-out-checkpoints.tsv](public-branch/left-out-checkpoints.tsv). |
-| Raw work evidence: logs and receipts of the development | 79,016 | 4.0 GB | Not published in the first portion, see the table below. The files that a test or a tool names in its code are included. |
-| Documents whose translation is not finished | 1,705 | 126.1 MB | Work plans and journals. They are added when they are in English. |
+| Raw work evidence: logs and receipts of the development | 79,080 | 4.0 GB | Not published in the first portion, see the table below. The files that a test or a tool names in its code are included. |
+| Documents whose translation is not finished | 1,615 | 124.9 MB | Work plans and journals. They are added when they are in English. |
 | Work notes and run records in Russian | 709 | 10.9 MB | The same reason. |
 | Old versions of sources with Russian comments | 253 | 20.5 MB | Copies and patches kept as evidence. The current sources are here. |
 | Packed and binary records | 50 | 273.3 MB | Their content cannot be checked as text. |
@@ -47,7 +47,7 @@ Raw work evidence by folder:
 | `qa-results` | 27,253 | 616.7 MB |
 | `artifacts/extension-runtime-token-quality-learnability` | 8,065 | 96.2 MB |
 | `docs/plans/evidence` | 4,546 | 172.0 MB |
-| `artifacts/fbe` | 2,874 | 263.0 MB |
+| `artifacts/fbe` | 2,938 | 263.7 MB |
 | `experiments-v2/_runners` | 901 | 154.6 MB |
 | `experiments-v2/_audits` | 546 | 12.6 MB |
 | `artifacts/smart-skills-semantic-quality-completion` | 426 | 9.5 MB |

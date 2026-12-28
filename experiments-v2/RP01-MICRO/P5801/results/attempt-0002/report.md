@@ -7,10 +7,10 @@ Checker: the check was not performed, this attempt had no independent reviewer. 
 execution_status: COMPLETED. learning_validity: VALID_FOR_NAMED_UNIT: the trainable units
 `SemanticTokenizerUnit` and `ExecutorUnit` of the translation area. hypothesis_status:
 SUPPORTED_FOR_NAMED_METRIC by the indicator "fitness of the counterexample in the correcting lesson";
-on the axis of the answer of the ordinary consumer the factor does not arrive, and this is named separately and not recorded
+the factor does not reach the axis of the ordinary consumer's answer, and this is named separately and not recorded
 as a confirmation.
 
-Sources: the passport of the card, the section "The active experiment P58-PRIMARY-01" and the subcase
+Sources: the passport of the card, the section "The current experiment P58-PRIMARY-01" and the subcase
 "the lesson is built from the actual wrong answer"; the set is frozen and taken word for word from the reference
 of the first attempt. The raw readings are `setup-probe.json`, `train-control.json`, `before.json`,
 `arms.json`, `metrics.json`, `raw/run-train.stdout.txt`; the receipt is `status.json`.
@@ -28,7 +28,7 @@ have been obtained here only by substituting the question.
 
 ## Why the product needs this, in plain words
 
-A machine is taught to translate, it answers at an exam, and on one row it answers wrongly. From this
+A machine is trained to translate, it answers in an exam, and on one row it answers wrongly. From this
 error a correcting lesson is composed, where the correct answer and an example of a wrong one stand side by side.
 The question: what must lie in the place of the wrong example, a prepared string of the corpus or
 the real wrong answer of the machine itself, and does this choice change anything at all.
@@ -48,11 +48,11 @@ There are no copies of the product logic in the experiment at all: nothing that 
 
 The frozen set: eight training rows and eight exam ones, word for word from the reference of the first
 attempt. The budget: 24 setup lessons per arm (eight training pairs with three records
-per pair), 3 correcting ones per arm (one pair with three records). There are three arms: two by the card and one
+per pair), 3 correcting ones per arm (one pair with three records). There are three arms: two from the card and one
 control arm for the measuring instrument.
 
 **The equal start is proven:** after the setup lessons the trained state of all three arms
-matched byte for byte, therefore the arms began from one and the same.
+matched byte for byte, therefore the arms began from the same state.
 
 **The training is real, and it is proven by the control of the training:** on the training rows themselves the ordinary
 consumer answered correctly 0 of 8 before the training and 8 of 8 after it.
@@ -64,14 +64,14 @@ measurement corrected me in this, and I corrected not the data but my own check.
 
 | Indicator, unit and area | cold | after the setup | arm A | arm B | Meaning |
 |---|---:|---:|---:|---:|---|
-| Fit counterexamples in the lesson, of 1 | — | — | 0 | 1 | axis 1: the factor arrives, the arms are different |
+| Fit counterexamples in the lesson, of 1 | — | — | 0 | 1 | axis 1: the factor reaches it, the arms differ |
 | Correct answers on the training rows, of 8 | 0 | 8 | — | — | the training took place |
 | Correct answers of the exam, of 8 | 0 | 0 | 1 | 1 | axis 2: the arms are equal |
 | The trained state is changed by the lesson | — | — | yes | yes | the lesson is learned in both |
 | The states of the two arms match byte for byte | — | — | — | — | yes: there is no trace of the factor |
 
 The row chosen for the correction is the first wrong one in the pinned order: the request
-"Anna opened the window", the reference «Анна открыла окно» (the same in Russian), the actual answer of the machine «Анна открыла дверь» ("Anna opened the door").
+"Anna opened the window", the reference «Анна открыла окно» ("Anna opened the window"), the actual answer of the machine «Анна открыла дверь» ("Anna opened the door").
 
 **The first axis, not degenerate, is the content of the lesson.** In arm A the builder put into the
 "rejected" side the text «Анна открыла окно» ("Anna opened the window"), that is, **the very same correct answer**:
@@ -107,7 +107,7 @@ no trace whatever.
 **The control of a constant answer.** The cold panel answers 0 of 8: without training
 there was something to win, and the green numbers could not have appeared from the luck of a constant answer.
 
-**The control of the measuring instrument, and it fired.** The third arm feeds in the "rejected" side with an explicit
+**The control of the measuring instrument, and it worked.** The third arm feeds in the "rejected" side with an explicit
 phrase mark, which by the construction of the product gets into the "chosen" side, and that side the unit
 does read. Its trained state differs from the states of arms A and B. So the measuring instrument sees
 a real difference of the state when there is one, and the equality of the states in arms A and B is a property

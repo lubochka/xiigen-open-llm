@@ -23,7 +23,7 @@ The source code and the training chain (the product code was not changed by a si
 | The input of the training | `27.TranslationDomain/TranslationMachine.cs`, the method `TrainStructuredBatchAsync` (lines 89–146) | accepts a batch of lessons and hands them out to the trainable units by the identifier of the unit |
 | The record of a lesson | `27.TranslationDomain/TranslationTrainedUnits.cs`, the method `ExecutorUnit.TrainOnExample` (lines 404–422 and further) | writes the exact memory of the sentence (`_exactSourceMap`), the map of phrases (`_phraseMap`) and three records into the shared store of nearest neighbours: by the semantic signature, by the signature of the beginning and by the signature of the structure |
 | The saving of the memory | `TranslationMachine.ExportCheckpoint` (line 261) and `SaveCheckpointAsync` (line 552) | put the whole trained memory out into one checkpoint file |
-| Raising from zero | `TranslationMachine.LoadCheckpointAsync` (line 611) | creates a **new** machine and restores the state from the file into it; no repeated training happens |
+| Bring-up from scratch | `TranslationMachine.LoadCheckpointAsync` (line 611) | creates a **new** machine and restores the state from the file into it; no repeated training happens |
 | The reading of a lesson by the ordinary path | `ExecutorUnit.Execute` (lines 264–295) through the ordinary orchestrator `GetOrchestratorAsync` (line 653) | the order of the reading: the exact memory of the sentence → the map of phrases → the map of words → the nearest neighbours |
 
 The new lesson (the direction English→Russian, the topic "technical", the same one on which the pinned snapshot is trained):
@@ -31,10 +31,10 @@ The new lesson (the direction English→Russian, the topic "technical", the same
 - the source phrase: `check purple ledger`;
 - the correct translation: `проверь фиолетовую ведомость` ("check the purple ledger");
 - the phrase mappings: `check` → `проверь`, `purple ledger` → `фиолетовую ведомость`;
-- the semantic signature, computed by the real parser of the machine: `SVO`;
+- the semantic signature, computed by the real tokenizer of the machine: `SVO`;
 - the identifier of the lesson `P59-t01`, the source `p59-simulation-v1`, the batch `P59-correction-visibility-01-B`.
 
-There was no retraining of the eight old lessons: the passport forbids it and it was not performed: the training receipt has one call, one row (`rowsTrained = 1`, the promoted unit `executor-en_ru`).
+There was no retraining of the eight old lessons: the passport forbids it, and it was not performed; the training receipt has one call, one row (`rowsTrained = 1`, the promoted unit `executor-en_ru`).
 
 ## What it was checked on
 
@@ -93,13 +93,13 @@ That is, not only the numbers 19 and 19 matched but also each of the 24 answers,
 | Branch B right after the lesson | 9 | 18 | 27 | 9 | 2 | 0.1.2 | 10281 B |
 | Branch B after the cold import | 9 | 18 | 27 | 9 | 2 | 0.1.2 | 10281 B |
 
-One lesson added exactly: +1 exact memory of a sentence, +2 phrases, +3 records of nearest neighbours, +1 lesson accounted for. This is exactly what `ExecutorUnit.TrainOnExample` writes according to the source code. After the saving and the raising from zero all four numbers were preserved.
+One lesson added exactly: +1 exact memory of a sentence, +2 phrases, +3 records of nearest neighbours, +1 lesson accounted for. This is exactly what `ExecutorUnit.TrainOnExample` writes according to the source code. After the saving and the bring-up from scratch all four numbers were preserved.
 
-### The checks of integrity (both are obligatory by the passport)
+### The checks of integrity (both are obligatory under the passport)
 
 | Check | Result |
 |---|---|
-| Both branches start from literally one state | yes, the fingerprint is `a5aeb37b…a6b5` in both |
+| Both branches start from literally the same state | yes, the fingerprint is `a5aeb37b…a6b5` in both |
 | The machine reproduced the pinned snapshot byte for byte | yes, the fingerprint of the pinned file is the same `a5aeb37b…a6b5` |
 | The state after the cold load equals the state before the saving | yes, the fingerprint is `710cd365…bbf3` on both sides |
 | The checksum of the pinned snapshot of experiment 125 after the run | did not change (`125c15dd…2e56c`) |
@@ -129,7 +129,7 @@ The time of the first branch (4039 ms for 26 calls) is not comparable with the o
 
 ## The gains and the deteriorations
 
-**The gain on the axis "visibility of the correction":** 0 of 2 new requests → 2 of 2 after one lesson, and this gain survived the saving to disk and the raising of the machine from zero. This is a measured useful improvement by this indicator and in this subject topic.
+**The gain on the axis "visibility of the correction":** 0 of 2 new requests → 2 of 2 after one lesson, and this gain survived the saving to disk and the bring-up of the machine from scratch. This is a measured useful improvement by this indicator and in this subject topic.
 
 **There are no deteriorations:** not one lost case of 24, not one changed text of an answer, not one new accepted wrong answer.
 
@@ -147,20 +147,20 @@ Three of them (cc01, cc03, cc04) the machine gave out confidently, as a correct 
 
 ## The limit of the conclusion and the candidate of a change
 
-**What this experiment proves:** one new correcting lesson of the executor unit of the translation English→Russian really is written into the memory, is visible in an ordinary translation through the regular orchestrator, fully survives the export into a file and the raising of a new machine from zero, and with this does not spoil a single one of the 24 cases learned before.
+**What this experiment proves:** one new correcting lesson of the executor unit of the translation English→Russian really is written into the memory, is visible in an ordinary translation through the regular orchestrator, fully survives the export into a file and the bring-up of a new machine from scratch, and in the process does not spoil a single one of the 24 cases learned before.
 
 **What this experiment does NOT prove:**
 
 1. It does not prove that it will be so with **many** lessons in a row: exactly one lesson on top of eight is checked. Displacement and a conflict of corrections were not measured.
 2. It does not prove that a correction **replaces** an old wrong translation: the added lesson was for a new, previously unknown phrase. The case "the same input, a new correct output instead of the old wrong one" is the subcases 59.2 and 59.3, and they were not performed here.
-3. It does not prove generalisation: the answer to `please check purple ledger` is obtained by the map of phrases, that is, by an assembly of two learned pieces and not by an understanding of the polite form. The polite word is simply thrown away in this.
+3. It does not prove generalisation: the answer to `please check purple ledger` is obtained by the map of phrases, that is, by an assembly of two learned pieces and not by an understanding of the polite form. In the process the polite word is simply thrown away.
 4. It proves nothing about other directions (Russian→English, Hebrew, Spanish), other topics and other panels. One direction, one topic `technical`, one panel of 24 cases are checked.
 5. It does not prove the quality of the panel itself: 19 of 24 is the level of the pinned snapshot of experiment 125 and not an achievement of this experiment. The five edge defects remained untouched.
-6. It does not prove resistance to a restart of an operating system process: the "cold load" here is a new machine inside the same process, raised from a file through `LoadCheckpointAsync` without repeated training. A separate restart of the executable file with a reading of the same file was not carried out.
+6. It does not prove resistance to a restart of an operating system process: the "cold load" here is a new machine inside the same process, brought up from a file through `LoadCheckpointAsync` without repeated training. A separate restart of the executable file with a reading of the same file was not carried out.
 7. There is no independent checker. Everything above is a self-check of the executor from the saved raw data.
 8. The numbers of time and memory are observations of one run without repeats; causality is not established.
 
-**A candidate for a change of the main code: none.** The checked chain (the record of the lesson → the saving → the raising from zero → the reading by the ordinary path) worked correctly, there is nothing to mend in it by the outcome of this experiment. The five edge defects of the panel (the loss of negation, a question as an order, two objects without a conjunction) are a separate topic of another card, and proposing an edit for them within experiment 59 would be going beyond its limit.
+**A candidate for a change of the main code: none.** The checked chain (the record of the lesson → the saving → the bring-up from scratch → the reading by the ordinary path) worked correctly; on the basis of the outcome of this experiment there is nothing to mend in it. The five edge defects of the panel (the loss of negation, a question as an order, two objects without a conjunction) are a separate topic of another card, and proposing an edit for them within experiment 59 would be going beyond its limit.
 
 **The record in the register of changes was deliberately not made.** The card asks that on an ordinary completion a line be added to `../../required-changes.md`, but a direct live instruction of Luba in the work order of this work forbids touching this file and the whole folder `fixes-based-on-experiments/`: uncommitted edits of other sessions lie there. A live instruction is stronger than a card, therefore I did not touch the register; nor is there a candidate to be entered there (see the paragraph above).
 
@@ -168,7 +168,7 @@ Three of them (cc01, cc03, cc04) the machine gave out confidently, as a correct 
 
 | File | What is in it |
 |---|---|
-| `source-pins-attempt-01.txt` | the pins: the tip of the server, the sizes and the checksums of the passport, of two product files and of the pinned snapshot of the memory |
+| `source-pins-attempt-01.txt` | the pins: the head on the server, the sizes and the checksums of the passport, of two product files and of the pinned snapshot of the memory |
 | `provenance.json` | the origin: the checksums of the product sources, of the loaded assembly and of the pinned snapshot, the number of the CR and LF bytes in it |
 | `panel-inputs.json`, `panel-gold.json` | the carried-over panel of 24 cases and its reference (the checksums were compared at the carry-over) |
 | `new-exam-gold.json` | the reference of the two new requests and the rule of their counting |
@@ -182,7 +182,7 @@ Three of them (cc01, cc03, cc04) the machine gave out confidently, as a correct 
 | `build.log`, `run.log`, `stderr.log`, `run-receipt.json`, `status.json` | the logs of the build and of the run, the exit codes |
 | `attempt.claim` | the lock of the attempt, set before the first call to the machine |
 
-The host of the experiment: `experiments-v2/RP01-MICRO/P5901/`: exactly three files by the execution contract: `Experiment.csproj`, `Program.cs`, `Run-Experiment.ps1`. The real translation machine is connected by a reference to the project `27.TranslationDomain/27.TranslationDomain.csproj`; its sources were not changed.
+The host of the experiment: `experiments-v2/RP01-MICRO/P5901/`: exactly three files under the execution contract: `Experiment.csproj`, `Program.cs`, `Run-Experiment.ps1`. The real translation machine is connected by a reference to the project `27.TranslationDomain/27.TranslationDomain.csproj`; its sources were not changed.
 
 The command of a repeated launch (it was not launched again, the attempt is closed by the lock):
 

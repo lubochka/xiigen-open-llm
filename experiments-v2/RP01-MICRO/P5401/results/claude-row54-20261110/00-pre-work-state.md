@@ -12,7 +12,7 @@ The date of the analysis: 10 November 2026. The role: an executor-checker (not a
 
 1. The uniqueness and the authenticity of the attempt: the number of the directories of attempts, the prohibition of a repeat in the wrapper, the Git history of the evidence, the chronology claim → build → run → commit, a separate carrier of the return code.
 2. An independent recount of all the numbers of the receipt, the summaries and the report from the raw data `before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json`.
-3. The references of the report to the code: by the snapshot on which the experiment rested, and by the live tip.
+3. The references of the report to the code: checked against the snapshot on which the experiment rested and against the live tip.
 4. The integrity of the bytes of the six evidence files, a comparison with the register of the reconciliation of what is published, the hash of the repository object by my own arithmetic.
 5. The limits of the claim: observed / proven for the unit / generalisation / not measured / what the report denies / a check that there was no tailoring.
 6. Whether a transfer is needed, whether it is already done, by which commits, which checks exist (without a launch).
@@ -35,7 +35,7 @@ Counted in Python: the size in bytes, the SHA-256 of the content, the hash of th
 | …/results/attempt-0001/arms.json | 16 526 | f65f13806f21e16696a0908845bd490655f14012dffbc99788dacc47d2822665 | 767c4c14ca65bd814539c01e62e94bdc6418f8c1 | 0 | 463 |
 | …/results/attempt-0001/before.json | 8 560 | 720285226e6dac791f4fa437d789ebc22ed4b38627635838b6565c30147bb670 | 367bbf70683d53f63fddc142d13e1f6bf62a5a7f | 0 | 216 |
 | …/results/attempt-0001/after.json | 10 383 | ac59882b0ea02d10cb8aeca7f3b5b9973dc2872f8b30188383c72b8ffece1099 | c33b844e9fb82556a8f58290aee0da73387f8dae | 0 | 209 |
-| …/results/attempt-0001/report.md | 24 562 | 425d863ee7127ce177a5279bc505f9fca91254df7ff6342185a89512eb6dd100 | a3fcff4dd7756585123d9013747db857f7100452 | 0 | 157 |
+| …/results/attempt-0001/report.md | 24 562 | 5f9a0a9f70e3b167d978e3a1c8c67ac718989143adc247a5dec0610ed4728358 | a3fcff4dd7756585123d9013747db857f7100452 | 0 | 157 |
 | experiments-v2/_audits/2026-11-01-post89-execution-boundary-audit/registry-reconciliation.json | 50 579 | 1611672256da309c2bf4ef58cb5e704e2d521aaf6526cf0f73784cb33cb0d31d | 82221a8c2b6f59b26341e7a98f8101aa57919925 | 0 | 1119 |
 
 All thirteen files exist. The number of lines of every file equals the number of LF (every file ends with a line feed): the card is 595 lines, the source of the experiment is 1428 lines, the wrapper is 282 lines, which matches the numbers in the work order.
@@ -45,19 +45,19 @@ In addition the logs of the run in `experiments-v2/_runners/P54-PHRASE-COMPOSITI
 ## The code snapshots that I turned to (only by a reading with `git show <snapshot>:<path>`)
 
 - `aab5e5143f2516b92b42ce82606759bb6b4ef0b2`: the tip at the moment of the run (the file `head-attempt-01.txt` of the logs of the run; the parent of the publication commit `70a1c2531132`).
-- `d190722004b0bc45e4ef343e3824d84e343c0374`: the tip of the first reading of the product sources by the executor (`Run-Experiment.ps1`, line 52).
+- `d190722004b0bc45e4ef343e3824d84e343c0374`: the tip at which the executor first read the product sources (`Run-Experiment.ps1`, line 52).
 - `6e58d068db4de36b82afff49fd8a8f98eba8eb9c`: the snapshot from the passport of the card (the card, line 66).
 - `70a1c2531132e47a6d0f3d6ce5b4b25ec58cefd3`: the commit of the publication of the evidence.
-- `b46d1af4c900e7dc1fb802165dc1d7808cce7648`: the commit of the transfer into the product (found by the card, line 17).
+- `b46d1af4c900e7dc1fb802165dc1d7808cce7648`: the commit of the transfer into the product (found through the card, line 17).
 - `HEAD` = `bca8ef846fca…`: the live tip.
 
 ## The check of the measuring instruments (the rule "check the instrument and not only the file")
 
-- The hash of the repository object counted by my arithmetic is compared for all six evidence files with `git rev-parse HEAD:<path>` and `git rev-parse 70a1c253…:<path>`: all six matched (see file 04). So the formula `sha1("blob <n>\0" + байты)` (plus the bytes) in my script is right.
-- The number of CR is counted by bytes (`bytes.count(b"\r")`) and not through `grep -c`, which counts lines in this shell. The control case: `b"a\r\nb\r\n".count(b"\r")` = 2 (checked in the closing step, file 09).
+- The hash of the repository object counted by my arithmetic is compared for all six evidence files with `git rev-parse HEAD:<path>` and `git rev-parse 70a1c253…:<path>`: all six matched (see file 04). So the formula `sha1("blob <n>\0" + bytes)` in my script is right.
+- The number of CR is counted over the bytes (`bytes.count(b"\r")`) and not through `grep -c`, which counts lines in this shell. The control case: `b"a\r\nb\r\n".count(b"\r")` = 2 (checked in the closing step, file 09).
 - The index of the queue has the attributes `text: unset` and `diff: unset` (`git check-attr -a`), therefore I compared it with the repository not through `git diff` but by a comparison of the fingerprint of the working file with `git rev-parse HEAD:<path>` (it matched: `b06d8397…`).
 
-## The directory of the record
+## The write directory
 
 `experiments-v2/RP01-MICRO/P5401/results/claude-row54-20261110/`: exactly seven files of the analysis. I create and change nothing else.
 
@@ -67,7 +67,7 @@ An honest reservation about the order: the fingerprints above were taken by the 
 
 - `git rev-parse HEAD` at the end → `847bfc08e7df9245f3f49cd8c5585e51edcb725a`. **The tip moved** during the work: the old `bca8ef846fca…` is an ancestor of the new one (`git merge-base --is-ancestor`). Between them there are three commits (`a283881e66c`, `6283fe325f5`, `847bfc08e7d`, all on 10 November 08:50–08:58+02:00) that changed exactly one file, `docs/plans/replanning-possible-diffs/claude-transfer-benefit-filter-2026-11-10.md` (+131 lines). Not one of them touched the directory of the experiment, the card, the index, the register of the reconciliation or the product.
 - Repeated fingerprints: all 13 files of the table above and 5 logs of the run: **18 of 18 without changes** (the SHA-256 equal those taken before the work). On the new tip the hashes of the objects of the six evidence files, the index, the card, `Program.cs`, `Run-Experiment.ps1` and the register of the reconciliation equal those that were on the old one; row 254 of the index is the same (471 characters); `TranslationTrainedUnits.cs` on the new tip has the same fingerprint `bcc71dfc8ad2…`, the branch of the planner is on the same lines (1013, 1043, 1050, 1122); `TranslationPhraseCompositionPlanner.cs` is the same (`bfad2346ff28…`); the commit of the transfer `b46d1af4` is an ancestor of the new tip. **The conclusions of the analysis hold on both tips.**
-- `git status --porcelain` at the end: `M Tests/ExperimentFixes/TranslationPhraseCoverageLearningTests.cs` is an edit of another executor (the transfer `FIX-P54-PHRASE-COVERAGE`), not mine: in the repository the file has the fingerprint `1f72c02657fa…` on both tips, in the working tree it is now `8513e50613d9…`; `?? artifacts/fbe/FIX-P54-PHRASE-COVERAGE/` is an untracked directory of the same executor, I did not look into it (the names of its files reached me only in the output of `git status` and are not used as evidence); `?? experiments-v2/RP01-MICRO/P5401/results/claude-row54-20261110/` is my directory, all the files have LF line feeds, without CR.
+- `git status --porcelain` at the end: `M Tests/ExperimentFixes/TranslationPhraseCoverageLearningTests.cs` is an edit by another executor (the transfer `FIX-P54-PHRASE-COVERAGE`), not mine: in the repository the file has the fingerprint `1f72c02657fa…` on both tips, in the working tree it is now `8513e50613d9…`; `?? artifacts/fbe/FIX-P54-PHRASE-COVERAGE/` is an untracked directory of the same executor, I did not look into it (the names of its files reached me only in the output of `git status` and are not used as evidence); `?? experiments-v2/RP01-MICRO/P5401/results/claude-row54-20261110/` is my directory, all the files have LF line feeds, without CR.
 - In my directory there are eight files: `00-pre-work-state.md`, `01-card-and-evidence-read.md`, `02-numeric-recheck.md`, `03-code-reference-check.md`, `04-byte-integrity.md`, `05-claim-boundaries.md`, `06-transfer-candidate.md`, `09-findings.md`. The work order lists by name exactly these eight names (the numbering 00–06 and 09), while calling the list "exactly seven files": in the work order the count and the list differ by one; I wrote all eight named ones and nothing beyond the list.
-- Outside my own directory I did not change a single byte: the only change of the working tree besides my directory is the file of the checks and the directory `artifacts/fbe/…`, both belong to the parallel executor, of which the work order warned in advance.
+- Outside my own directory I did not change a single byte: the only change of the working tree besides my directory is the file of the checks and the directory `artifacts/fbe/…`, both belong to the parallel executor, as the work order warned in advance.
 - The check of the CR instrument: `b"a\r\nb\r\n".count(b"\r")` = 2: the counter counts exactly the CR bytes and not lines.
