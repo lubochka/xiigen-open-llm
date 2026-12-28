@@ -1,9 +1,9 @@
 # A candidate: a trained state is adopted as a parent, and the discovery finds it itself
 
 The method: to add a path of the adoption of a trained snapshot into the storage of trained artefacts:
-a checked candidate is put into a separate directory of those waiting, and at the adoption it is published
+a checked candidate is put into a separate directory of pending ones, and on adoption it is published
 as an adopted set with the next ordinal number; a full set contains the weights, the moments
-of the optimiser with the number of the step, the vocabulary, the state of the randomness and the receipt of the origin.
+of the optimiser with the number of the step, the vocabulary, the state of the randomness and the provenance receipt.
 The discovery of the last compatible set enumerates only the six-digit directories
 of the adopted ones, rechecks the fingerprints of each file and chooses the maximal **order of the adoption**
 and not the maximal number of the training step. The restoration puts the adapters before the loading of the weights, then
@@ -24,8 +24,8 @@ bit for bit, the candidate is imported into both the same bit for bit: the diver
 the adoption.
 
 The limitations: full right answers 0 of 2 in both arms, the training goal of a full answer remains
-open; the examination and the control did not improve by the right characters; two updates per arm do not
-prove a continuation of the training in the large; there was no independent check; no transfer into the product
+open; the exam and the control did not improve in right characters; two updates per arm do not
+prove continued training at scale; there was no independent check; no transfer into the product
 is performed.
 
 Status: a candidate for a decision of Luba. The analysis: [`report.md`](report.md).

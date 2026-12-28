@@ -8,14 +8,14 @@ the limit "not more than one active worker" is in force, and this was not replac
 of the program (self-checks with a mismatch: 0).
 
 execution_status: COMPLETED.
-learning_validity: VALID_FOR_NAMED_UNIT. The unit of the training is the memory of neighbours by
+learning_validity: VALID_FOR_NAMED_UNIT. The unit of the training is the neighbour memory over
 the feature sets of a method (`SemanticCompiler.Prediction.MethodKnnPredictor`).
 The raw state before the training: 0 pairs, the average distance to the nearest neighbour
-1.000, the answers on the four questions of the examination are a constant "mixed", the fingerprint
+1.000, the answers on the four questions of the exam are a constant "mixed", the fingerprint
 of the training material `e3b0c442…b855` (the fingerprint of emptiness). After the training: 4 pairs
 in each arm, the average distance 0.000, the fingerprint of the material of arm A
 `10504ada…9d3b`, of arm B `6f4c8d22…319f`: the fingerprints are different, so the arms learned
-on different material and not on one and the same.
+from different material and not from one and the same.
 hypothesis_status: SUPPORTED_FOR_NAMED_METRIC: the hypothesis of the card "an expression body
 must not be empty" is confirmed for the named measure at two settings.
 
@@ -34,7 +34,7 @@ FIVE NEIGHBOURS (as in the product). The settings must not be mixed.**
 
 One factor: whether to read the expression body of a method when there is no block body.
 
-The source file and method: `12.SemanticCompiler/Prediction/MethodKnn.cs`, the closed
+The source file and method: `12.SemanticCompiler/Prediction/MethodKnn.cs`, the private
 halves of the extraction of features: the packing of the signature (lines 122–134) and the set
 of features for the distance (lines 137–151).
 
@@ -49,14 +49,14 @@ the one nor the other, an empty set as before.
 Where a lesson writes the skill and who reads it: the training replaces the table of the training
 pairs (lines 195–206), the answer chooses the nearest pairs by the distance between the sets
 of features (lines 259–272). In the product the same mechanism is called from the facade
-of the compiler of meanings: the training is `SemanticCompilerFacade.cs` lines 183–198,
+of the semantic compiler: the training is `SemanticCompilerFacade.cs` lines 183–198,
 the answer lines 368–378.
 
-Why a copy of the extractor was needed: both halves are closed, they cannot be called
+Why a copy of the extractor was needed: both halves are private, they cannot be called
 separately from outside. The copy lies in
 `experiments-v2/RP01-MICRO/P8301/src/E13ExpressionBodySeam.cs`, the edit is hidden behind
 a switch, and the rightness of the copy is proved by a number: with the edit switched off it
-matched the product extraction by the signature, the set of features, the number of the file and
+matched the product extraction in the signature, the set of features, the number of the file and
 the place in the file in **12 cases of 12, mismatches 0**. The training and the answer in both
 arms are performed by one and the same product predictor, therefore the equality
 of everything except one factor is ensured by construction and not by a promise.
@@ -70,13 +70,13 @@ One pair "the first method → the second method" per file, that is, **4 trainin
 arm, 8 for the experiment**: exactly the admission threshold of the product (not fewer than four pairs,
 `SemanticCompilerFacade.cs` lines 196 and 370).
 
-The examination: the same four first methods under the name `Query`, each in its own class,
-they are not passed to the one being trained. The right answers are counted by the **product** function
+The exam: the same four first methods under the name `Query`, each in its own class,
+they are not passed to the one being trained. The right answers are computed by the **product** function
 of the kind of a method (lines 297–310) and matched the ones declared by the card in 4 cases of 4:
 asynchronous, asynchronous, mixed, mixed.
 
-The initial state: a fresh empty memory for each arm. The examination is taken only
-through the open access of the product.
+The initial state: a fresh empty memory for each arm. The exam is taken only
+through the public access of the product.
 
 It is not declared that the set compiles: the parser builds a syntax tree,
 the calls `R()` and `Calc()` are not defined anywhere, and this does not hinder the extraction.
@@ -84,7 +84,7 @@ the calls `R()` and `Calc()` are not defined anywhere, and this does not hinder 
 The budget, separately:
 
 - **the main budget of the card: exactly 20 predictions** (4 cold ones + 4
-  control ones each on the training methods and 4 examination ones in each arm), actually
+  control ones each on the training methods and 4 exam ones in each arm), actually
   20, the counter is a mechanical one;
 - **beyond the budget: 100 predictions**, as a separate list by six panels:
   panel 1 "a cold memory on the features of arm B": 4;
@@ -99,12 +99,12 @@ The budget, separately:
 
 | Indicator, unit and area | Setting | A before | A after | B before | B after | Change and meaning |
 |---|---|---:|---:|---:|---:|---|
-| Right answers of the examination, 4 cases | ONE NEIGHBOUR | 2 | **3** | 2 | **4** | +1 case for B; "before" is a cold memory that answers with a constant "mixed" |
+| Right answers of the exam, 4 cases | ONE NEIGHBOUR | 2 | **3** | 2 | **4** | +1 case for B; "before" is a cold memory that answers with a constant "mixed" |
 | Right answers on the training questions, 4 cases | ONE NEIGHBOUR | not measured | **3** | not measured | **4** | +1 case for B |
 | Ties at the boundary that decide the answer | ONE NEIGHBOUR | — | **2** | — | **0** | in A an arbitrary cut decides both answers on the one-liners |
 | Purity of the neighbourhood (the share of right ones among the nearest) | ONE NEIGHBOUR | — | **0.750** | — | **1.000** | +0.250 |
-| Right answers of the examination, 4 cases | FIVE NEIGHBOURS, the volume of the card, 4 pairs | 2 | **2** | 2 | **2** | there is no difference: there are fewer pairs than neighbours, the whole table is taken, the votes are 2:2, a tie is decided alphabetically; the factor is not measurable here |
-| Right answers of the examination, 4 cases | FIVE NEIGHBOURS, the volume 24 pairs | 2 | **3** | 2 | **4** | +1 case for B: the advantage survives at the product number of neighbours |
+| Right answers of the exam, 4 cases | FIVE NEIGHBOURS, the volume of the card, 4 pairs | 2 | **2** | 2 | **2** | there is no difference: there are fewer pairs than neighbours, the whole table is taken, the votes are 2:2, a tie is decided alphabetically; the factor is not measurable here |
+| Right answers of the exam, 4 cases | FIVE NEIGHBOURS, the volume 24 pairs | 2 | **3** | 2 | **4** | +1 case for B: the advantage survives at the product number of neighbours |
 | Right answers on the training questions, 24 cases | FIVE NEIGHBOURS, the volume 24 pairs | not measured | **18** | not measured | **24** | +6 cases, from 75 % to 100 % |
 | Purity of the neighbourhood | FIVE NEIGHBOURS, the volume 24 pairs | — | **0.750** | — | **1.000** | +0.250 |
 | Ties at the boundary / of them deciding the answer | FIVE NEIGHBOURS, the volume 24 pairs | — | **4 / 2** | — | **4 / 0** | in B there are ties, but each equidistant group is homogeneous, therefore harmless |
@@ -145,7 +145,7 @@ The two-sided defect of the distance, measured by the product function (lines 27
 | an asynchronous one-liner ↔ an ordinary one-liner of another kind | **0.000** | 0.500 |
 | an ordinary one-liner ↔ an abstract method without a body | **0.000** | 1.000 |
 
-This is how the defect is formulated, by both halves: a one-line method is at the same time
+This is how the defect is formulated, in both halves: a one-line method is at the same time
 maximally far from every real method, including its own twin in meaning,
 and perfectly close to any method without a block body, whatever it may be. This is
 an error of the diagnostics and not a lack of features.
@@ -161,7 +161,7 @@ The cost of the training transition: the time, the processor time, the bytes all
 the held memory and the peak of the process are **not measured**. The reason: the card directly
 forbids adding a warm-up and repetitions beyond its own counters and orders that for a very
 short measurement the limit of the resolution be stated instead of a number; a single
-extraction over a line of about a hundred characters lies below the limit of the resolution of a one-time
+extraction over a line of a hundred characters lies below the limit of the resolution of a one-time
 measurement, and a number there would be noise passed off as a measurement. Instead of a number there is an exact
 upper boundary for the additional work: arm B descends into the subtree
 of the expression body only in the methods without a block body with an expression body
@@ -178,15 +178,15 @@ experiment, and it is not touched by the transfer of this experiment.
 
 ## The gains and the deteriorations
 
-The gains, measured: with ONE NEIGHBOUR the accuracy of the examination 3 → 4 and the accuracy on
+The gains, measured: with ONE NEIGHBOUR the accuracy of the exam 3 → 4 and the accuracy on
 the training questions 3 → 4; deciding ties 2 → 0; the purity of the neighbourhood 0.750 → 1.000;
-empty sets 4 → 0. With FIVE NEIGHBOURS with a volume of 24 pairs the accuracy of the examination
+empty sets 4 → 0. With FIVE NEIGHBOURS with a volume of 24 pairs the accuracy of the exam
 3 → 4, the accuracy on the training questions 18 → 24, the purity 0.750 → 1.000, deciding
 ties 2 → 0. Both halves of the two-sided defect of the distance are corrected.
 
 The deteriorations: **0 cases lost**: in none of the six panels is there a question
 where arm A answers rightly and arm B wrongly. The only price named is
-the processor time with the upper boundary above; it is not measured by a number and should not be passed off as
+the processor time, whose upper boundary is higher; it is not measured as a number and should not be passed off as
 a measured one. With FIVE NEIGHBOURS on the volume of the card there is no advantage
 at all: both arms 2 of 4; this is not a deterioration from the edit but the limit of the measurability of such
 a volume.
@@ -211,27 +211,27 @@ as the question (line 377), the number of neighbours in the product is five
 
 What the measurement did NOT do:
 
-1. it did not check a generalisation to unfamiliar forms of methods: the examination matches
-   the training by the composition of the features, only the name of the method and the name of the class differ, and
+1. it did not check a generalisation to unfamiliar forms of methods: the exam matches
+   the training in the composition of the features, only the name of the method and the name of the class differ, and
    the distance function does not read them; this is a check of a corrected feature and not
    a check of a generalisation;
 2. it did not measure the cost in seconds and bytes;
 3. it did not measure the side of **the target** of a training pair: all the second methods of the set are block ones;
 4. it did not touch the rule "both sets are empty, the distance is zero", therefore the real
-   declarations without a body, an abstract method, a declaration in an interface, an external
-   method, lie as before at a zero distance to each other and maximally
+   declarations without a body (an abstract method, a declaration in an interface, an external
+   method) lie as before at a zero distance to each other and maximally
    far from every real method. For them "there are no features" is honest, and this rule
    must not be touched without a separate measurement;
 5. it did not measure the behaviour on a real project volume and diversity of forms;
 6. it does not declare that the set compiles.
 
 A risk of the transfer, in a separate line: the product function of the kind of a method names an empty
-set "simple" (lines 307–310), therefore **now** a one-liner that stands in
+set "simple" (lines 307–310), therefore **now** a one-liner that is in
 the place of THE TARGET of a training pair is trained as "simple", and after the edit it will get its
 real kind. The edit changes what **is learned** and not only what
 is answered. This is not covered by the set of the card.
 
-The exact source method and the proposed transfer are in a separate file next to this one:
+The exact original method and the proposed transfer are in a separate file next to this one:
 [transfer-candidate.md](transfer-candidate.md). The main code does not
 change automatically; the decision is with the owner of the project. A separate paragraph of the candidate contains
 a warning to the executor of the transfer: **the two lines of the reading of the nodes must not be made the same
@@ -242,11 +242,11 @@ if they are made the same, the asynchronous one-liner will be reduced to one fea
 exactly to the measured set of the ordinary one-liner, and the ordinary one-liner
 will return to an empty set, that is, the edit will lose its meaning entirely.
 
-The next experiment, executable without conjecture: a panel where a one-liner stands
-as THE TARGET of a training pair (training files of the kind "a block method, then a one-liner"), and
+The next experiment, executable without conjecture: a panel where a one-liner is
+THE TARGET of a training pair (training files of the kind "a block method, then a one-liner"), and
 with the same product function of the kind of a method it is measured how the learned
 labels of the targets and the answers change. The card of this experiment is created by the documentation session, not by
 the executor.
 
-No new starts were made for the sake of composing this report; the obligatory table
+No new launches were performed for the sake of writing this report; the obligatory table
 of measurements (`metrics.json`) is assembled from the files of this same run.

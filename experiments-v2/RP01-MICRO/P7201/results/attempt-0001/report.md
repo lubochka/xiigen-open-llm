@@ -7,15 +7,15 @@ Checker: the check was not performed: an independent check by a separate worker 
 
 execution_status: **COMPLETED**.
 learning_validity: **VALID_FOR_NAMED_UNIT**. The trainable unit is the memory of transitions "current action → next action", copied verbatim from the mechanism `E28ProjectAdaptor` (the building of the memory `BuildBigram`, the answer `Predict`). The raw before/after: arm A keys 0 → 6, the sum of the counters 0 → 12; arm B keys 0 → 8, the sum of the counters 0 → 12.
-hypothesis_status: **SUPPORTED_FOR_NAMED_METRIC**: by the accuracy of the next action on the exam and on the control of the lessons in the set SEQ-CODE.
+hypothesis_status: **SUPPORTED_FOR_NAMED_METRIC**: in terms of the accuracy of the next action on the exam and on the control of the lessons in the set SEQ-CODE.
 
-Sources: the passport `docs/plans/replanning-possible-diffs/experimets/cards/P72-project-conditioning.md`, the fingerprint `c9aa831022543e5120820a3698855edff65a07e46882516b3ffb2bf84a88ed53`; the source mechanism `35.ExperimentsV2/Experiments/E28ProjectAdaptor.cs`, the fingerprint `23ec83b07e1b16a3153289eebe2a5aa2fdafc616f4aa7f9581a9b5cdec2ae93f`; the source of the host `experiments-v2/RP01-MICRO/P7201/Program.cs`, the fingerprint `4dc08c22fc8068194f45b6a8e3f7ec7ddb5036cfd2e8569654e8f3ee02ee1959`. The raw readings are `before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json`, `journal.json`, `build.log`, `run.log` in this same directory. The passport did not change during the run (the fingerprint before and after matched). No Git commands were executed.
+Sources: the passport `docs/plans/replanning-possible-diffs/experimets/cards/P72-project-conditioning.md`, the fingerprint `c9aa831022543e5120820a3698855edff65a07e46882516b3ffb2bf84a88ed53`; the original mechanism `35.ExperimentsV2/Experiments/E28ProjectAdaptor.cs`, the fingerprint `23ec83b07e1b16a3153289eebe2a5aa2fdafc616f4aa7f9581a9b5cdec2ae93f`; the source of the host `experiments-v2/RP01-MICRO/P7201/Program.cs`, the fingerprint `4dc08c22fc8068194f45b6a8e3f7ec7ddb5036cfd2e8569654e8f3ee02ee1959`. The raw readings are `before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json`, `journal.json`, `build.log`, `run.log` in this same directory. The passport did not change during the run (the fingerprint before and after matched). No Git commands were executed.
 
 ## What was changed
 
 Exactly one thing was changed: **what the key of the memory of transitions consists of**.
 
-- **Arm A** (as in the source code): the key is only the current action. One common table for all the projects.
+- **Arm A** (as in the original code): the key is only the current action. One common table for all the projects.
 - **Arm B**: the key is the identifier of the project plus the current action. The very same lessons are laid out each to its own project.
 
 Both methods are copied into the isolated host verbatim and compared by the host itself line by line (the section `copy_verification` in `arms.json`):
@@ -31,9 +31,9 @@ The expression of the choice `MaxBy(kv => kv.Value)`, the order of the branches 
 
 The same in both arms (this is not a measured factor, it is prescribed so by the card):
 
-1. **The gate of an unknown project before the memory is accessed.** If the project of the request is not part of the training set `{A, B}`, there is a refusal, the memory is not asked.
-2. **There is no fallback path.** The very same memory is passed as the third parameter into `Predict`, therefore the branch of the fallback path is idle. The sign "the third parameter is the same memory" is true for 38 of 38 calls; this is a fact of how the call is built and not an independent check.
-3. **The sign "the record is found".** The native code returns 0 when there is no record, but 0 is the lawful label `NULL_CHECK`. Therefore a separate field "found/not found" is added to the readings, while the native behaviour was not changed. A refusal and the prediction `NULL_CHECK` are nowhere mixed in the report.
+1. **The gate of an unknown project before the call to the memory.** If the project of the request is not part of the training set `{A, B}`, there is a refusal, the memory is not queried.
+2. **There is no fallback path.** The very same memory is passed as the third parameter into `Predict`, therefore the branch of the fallback path is idle. The flag "the third parameter is the same memory" is true for 38 of 38 calls; this is a fact of how the call is built and not an independent check.
+3. **The flag "the record is found".** The native code returns 0 when there is no record, but 0 is the lawful label `NULL_CHECK`. Therefore a separate field "found/not found" is added to the readings, while the native behaviour was not changed. A refusal and the prediction `NULL_CHECK` are nowhere mixed in the report.
 
 ## What it was checked on
 
@@ -91,8 +91,8 @@ That is, with equal counters `MaxBy` gave the answer to the first record in the 
 
 | Indicator, unit and scope | A before | A after | B before | B after | Change and meaning |
 |---|---:|---:|---:|---:|---|
-| Exam: right answers of 4 (the next action, the set SEQ-CODE) | 0 of 2 conflicting requests (refusals) | 3 / 4 | 0 of 2 conflicting requests (refusals) | 4 / 4 | +1 row for B. The only difference is the request (B,NULL_CHECK) |
-| Control of the lessons: right answers of 12 | 0 (the memory is empty) | 9 / 12 | 0 (the memory is empty) | 12 / 12 | +3 rows for B, all three on project B with a conflicting key |
+| Exam: right answers out of 4 (the next action, the set SEQ-CODE) | 0 of 2 conflicting requests (refusals) | 3 / 4 | 0 of 2 conflicting requests (refusals) | 4 / 4 | +1 row for B. The only difference is the request (B,NULL_CHECK) |
+| Control of the lessons: right answers out of 12 | 0 (the memory is empty) | 9 / 12 | 0 (the memory is empty) | 12 / 12 | +3 rows for B, all three on project B with a conflicting key |
 | Ceiling of a constant answer on the exam | — | 2 / 4 (always SAVE) | — | 2 / 4 | Both arms are above the ceiling |
 | Ceiling of a constant answer on the control of the lessons | — | 4 / 12 (always SAVE) | — | 4 / 12 | Both arms are above the ceiling |
 | Unknown project (C,NULL_CHECK) | — | a refusal before the memory | — | a refusal before the memory | The same by prescription |
@@ -118,7 +118,7 @@ Separate lines for the other resources:
 | Layers of the model, all / trainable | not applicable | not applicable | this is a memory of counters of transitions and not a neural network |
 | Levels Unit/Flow and the executed depth | not applicable | not applicable | no levels are executed in the isolated host: the mechanism is taken as two private methods |
 
-The processor time of each arm cannot be told apart by the instrument: the counter of the processor time of the process has a step of about 15 ms, and the sections are shorter than a millisecond, therefore 0.000 ms stands in the readings. This is the limit of the resolution of the instrument and not a statement that "there are no expenses".
+The processor time of each arm cannot be told apart by the instrument: the counter of the processor time of the process has a step of about 15 ms, and the sections are shorter than a millisecond, therefore the readings show 0.000 ms. This is the limit of the resolution of the instrument and not a statement that "there are no expenses".
 
 ### Each actual answer and the reference
 
@@ -138,8 +138,8 @@ A refusal is marked by the word "refusal": the native value 0 in the absence of 
 | 10 | B | exam | A, LOAD | SAVE | yes | SAVE | yes |
 | 11 | B | exam | B, NULL_CHECK | SAVE | yes | SAVE | yes |
 | 12 | B | exam | B, CALL | AWAIT | yes | AWAIT | yes |
-| 13 | A | unknown project | C, NULL_CHECK | refusal before the memory is accessed | no | the reference is not set | no |
-| 14 | B | unknown project | C, NULL_CHECK | refusal before the memory is accessed | no | the reference is not set | no |
+| 13 | A | unknown project | C, NULL_CHECK | refusal before the call to the memory | no | the reference is not set | no |
+| 14 | B | unknown project | C, NULL_CHECK | refusal before the call to the memory | no | the reference is not set | no |
 | 15 | A | control of the lessons | A, NULL_CHECK | RETURN | yes | RETURN | yes |
 | 16 | A | control of the lessons | A, RETURN | NULL_CHECK | yes | NULL_CHECK | yes |
 | 17 | A | control of the lessons | A, NULL_CHECK | RETURN | yes | RETURN | yes |
@@ -191,9 +191,9 @@ What the measurement does **not** prove:
 
 1. **This is not generalisation.** The exam files are disjoint from the training ones as files, but their typed keys of transitions are identical to the training ones: at the exam all 4 requests of both arms got into an already existing key (4 of 4 in each arm). The right answer here is the return of a learned law at a collision of the keys of two projects and not generalisation to unseen keys. This must not be called generalisation.
 2. **The control "the same law of the next step in both projects" is not measured: there is no such row in the assigned set.** The common keys NULL_CHECK and SAVE conflict between the projects, and the non-conflicting keys belong each to its own project. A feasible replacement, counted from the calls already made without additional requests: on the non-conflicting keys both arms answer the same: (A,RETURN)→NULL_CHECK in both (records 16 and 28), (A,LOAD)→SAVE in both (18 and 30), (B,CALL)→AWAIT in both (24 and 36), (B,AWAIT)→CALL in both (25 and 37). No data were invented for the absent control.
-3. **A false acceptance of a foreign area is not measured by this experiment:** the gate of an unknown project is prescribed the same in both arms, and both refused on (C,NULL_CHECK) before the memory was accessed. The experiment does not say what the source mechanism would have done without such a gate. It is visible separately: in arm A the key NULL_CHECK exists, and without the gate the common table would have answered for the foreign project C, but this is a consequence of the prescribed condition and not a measured result.
+3. **A false acceptance of a foreign area is not measured by this experiment:** the gate of an unknown project is prescribed the same in both arms, and both refused on (C,NULL_CHECK) before the call to the memory. The experiment does not say what the original mechanism would have done without such a gate. It is visible separately: in arm A the key NULL_CHECK exists, and without the gate the common table would have answered for the foreign project C, but this is a consequence of the prescribed condition and not a measured result.
 4. **The difference in time is not attributed to the factor:** there is one order of the run (first A, then B), the warm-up of the environment was not controlled, the processor time is indistinguishable with a step of the counter of about 15 ms. The increase of the held memory in arm A (+34 208 bytes) includes a one-time preparation of the environment and is not the size of the table.
-5. **The behaviour of the fallback path was not checked**: it is idle by the work order, this is the subject of another subcase (P72.4).
+5. **The behaviour of the fallback path was not checked**: it is idle under the work order, this is the subject of another subcase (P72.4).
 
 The exact source method and the proposed candidate for a transfer, for Luba's decision (the main code is not changed automatically):
 

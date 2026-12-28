@@ -6,15 +6,15 @@ The domain: the documentation of code. The executor is the default model of the 
 
 **learning_validity: VALID_FOR_NAMED_UNIT.** The common start is qualified (both rows false→true), the arms start from weights that are the same bit for bit, both lessons go through the real native chain of preferences, the active target positions in the arms match.
 
-**hypothesis_status: SUPPORTED_IN_VALID_COMPARISON.** The tail of the filler is a pure price: its execution does not contribute to the training, and the taking off preserves the signal within a boundary set in advance.
+**hypothesis_status: SUPPORTED_IN_VALID_COMPARISON.** The tail of the filler is a pure price: its execution does not contribute to the training, and removing it preserves the signal within a boundary set in advance.
 
 | Passport | Value |
 |---|---|
 | Training unit | policy `rp01-csharp-small/v1`, adapters q/v, rank 8 |
-| Common start | `h512-pad-segmented/v1`, 1000 lessons with a teacher, 40.2 min, qualified, step 1000 |
+| Common start | `h512-pad-segmented/v1`, 1000 supervised lessons, 40.2 min, qualified, step 1000 |
 | Restoration | the weights and the generator are from the package; the optimiser of preferences is fresh, step 0 in both arms |
 | Budget per arm | 2 updates, 8 training passes, 4 backward ones, 4 diagnostic readings, generations 0 |
-| Factor | arm A: both sides on the aligned length; arm B: each side on its own |
+| Factor | arm A: both sides at the aligned length; arm B: each side at its own |
 | Raw data | `A/metrics.json`, `B/metrics.json`, `pair-summary.json`, `inputs.json`, the checkpoints of the arms |
 
 ## The preparation of the common start (paid separately, once)
@@ -26,7 +26,7 @@ The domain: the documentation of code. The executor is the default model of the 
 
 ## What was changed
 
-The only factor is the kind of the execution of an already checked side: in arm B the prefixes of the identifiers and of the target mask are built by the own length of the side. The carrier, the masks, the fingerprint, the admission and the profile of the execution do not change, the causal prefix is preserved. The difference of the copies of the trainer is two methods and two helpers; arm A is native byte for byte. The observer is the same in both arms.
+The only factor is the kind of the execution of an already checked side: in arm B the prefixes of the identifiers and of the target mask are built to the side's own length. The carrier, the masks, the fingerprint, the admission and the profile of the execution do not change, the causal prefix is preserved. The difference of the copies of the trainer is two methods and two helpers; arm A is native byte for byte. The observer is the same in both arms.
 
 | Pair | prompt | chosen | rejected | aligned | empty tail | targets chosen/rejected |
 |---|---:|---:|---:|---:|---:|---:|
@@ -72,10 +72,10 @@ The surplus of the filler for the pair of arms is **60 positions** of the 616 ex
 
 The gain: arm B executes 60 positions fewer (−9.7%) and allocates 7.75% less memory with the training signal preserved. The retention of both rows is the same: 33/33 and 69/69, the error did not change.
 
-The deteriorations next to it: the final weights do not match bit for bit (a divergence in the tenth digit of the norm of the change); the peak of the working set of B is higher by 27%, one start; at step 1 loss diverges by 2.9e−6. The difference in time of −51% is disproportionate to the 9.7% of the positions taken off and is recorded as an observation without an established causality.
+The deteriorations alongside: the final weights do not match bit for bit (a divergence in the tenth digit of the norm of the change); the peak of the working set of B is higher by 27%, one launch; at step 1 loss diverges by 2.9e−6. The difference in time of −51% is disproportionate to the 9.7% of the positions taken off and is recorded as an observation without an established cause.
 
 ## The limit of the conclusion and the candidate of a change
 
-One A/B, a fresh process per arm, a fixed order, without a warm-up and repetitions. Proved on this root, carrier and two pairs with different lengths of the sides: an execution by the own length of a side preserves the signal of the training within the set boundary and takes off superfluous positions. Not proved: a causal gain in time, the behaviour with equal lengths of the sides, with large batches, another number of updates and held-out examples. A free generation and an examination were not measured.
+One A/B, a fresh process per arm, a fixed order, without a warm-up and repetitions. Proved on this root, carrier and two pairs with different lengths of the sides: executing a side at its own length preserves the signal of the training within the set boundary and removes superfluous positions. Not proved: a causal gain in time, the behaviour with equal lengths of the sides, with large batches, another number of updates and held-out examples. Free generation and the exam were not measured.
 
 The candidate is in `candidate.md` next to it. The product code did not change, there were no new runs for the sake of the report.

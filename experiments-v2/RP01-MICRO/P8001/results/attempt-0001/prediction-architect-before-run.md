@@ -30,22 +30,22 @@ The predictions of the classifier are common.
 
 3. **The accuracy of the determination of the stack will NOT change by a single row.** The predictions
    of the classifier are common for the two arms, the factor touches only the report about
-   the markers. If the accuracy changes, the setting is violated.
+   the markers. If the accuracy changes, the setup is violated.
 
 4. **This is a correction of the measuring instrument and not of the model.** The rule of the owner directly says:
-   a correction of the measuring instrument is a success of trustworthiness, and a change of a caption or of units does not
+   a correction of the measuring instrument is a success of reliability, and a change of a caption or of units does not
    equal a physical improvement. Therefore the gain of arm B must not be recorded as
    an improvement of the preservation of the markers: the preservation did not change, its
-   measurement changed. The report is obliged to say this directly.
+   measurement changed. The report must say this directly.
 
 5. **Arm A may have a paradox that must be checked separately:** if there was not a single
-   marker in an example, B has a denominator of zero and is obliged to exclude such
+   marker in an example, B has a denominator of zero and is required to exclude such
    an example or to mark it explicitly, and A will add six to
    the denominator all the same. So A punishes for the absence of what could not be there at all.
    I require it to be checked in fact whether there are such examples, and their number to be recorded.
 
 6. **The budget:** one training on 48 rows, 12 main predictions plus 12
-   repeated ones by stacks, 12 basic calls of the markers, two reports about the markers by
+   repeated ones by stacks, 12 basic calls of the markers, two reports about the markers over
    the saved 45 rows, zero additional trainings, the generator is not started with a new
    initial number.
 

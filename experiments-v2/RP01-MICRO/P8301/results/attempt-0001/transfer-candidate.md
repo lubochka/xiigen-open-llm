@@ -39,7 +39,7 @@ to return an empty set as before.
     {
         var bag = new HashSet<string>(StringComparer.Ordinal);
 
-        // The nodes of the body of a method. A method written in one line through an arrow
+        // The nodes of the body of a method. A method written in one line with an arrow
         // has no block body but has an expression body: its subtree is exactly what
         // the method does, therefore it is read together with the expression itself.
         // A real declaration without a body (an abstract one, a declaration in
@@ -63,9 +63,9 @@ Now the conditional access to the block body (line 125) together with `?? []`
 is, the signature of a one-liner looks like `fn Task<int> M() [Empty]`. The same
 edit turns it into `fn Task<int> M() [Await Call]`.
 
-By a number: the edit of this half **does not move a single answer**. The panel 4 beyond the budget
+In numbers: the edit of this half **does not move a single answer**. The panel 4 beyond the budget
 ran the arm with the edit ONLY in the set of features and with the product
-signature: the examination 4 of 4, that is, exactly as with the full arm B. The reason is in
+signature: the exam 4 of 4, that is, exactly as with the full arm B. The reason is in
 the code: the choice of a neighbour reads only the set of features (line 265), there is no signature in
 the distance. So the second half is needed for people and for the debugging output and not for
 the accuracy, and it may be transferred or not transferred independently.
@@ -75,13 +75,13 @@ the accuracy, and it may be transferred or not transferred independently.
 In the text of the replacement the block path reads the subtree **without the node itself**
 (`method.Body.DescendantNodes()`), and the path of the expression body the subtree **together with
 the expression itself** (`method.ExpressionBody.Expression.DescendantNodesAndSelf()`).
-This asymmetry is a bearing detail and not a carelessness. A future executor
+This asymmetry is a load-bearing detail and not carelessness. A future executor
 will easily "align" the two lines for the sake of beauty and silently break the whole edit.
 
 **Why for a block body the node itself is not read.** The node of a block carries no meaning:
 it is curly brackets. It is measured: the set of features of the block twin
 `{ return await R(); }` equals `Await, Call, Ret`: **three real features and not
-a single "block"**, although the body is exactly the node of a block. So it must be.
+a single "block"**, although the body is exactly the node of a block. This is as it should be.
 
 **Why for an expression body it is obligatory to read the expression itself.** In a one-liner
 the expression IS the content of the method. It is measured in this run: in arm B
@@ -97,16 +97,16 @@ rule of throwing out names (lines 176–179 throw out `IdentifierName` and
 | If the subtree is read WITHOUT the expression itself | Set of features | Consequence |
 |---|---|---|
 | `=> await R()` | `Call` | **exactly the same set that is measured for the ordinary one-liner**: two different kinds of methods are indistinguishable again, the tie removed by the edit returns |
-| `=> Calc()` | **empty** | the own node of the call is the only source of a feature, the rest is thrown out; the one-liner returns to the original defect entirely |
+| `=> Calc()` | **empty** | the call's own node is the only source of a feature, the rest is thrown out; the one-liner returns to the original defect entirely |
 
 That is, without the reading of the expression itself the edit **loses its meaning entirely and not
-partially**: one one-liner becomes empty again, and the second merges with
+partially**: one of the one-liners becomes empty again, and the second merges with
 the first. Both lines must be transferred exactly in the form in which they are written above,
 and in the code this paragraph must be kept next to them as a comment.
 
 ---
 
-## 2. What the admission by the criterion of the owner is grounded by
+## 2. What grounds the admission under the owner's criterion
 
 The criterion of the owner: any actually measured useful improvement in
 a valid training comparison is a success on its own axis.
@@ -115,9 +115,9 @@ a valid training comparison is a success on its own axis.
 
 | Setting | Measure | Arm A (as now) | Arm B (with the edit) | Change |
 |---|---|---:|---:|---|
-| **One neighbour**, 4 training pairs (the setting of the card) | the examination, 4 cases | 3 | **4** | +1 case, +25 percentage points |
+| **One neighbour**, 4 training pairs (the setting of the card) | the exam, 4 cases | 3 | **4** | +1 case, +25 percentage points |
 | **One neighbour**, 4 pairs | control questions on the training methods, 4 cases | 3 | **4** | +1 case |
-| **Five neighbours** (as in the product), **24 pairs** against 5 neighbours | the examination, 4 cases | 3 | **4** | +1 case, +25 percentage points |
+| **Five neighbours** (as in the product), **24 pairs** against 5 neighbours | the exam, 4 cases | 3 | **4** | +1 case, +25 percentage points |
 | **Five neighbours**, 24 pairs | control questions, 24 cases | 18 | **24** | +6 cases, from 75 % to 100 % |
 | **Five neighbours**, 24 pairs | purity of the neighbourhood (the share of right ones among the five nearest) | 0.750 | **1.000** | +0.250 |
 | **Five neighbours**, 24 pairs | ties where an arbitrary cut of an equidistant group decides the answer | 2 | **0** | −2 |
@@ -135,14 +135,14 @@ this factor cannot be measured in principle, and this is not an argument against
 ### The control of degeneration
 
 The constant answer "mixed" is 2 of 4; the constant answer "asynchronous" 2 of 4;
-a cold memory that was taught nothing answers with a constant "mixed", 2 of 4
+a cold memory that was not trained on anything answers with a constant "mixed", 2 of 4
 (lines 261–262). With one neighbour arm A exceeds a constant answer **by
 one case**, arm B **by two**. Moreover, the only case of arm A is won by
 the order of the insertion of the pairs: panel 3, beyond the budget, presents the same files in the reverse
-order, and the question won turns over (the score remains 3 of 4, another question
+order, and the question won flips (the score remains 3 of 4, another question
 becomes the right one). Arm B gives 4 of 4 with both orders.
 
-### An obvious logical error of the diagnostics is the second, independent reason of the admission
+### An obvious logical error of the diagnostics is the second, independent reason for the admission
 
 The distance function over the sets of features (lines 275–283) contains two halves
 of one defect: a separate branch "both sets are empty → the distance is zero"
@@ -186,7 +186,7 @@ of the card); for all the other methods the path of the code is byte for byte th
 the processor time, the bytes allocated and the peak of the memory are **not measured** in this
 run; the reason is in the table of measurements next to this (`metrics.json`): the card directly
 forbids adding a warm-up and repetitions beyond its own counters, and a single
-extraction over a line of about a hundred characters lies below the limit of the resolution of a one-time
+extraction over a line of a hundred characters lies below the limit of the resolution of a one-time
 measurement, and a number there would be noise passed off as a measurement.
 
 ---
@@ -213,7 +213,7 @@ a part of this transfer.**
 **The edit changes not only what is answered but also what is learned.**
 
 The product function of the kind of a method names an empty set of features "simple"
-(lines 307–308). So now a one-liner that stands in the place of **THE TARGET** of a training
+(lines 307–308). So now a one-liner in the place of **THE TARGET** of a training
 pair is trained as "simple"; after the edit it will get its real kind,
 "asynchronous", "mixed" and so on. It is measured on the panel of the edges: the asynchronous
 one-liner has the kind "simple" in arm A and "asynchronous" in arm B.
@@ -222,8 +222,8 @@ In the set of the card all the second methods of the files are block ones, there
 is **not covered** by this measurement: the difference of the arms came here only from the side of the question and not from
 the side of the target. This is recorded as a limit of the conclusion.
 
-**The next experiment, executable without conjecture:** a panel where a one-liner stands
-as THE TARGET of a training pair: training files of the kind "a block method, then
+**The next experiment, executable without conjecture:** a panel where a one-liner is
+THE TARGET of a training pair: training files of the kind "a block method, then
 a one-line method", and with the same product function of the kind of a method it is measured how
 the learned labels of the targets and the answers change. The card of this experiment is created by the documentation
 session, not by the executor.

@@ -1,10 +1,10 @@
 # Experiment 76: the prediction of the architect BEFORE the run
 
-Recorded by the parent-architect before the work order was issued. The calculation is made by hand by
-the live code and by the files of the saved start and not by a report of the executor.
+Recorded by the parent-architect before the work order was issued. The calculation is made by hand from
+the live code and from the files of the saved start and not from a report of the executor.
 This file was not passed to the executor.
 
-## What is checked by the disk before the calculation
+## What was checked on disk before the calculation
 
 1. `01.Tokenizer/BpeTokenizer.cs::Decode` lines 139-143: `_vocab` → bytes →
    `Encoding.UTF8.GetString(bytes)`. There is no cutting of the tail at all. So arm A is
@@ -13,7 +13,7 @@ This file was not passed to the executor.
 2. The tokenizer of the start: `"codec": "byte-identity-256"`, `"notBpe": true`,
    `vocabSize` 256, there are no merges. **1 token = exactly 1 byte.** This is the layer on
    which I erred in experiments 74 and 75; now it is read from the file.
-3. `"eos": null`, `"bos": null`, `"separator": null`. There is NO stop by the end of
+3. `"eos": null`, `"bos": null`, `"separator": null`. There is NO stop at the end of
    the answer. The generation goes on to the limit of the length.
 4. The step of the optimiser = 400, confirmed by two independent sources:
    `"optimizerStep": 400` in `preparation.json` and the header `XIIGADWS` of version 2
@@ -39,7 +39,7 @@ match, the terminal `INVALID_START`, without raising the dose.
 
 **Decision 2. How exactly to implement arm B.** A loop "cut off a byte from
 the end until `GetString` becomes valid" is forbidden. On the control `FF 61` such a loop
-will cut off `61`, then `FF`, give out emptiness and HIDE the inner spoiling: this is a direct
+will cut off `61`, then `FF`, give out emptiness and HIDE the inner corruption: this is a direct
 violation of the contract of preservation from the subcase P76.2. The required implementation:
 to take the last bytes, up to 3; to find the rightmost leading byte of a multibyte
 sequence (`C2`–`DF` expects 1 continuation, `E0`–`EF` 2, `F0`–`F4`
@@ -50,7 +50,7 @@ to be deleted. A complete sequence is never touched.
 
 ## A calculation of the bytes by hand
 
-`плюс`: «п» U+043F → `D0 BF`; «л» U+043B → `D0 BB`; «ю» U+044E → `D1 8E`;
+`плюс` ("plus"): «п» U+043F → `D0 BF`; «л» U+043B → `D0 BB`; «ю» U+044E → `D1 8E`;
 «с» U+0441 → `D1 81`. In all **8 bytes**: `D0 BF D0 BB D1 8E D1 81`.
 The first 3 tokens = **`D0 BF D0`** → `п` plus a truncated leading byte.
 
@@ -78,29 +78,29 @@ label, a cut at 3 tokens gives the first letter and one truncated leading byte.
    A = 0 of 4 strictly valid, B = 4 of 4. Replacement characters: A = 4, B = 0.
    Deleted bytes: A = 0, B = 4 (one per row).
 
-4. **There is NO semantic improvement, and this is obliged to be said.** A cut at 3
+4. **There is NO semantic improvement, and this must be said.** A cut at 3
    tokens leaves one letter of the word in BOTH arms: `п` against `п�`, `м`
    against `м�`. Arm B removes the replacement character but does not return the meaning.
    The gain is only on the axis of strict validity and of the number of replacement characters.
 
-5. **The examination will almost certainly NOT be passed.** A generalisation of the rule of the sign to
+5. **The exam will almost certainly NOT be passed.** A generalisation of the rule of the sign to
    new numbers in 400 steps of learning two rows by heart is improbable; experiment 75 on this
    same start gave 2 right of 4, exactly as many as a constant answer gives.
    I predict a constant answer on E1/E2: one and the same learned label for both
-   rows, rather `плюс`.
+   rows, more likely `плюс` ("plus").
 
 6. **A trap of the reporting, named in advance.** The axis of validity may give B
    4 of 4 EVEN when the accuracy of the sign is 2 of 4, because the cut depends only
    on whether the output begins with a Russian letter and not on whether this is the right
    label. The executor is forbidden to pass validity off as rightness. These are two
-   different axes, and in the table they are obliged to stand separately.
+   different axes, and in the table they must be shown separately.
 
 7. **The controls.** `D0` → A "�" (1 replacement character), B empty, 1 byte deleted.
    `D0 BF` → `п` in both, 0 deleted. `F0 9F 98 80` → 😀 in both, 0 deleted.
    `FF 61` → **"�a" in both arms**, 0 deleted: `61` is a full scalar, `FF`
    is not a leading byte. This control is a trap test for the rightness
    of arm B: any emptiness or "a" here means that the forbidden
-   loop is implemented and the spoiling is hidden.
+   loop is implemented and the corruption is hidden.
 
 8. **The budget will agree exactly:** 400 updates, 400 training passes forward and
    backward, 8 generations with a maximum of 10 tokens (not more than 80 forward passes
@@ -112,6 +112,6 @@ label, a cut at 3 tokens gives the first letter and one truncated leading byte.
 That the product is broken in ordinary work: at a full output without a cut there is no tail,
 and a replacement character appears only at an artificial truncation. The frequency
 of the event in the product. A preservation of the meaning: it is lost in both arms. A generalisation
-of the rule of the sign. A benefit on long answers. The behaviour at an inner spoiling
-will not become a corrected one and must not. An independent checker is not involved: in
+of the rule of the sign. A benefit on long answers. The behaviour with an inner corruption
+will not become corrected, and it must not. An independent checker is not involved: in
 this session two executors are permitted without a separate lane of checking.

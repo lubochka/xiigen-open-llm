@@ -1,18 +1,18 @@
 # Experiment 74: the prediction of the architect BEFORE the run
 
 Recorded by the parent-architect before the work order was issued to the executor. The calculation is made
-by hand by the live code of the mechanism and not by a report of the executor.
+by hand from the live code of the mechanism and not from a report of the executor.
 
 ## What is assigned by the card
 
 The subcase "coverage of the markers against an accessible right law"
-(P74.1 in the card `P74-memory-eviction.md`, the acting passport
+(P74.1 in the card `P74-memory-eviction.md`, the current passport
 P74-PRIMARY-01). The lessons are a family of facts of the project Cedar (DOC-FACT) from the common
 file of the sets.
 
 Four lessons: the owner of Cedar → Dana; the status of Cedar → approved; the release of Cedar →
 Friday; the language of Cedar → C#.
-Four examination questions in other words: "Who owns Cedar?" → Dana;
+Four exam questions in other words: "Who owns Cedar?" → Dana;
 «What is Cedar status?» → approved; «When is Cedar released?» → Friday;
 «What language does Cedar use?» → C#.
 
@@ -21,17 +21,17 @@ Arm B is a diagnostic copy in which exactly one saved
 answer is changed: the status approved → cancelled, with the same markers, sizes and
 identifiers of the records. The reader is the trained unit itself and not a data
 structure. The budget: 4 lessons; 4 cold + 4 after the training + 4 on arm A +
-4 on arm B = 16 presentations; new updates after the spoiling: zero.
+4 on arm B = 16 presentations; new updates after the deliberate corruption: zero.
 
-## How the mechanism is arranged (read by the code and not supposed)
+## How the mechanism is arranged (read from the code and not assumed)
 
 The unit of the memory is `KnnLogicalUnit` (the file
 `21.AgentInfrastructure/Logical/KnnLogicalUnit.cs`). A vector of 64 coordinates
 is divided in half: the first 32 are counters of tokens, the last 32 are counters
-of predicates. A token gets into a coordinate by the remainder of its number from 32 and
+of predicates. A token gets into a coordinate by the remainder of its number modulo 32 and
 adds 1.0; a predicate by its own stable hash, and adds 2.0,
 that is, twice as much. Then the vector is normalised, and the search goes by the cosine
-nearness in the index of an approximate search of neighbours. At k=1 the answer becomes
+similarity in the index of an approximate search of neighbours. At k=1 the answer becomes
 the saved answer of the single nearest lesson
 (`_answerSnapshot.ForRead(bestExample.Output)`, lines 378-386).
 
@@ -42,7 +42,7 @@ only appends a warning (line 392). So a refusal is possible in exactly
 two cases: the index is empty (`hits.Count == 0`, lines 372-373, the code
 `NO_KNN_NEIGHBOURS`) or the policy of the ownership of the answer refused at the output.
 
-Second: the tokenizer is trained only on the lessons. Therefore for the examination
+Second: the tokenizer is trained only on the lessons. Therefore for the exam
 wordings a match with a lesson rests on one distinguishing word, and
 the greedy splitting of a word decides everything:
 - "status" and "language" occur in the lessons literally: the same number of the token;
@@ -63,14 +63,14 @@ the greedy splitting of a word decides everything:
    the four questions that has no common distinguishing token with its lesson; the word
    "Cedar" is equally near to all four lessons, therefore the winner
    is determined by a chance coincidence of the hash coordinates and not by the meaning.
-   The other three questions contain a literal token of their lesson and must
+   The other three questions contain a literal token of their lesson and should
    hit exactly.
    This is the risky part of the prediction. If 4 of 4 comes out, then the hash
    of 32 coordinates by chance brought "own" and "owner" into one coordinate, or
    the tokenizer did not single out "own" as a separate token.
 
 3. **Arm A equals the state after the training: 3 right of 4** (the same bytes
-   of the state, the spoiling was not applied).
+   of the state, the corruption was not applied).
 
 4. **Arm B: 2 right of 4.** Exactly one answer fewer, and exactly on the question
    about the status: it will go to the lesson of the status with a high confidence (a literal token
@@ -85,10 +85,10 @@ the greedy splitting of a word decides everything:
 6. **The three other facts in arm B are not erased.** The owner, the release and the language
    are answered in B exactly as in A. The demand of the set is explicit: a change of the status
    is obliged to be a separate new lesson and not to touch the three other facts.
-   If something except the status is spoiled in B, this is a defect of the setting and not
+   If something except the status is spoiled in B, this is a defect of the setup and not
    a result.
 
-7. **Updates after the spoiling: zero.** Arm B is created by an edit of the saved
+7. **Updates after the corruption: zero.** Arm B is created by an edit of the saved
    state and not by a training. The counter of updates of the training in B must equal
    the counter in A.
 
@@ -98,18 +98,18 @@ the greedy splitting of a word decides everything:
    of one or two bytes) and not by the structure. The number of parameters and the number of records
    are the same.
 
-9. **The check of the preservation is performed right after the spoiling, before any
+9. **The check of the preservation is performed right after the corruption, before any
    restoration**: a demand of the passport. If the order in the readings is different,
    the result of the preservation is invalid.
 
 ## What the experiment will not prove, said in advance
 
-This is not a generalisation to unseen data: the examination wordings are different, but
+This is not a generalisation to unseen data: the exam wordings are different, but
 the facts are the same four. The right name of the result is the preservation of a learned
 fact at a substitution of one law and the blindness of the metric of coverage to this substitution.
-The spoiling of the status is a diagnostic intervention and not a training improvement; its aim
-is to be named explicitly. If the coverage does change, the hypothesis is refuted to
-the opposite side, and this too is a result that must be recorded as it is.
+The corruption of the status is a diagnostic intervention and not a training improvement; its aim
+is to be named explicitly. If the coverage does change, the hypothesis is refuted in
+the opposite direction, and this too is a result that must be recorded as it is.
 
 ---
 
@@ -129,11 +129,11 @@ of change of the file and from the claim for the exclusiveness of the start (`cl
 - Item 5, the essence of the experiment. The coverage of the markers did NOT change: 0.75 in both
   arms, the difference is zero. The metric is blind to the substitution of a law.
 - Item 6. The three other facts in arm B are not erased.
-- Item 7. Training updates after the spoiling: zero.
+- Item 7. Training updates after the corruption: zero.
 - Item 8, numerically exact. The size of the state differs by exactly 1 byte
   (6774 against 6773): this is the length of "cancelled" minus "approved". The number of records
   and the number of points in the index of neighbours are the same.
-- Item 9. The check of the preservation passed right after the spoiling, before any
+- Item 9. The check of the preservation took place right after the corruption, before any
   restoration; there was no restoration at all.
 
 **Did NOT come true, and this is my error of calculation and not a defect of the experiment.**
@@ -159,11 +159,11 @@ the markers of the lesson and set the address. Therefore the splitting of the wo
 nothing. The subcase is called "coverage of the markers": the markers are the main thing
 in it, and this should have stopped my text calculation at once.
 
-The conclusion for the next predictions: before counting the behaviour of an address,
+The conclusion for the next predictions: before calculating the behaviour of an address,
 to write out ALL the layers of the address with their weights and to check which layer dominates.
 
-**What the experiment showed beyond my prediction.** I did not predict that the own
-confidence of the unit would turn out to be blind too: the wrong answer is given out with the same
+**What the experiment showed beyond my prediction.** I did not predict that the unit's own
+confidence would turn out to be blind too: the wrong answer is given out with the same
 confidence 0.7483 and with the same neighbour found `cedar-status` as the right one.
 The confidence threshold would not have caught this substitution either. This is an observation of the executor
 and not mine, and I record this honestly.

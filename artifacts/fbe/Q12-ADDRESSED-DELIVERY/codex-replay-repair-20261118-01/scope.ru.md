@@ -1,0 +1,15 @@
+# Addressed repair of the repeated confirmation — 18 November 2026
+
+Phase PRODUCT_REPAIR. Worker /root/repair_active_revision, without child executors and Git mutations. Direct assignment of root: complete the partial 601a534, native Train0; a transient repeated Resolve after a successful stub Train and the existing replay/Publish/v1 limits. A real change of owner, corpus arrays, predicate_ids and continuation of the original learner are outside the slice.
+
+Starting HEAD3d694d6c6107ed8cd51c1f229692c864012b13f4; exact blobs of the two files in base-identity.json. The ordinary caller KnnAnsweredDeliveryLedger.ApplyConfirmedCorrectionAsync creates the material from the saved output and calls coordinator.ApplyAsync. The coordinator reads applied/attempt and reconciles the material before Train. Journal writes the attempt separately from the delivery; writing an outcome is not an application.
+
+Selected methods of the class LlmFromScratch.Tests.ExperimentFixes.KnnAddressedCorrectionTests: CompletedDeliveryDoesNotTrainAgain; FailedApplicationLeavesLessonApplicableWithoutDedupMark; PublicationOfAnotherOwnerIsRefused; TransientOwnerRecheckFailureDoesNotTrainAgain; LegacyReceiptWithoutMaterialBindingRefusesReplay. Discovery must give 1 red / 5 green. Native preparation is deferred until OwnerOneUnit/OwnerTwoUnit is read and is reachable only from two unselected native methods through NewNativeRegistry. Constructor/class fixture makes no new native calls; rg over Tests found no ModuleInitializer/AssemblyFixture/AssemblyInitialize/other new AddressedCorrectionNativePanel.
+
+One preliminary red — only the transient one on the original product; then one final series of five. Planned stub Train/Publish green7/5; red separately, according to the actual completion. Native0, optimizer N/A. No new science, corpus or mutation. An external parallel session changes comments/licence; its files are preserved.
+
+The new fixture v1 is a literal small record of the former Render from c012121e27a188cc8eb18fe34a92ae573e1c879c. The materialBinding field is absent; the old fieldsDigest is calculated under the former length-prefixed UTF8 contract. Runtime must pass the legacy reader and preserve the bytes on a replay refusal.
+
+Saving of raw receipts is enabled by the variable XIIGEN_ADDRESSED_CORRECTION_EVIDENCE_ROOT only for the selected runs; ordinary temporary runs still remove their own journal. The red/green files and the commands have separate names. Connection of the build with the sources: the standard ProjectReference, 53 projects/1846compiler inputs; the real csc commands in build-stdout.log, DLL/PDB separately after the build.
+
+Fresh full rereading of my own: local/canonical AGENTS, CLAUDE, 120, executor prompt, main12, QA7+debug, 45/46, the full 74; the coordinator and the tests with helpers/fixtures to EOF. There were automatic context compactions, and truncations were restored; simultaneous storage of all raw files is not claimed. The parent's reading was not counted as my own. The historical full native programs of the card were not selected.

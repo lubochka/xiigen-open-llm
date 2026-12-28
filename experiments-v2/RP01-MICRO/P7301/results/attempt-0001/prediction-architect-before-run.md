@@ -13,10 +13,10 @@ The fingerprint of the card: `bc92fbfd983b511c848e797c5027d3f9dd9370c78e93005372
 ## What the mechanism is and what the one factor is
 
 The original mechanism is a small neural network that predicts the next predicate
-(`35.ExperimentsV2/Core/ProbeNeuralNetwork.cs`, 215 lines at the tip of the server).
+(`35.ExperimentsV2/Core/ProbeNeuralNetwork.cs`, 215 lines at the head on the server).
 The input now is **the number of the token** by which a row of the table of embeddings is taken
-(`_embed[currentToken, j]`, lines 73–75). Then come a hidden layer of 32 with a cut of the
-negative values, an output layer for 6 classes, softmax and the
+(`_embed[currentToken, j]`, lines 73–75). Then come a hidden layer of 32 with the
+negative values cut off, an output layer for 6 classes, softmax and the
 cross-entropy, an ordinary step of gradient descent without momentum. A row of the embedding
 is updated only for the presented token (lines 164–166).
 
@@ -33,7 +33,7 @@ project A, project B, an unknown project.
 Why exactly a sum and not a concatenation: with one hot bit in the first 6 coordinates
 and zeros in the last 3 this formula gives `emb = E[current]`, **literally the same
 number** as the original lookup in the table. That is, arm A remains the original
-mechanism by the form of the computation and not a remake of it. A concatenation would have required
+mechanism in the form of the computation and not a remake of it. A concatenation would have required
 another shape of the model and would have violated the requirement of the card "the same shape of the model".
 
 - **Arm A:** the last 3 coordinates are always 0. This is the card's definition of A for
@@ -49,7 +49,7 @@ is different from that of the 6×32 matrix in the product. So the absolute numbe
 the numbers of the product; only the difference of A against B is a measurement. Both arms create
 the weights in the same way, therefore the one factor between the arms is preserved.
 
-## The data (the set SEQ-CODE, compared with the tip of the server)
+## The data (the set SEQ-CODE, compared with the head on the server)
 
 The vocabulary of the set: 0=NULL_CHECK, 1=RETURN, 2=LOAD, 3=SAVE, 4=CALL, 5=AWAIT.
 
@@ -65,7 +65,7 @@ neighbours inside a file, 12 pairs in all:
 
 The exam on disjoint files, the reference: (A,0)→1; (A,2)→3; (B,0)→3; (B,4)→5.
 
-**A deliberate conflict.** Without the feature of the project token 0 has two lawful
+**A deliberate conflict.** Without the feature of the project, token 0 has two lawful
 continuations: 1 in project A (2 observations) and 3 in project B (2 observations),
 an even tie. Token 3 also has two: 2 in project A (1 observation) and 0 in
 project B (1 observation), an even tie. The other four tokens are unambiguous.
@@ -78,19 +78,19 @@ Arm A gives **one** answer to each token, while the conflicting tokens require t
 different ones. Therefore, regardless of which side of the tie wins:
 
 - **The exam: arm A = 3 of 4.** Exactly one of the two conflicting exam
-  requests must fall; the two non-conflicting ones ((A,2)→3 and (B,4)→5) should be
+  requests must fail; the two non-conflicting ones ((A,2)→3 and (B,4)→5) should be
   learned in 2400 updates.
 - **The control of the lessons: arm A = 9 of 12.** Token 0: 2 rows of 4 are right. Token 3:
   1 of 2 is right. Tokens 1, 2, 4, 5: all 6 are right. In total 2+1+6 = 9.
 - **Arm B = 4 of 4 and 12 of 12.** The feature of the project makes the pairs
   (project, token) distinguishable, 32 hidden neurons and 2400 updates are sufficient
   for this.
-- **Acquired by B over A: 4 rows. Lost: 0.** One of the exam and three
-  of the control.
+- **Acquired by B over A: 4 rows. Lost: 0.** One exam row and three
+  control rows.
 - **The ceiling of a constant answer.** The exam: the most frequent reference is SAVE, 2 of 4 →
   the ceiling 2/4. The control of the lessons: the references 1,0,1,3,2,3,3,0,3,5,4,5, the most frequent one,
   SAVE, occurs 4 times → the ceiling 4/12. Both arms must exceed it,
-  otherwise the signal is a tie of a constant answer and not a real result.
+  otherwise the signal is a tie with the constant answer and not a real result.
 
 ### The direction of the tie (a separate, riskier prediction)
 
@@ -104,13 +104,13 @@ the last presentation of token 0 is (0→3) from f3 (the ninth pair), and of tok
 (3→0) from f3 (the eighth pair). The next three pairs of f4 touch tokens 4 and 5 and do not change
 the row of the embedding of token 0.
 
-So the exam row that falls is **(A, NULL_CHECK), the reference RETURN,
+So the exam row that fails is **(A, NULL_CHECK), the reference RETURN,
 the answer SAVE**.
 
 **This is opposite to experiment 72.** There the same tie on the same data was decided
 by choosing the first one in the order of enumeration in the dictionary, and the request
-(B, NULL_CHECK) fell. Here the mechanism is different, a gradient with freshness, and what
-must fall is a request of project A. If the run shows the opposite, my explanation of
+(B, NULL_CHECK) failed. Here the mechanism is different, a gradient with freshness, and what
+must fail is a request of project A. If the run shows the opposite, my explanation of
 the direction of the tie is wrong, while the strong numbers 3/4 and 9/12 will remain in
 force.
 
@@ -146,14 +146,14 @@ force.
 
 1. The card is not changed: the fingerprint after the run equals the fingerprint before.
 2. The product files `ProbeNeuralNetwork.cs` and `E31ContinuousLoopV2.cs`
-   are byte for byte the same as at the tip of the server: the experiment does not edit them.
+   are byte for byte the same as at the head on the server: the experiment does not edit them.
 3. The line-by-line comparison of the copies: the difference of arm B from arm A is only the filling of the three
    coordinates of the project. The shape of the model, the seeds, the order of the pairs, the number of updates,
    the expression of the choice of the answer are not rewritten.
 4. The initial weights of both arms are identical: compare the fingerprint of the serialized
    state before the training, it must match.
 5. The sum of the counters of updates = 2400 per arm; 40 prediction calls in all.
-6. The accuracy is recounted by me independently from the line-by-line journal of all 40
+6. The accuracy is recounted by me independently from the line-by-line log of all 40
    calls and not taken from the summary.
 7. The ceilings of a constant answer are counted and exceeded; if not, the signal is not
    real.
@@ -161,7 +161,7 @@ force.
 9. In arm A the answer to the "unknown project" equals its ordinary answer.
 10. The return codes of the build and of the run are 0, there is one run, the claim to exclusivity with
     the number of the process is in place.
-11. The report is in Russian, by the frame of the card, with separate
+11. The report is in Russian, following the scaffold of the card, with separate
     `execution_status` / `learning_validity` / `hypothesis_status`.
 12. The report says directly: this is the return of a learned law at a collision of inputs
     and not generalisation to an unseen input; and that there is no refusal in the mechanism.

@@ -1,26 +1,26 @@
 # P70-PRIMARY-01 (P70.1, profile D08): the converter of a pair was throwing out the guilty owner, and two different lessons became one
 
-Domain: orchestration (the analysis and correction of execution traces). Executor: Opus 5, the mode Extra UltraCode (`opus` / effort `max`), by a direct word of Luba in the current session.
+Domain: orchestration (the analysis and correction of execution traces). Executor: Opus 5, the mode Extra UltraCode (`opus` / effort `max`), at Luba's direct word in the current session.
 Checker: the check was not performed. An independent check is made by the parent architect after this report; I do not call a self-check a check.
 execution_status: **COMPLETED**.
 learning_validity: **VALID_FOR_NAMED_UNIT**; the unit is `KnnLogicalUnit&lt;string,string&gt;` (`21.AgentInfrastructure/Logical/KnnLogicalUnit.cs`); the raw before is `before.json` (there is no trained instance, 4 named refusals), the raw after is `arms.json` (the passports and the memory of both arms) and `after.json` (all 18 outputs).
 hypothesis_status: **SUPPORTED_FOR_NAMED_METRIC**: for the indicator "number of distinguishable vectors of the training inputs", for the indicator "number of reachable lessons of the memory" and for the accuracy on this panel of 4 lessons.
-Sources: the passport `docs/plans/replanning-possible-diffs/experimets/cards/P70-wikitrace-context.md` (sha256 `1ea828104fe2a4a0030efb873ffd7047f1073299c431b632fae1a4be86f8a858`, the same before and after the work: the card was not changed); the readings `before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json`, `step-journal.json`, `build.out.txt`, `run.out.txt`; the frozen prediction `замороженное-предсказание.md` (sha256 `2ea8cbd3efe7896d8fd0b82f3eaffc168bd6dc6cbc14ea0eaf6ae43f75d3b281`, written before the first run and not edited). The command: `pwsh -NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P7001/Run-Experiment.ps1`; the return codes: the build 0, the run 0, the script 0.
+Sources: the passport `docs/plans/replanning-possible-diffs/experimets/cards/P70-wikitrace-context.md` (sha256 `1ea828104fe2a4a0030efb873ffd7047f1073299c431b632fae1a4be86f8a858`, the same before and after the work: the card was not changed); the readings `before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json`, `step-journal.json`, `build.out.txt`, `run.out.txt`; the frozen prediction `замороженное-предсказание.md` (sha256 `19c16e5075294aee982d935fa0fdcd345b715572fc7690039946242eeb1d5f34`, written before the first run and not edited). The command: `pwsh -NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P7001/Run-Experiment.ps1`; the return codes: the build 0, the run 0, the script 0.
 
 ## What was changed
 
 One factor: the preparation of the training input, that is, the section **before** the training on which the training entirely depends.
 
-The source method: `42.ProjectWikiDomain/WikiTraceAggregatorTrainingPipeline.cs`, the method `ToDpoMetricPair`, lines 112–140 (the sha256 of the file at the moment of the run is `53e7aa3afb1914b0a60d0757e392d2307ec6c30a1129057b7f6e4dfaae76ab5b`). It assembles a training triple "request, right answer, rejected answer" from an analysis pair, but it reads only two fields of it: `pair.PairId` and `pair.RejectedType`. The fields `pair.A` (the source trace), `pair.Chosen` (the right correction) and `pair.Rejected` (the wrong correction) of the record `WikiTraceAggregatorDpoPair` (`ProjectWikiDomainModels.cs`, lines 1471–1481) are not used a single time.
+The source method: `42.ProjectWikiDomain/WikiTraceAggregatorTrainingPipeline.cs`, the method `ToDpoMetricPair`, lines 112–140 (the sha256 of the file at the moment of the run is `53e7aa3afb1914b0a60d0757e392d2307ec6c30a1129057b7f6e4dfaae76ab5b`). It assembles a training triple "request, right answer, rejected answer" from an analysis pair, but it reads only two fields of it: `pair.PairId` and `pair.RejectedType`. The fields `pair.A` (the original trace), `pair.Chosen` (the right correction) and `pair.Rejected` (the wrong correction) of the record `WikiTraceAggregatorDpoPair` (`ProjectWikiDomainModels.cs`, lines 1471–1481) are not used a single time.
 
 **Arm A** is the present form: only the type of the error gets into the request, by the template `DEFECT_TYPE_{type}`; the owner is not in the request at all.
-**Arm B** is the repair: the same skeleton, the same markers of correctness, the same order of words, the same word-piece vocabulary of 320, the same budget; the source fields of the pair are returned into the same fields of the template: the trace `pair.A` into the field of the request (the owner, the error in the canonical order), `pair.Chosen` into the field of the right answer, `pair.Rejected` into the field of the rejected one. Every source field returned into its own field, therefore the reference of the answer did not get into the request.
+**Arm B** is the repair: the same skeleton, the same markers of correctness, the same order of words, the same word-piece vocabulary of 320, the same budget; the original fields of the pair are returned into the same fields of the template: the trace `pair.A` into the field of the request (the owner, the error in the canonical order), `pair.Chosen` into the field of the right answer, `pair.Rejected` into the field of the rejected one. Every original field returned into its own field, therefore the reference of the answer did not get into the request.
 
 Where a lesson writes the skill and who reads it: both copies of the converter → 4 lessons → `KnnLogicalUnit.Train` (the memory of the unit: the word-piece vocabulary, the neighbour index, the mapping of answers) → the ordinary output `ExecuteAsync` of the same instance. This is a real training of the memory of the unit; it has no neural gradients by construction, and "0 neural updates" does not mean here "there was no training".
 
 The product code is not changed by a single line: both converters are copies inside the host of the experiment `experiments-v2/RP01-MICRO/P7001`.
 
-**Next to it in the same project there is a working pattern of the reverse behaviour.** `42.ProjectWikiDomain/CrossStackBusinessFlowGraphTrainingPipeline.cs`, the method `ToMetricRows`, lines 702–707, assembles the same triple `ProjectWikiDpoMetricPair`, but it puts the source trace `pair.A` directly into the field of the request and adds the numbers of the required paths and of the evidence to both answers. So the loss of the context is a peculiarity of exactly the converter of the trace analysis, and it is neither a common technique of the project nor a limitation of the format of the triple.
+**Next to it in the same project there is a working pattern of the reverse behaviour.** `42.ProjectWikiDomain/CrossStackBusinessFlowGraphTrainingPipeline.cs`, the method `ToMetricRows`, lines 702–707, assembles the same kind of triple `ProjectWikiDpoMetricPair`, but it puts the original trace `pair.A` directly into the field of the request and adds the numbers of the required paths and of the evidence to both answers. So the loss of the context is a peculiarity of exactly the converter of the trace analysis, and it is neither a common technique of the project nor a limitation of the format of the triple.
 
 ## What it was checked on
 
@@ -57,25 +57,25 @@ Lessons 1 and 2 match byte for byte, while their right answers are different (`r
 [4] CODE_TRACE_DPO DEFECT_TYPE_WRONG_ORDER owner=verifier; error=wrong_order choose complete source grounded …
 ```
 
-**The budget.** Planned by the passport: 8 lessons; 20 observations (4 cold + 4 exam × 2 arms + 4 checks of the training × 2 arms). Actually: 8 lessons; 4 cold observations (0 output calls, these are refusals of the training) + 16 output calls = exactly the 20 observations of the passport. **Beyond the budget there are 2 output calls** for the negative control assigned by the obligatory control of the parent's work order; they are listed separately and not included in the main result. In total 22 observations, 18 output calls.
+**The budget.** Planned by the passport: 8 lessons; 20 observations (4 cold + 4 exam × 2 arms + 4 checks of the training × 2 arms). Actually: 8 lessons; 4 cold observations (0 output calls, these are refusals of the training) + 16 output calls = exactly the 20 observations of the passport. **Beyond the budget there are 2 output calls** for the negative control that the parent's work order assigned as an obligatory control; they are listed separately and not included in the main result. In total 22 observations, 18 output calls.
 
 ## What came out
 
 | Indicator, unit and scope | A before | A after | B before | B after | Change and meaning |
 |---|---:|---:|---:|---:|---|
-| Reachable lessons of the memory, pcs of 4 (**the main result**) | there is no instance | **2** | there is no instance | **4** | +2. In arm A lessons 2 and 4 were not returned by any of the 8 requests: exactly half of the trained memory is unreachable, and this is deterministic |
-| Distinguishable vectors of the training inputs, pcs of 4 lessons (**the primary measurement of the loss**) | there is no instance | **2** | there is no instance | **4** | +2. Two lessons of four in arm A have an identical vector with different answers: the distinguishing information is lost before the training |
-| Training inputs distinguishable byte for byte, pcs of 4 | there is no instance | 2 | there is no instance | 4 | +2, the same loss at the level of the text |
-| Accuracy, check of the training, right of 4 | there is no instance | 2 | there is no instance | 4 | +2. The count 2 in arm A is deterministic: both requests of an identical pair return one record of the memory, exactly one can match |
-| Accuracy, exam (the fields of the trace the other way round), right of 4 | there is no instance | 2 | there is no instance | 4 | +2, the same deterministic count |
-| Exam inputs that matched the training ones byte for byte, of 4 | not applicable | **4** | not applicable | **0** | −4. In arm A the exam is physically not an independent presentation |
-| A substitution of the reference into the training input, pcs | not applicable | 0 | not applicable | 0 | 0 in both arms, the requirement is met |
-| Refusals `NO_KNN_NEIGHBOURS` / `INPUT_REQUIRED` / of the policy of the ownership of the answer, pcs | not applicable | 0 / 0 / 0 | not applicable | 0 / 0 / 0 | there are no refusals after the training |
-| Cold observations: the named refusal `TRAINING_EXAMPLES_REQUIRED`, pcs | 4 | — | 4 | — | there is no trained instance; this is not a zero accuracy |
-| Time of training the memory, ms | not applicable | 144.243 | not applicable | 9.096 | I do not declare a cause: arm A went first and paid for the warm-up of the runtime |
+| Reachable lessons of the memory, count out of 4 (**the main result**) | there is no instance | **2** | there is no instance | **4** | +2. In arm A lessons 2 and 4 were not returned by any of the 8 requests: exactly half of the trained memory is unreachable, and this is deterministic |
+| Distinguishable vectors of the training inputs, count out of 4 lessons (**the primary measurement of the loss**) | there is no instance | **2** | there is no instance | **4** | +2. Two lessons of four in arm A have an identical vector with different answers: the distinguishing information is lost before the training |
+| Training inputs distinguishable byte for byte, count out of 4 | there is no instance | 2 | there is no instance | 4 | +2, the same loss at the level of the text |
+| Accuracy, check of the training, right out of 4 | there is no instance | 2 | there is no instance | 4 | +2. The count 2 in arm A is deterministic: both requests of an identical pair return one record of the memory, exactly one can match |
+| Accuracy, exam (the fields of the trace the other way round), right out of 4 | there is no instance | 2 | there is no instance | 4 | +2, the same deterministic count |
+| Exam inputs that matched the training ones byte for byte, out of 4 | not applicable | **4** | not applicable | **0** | −4. In arm A the exam is physically not an independent presentation |
+| A substitution of the reference into the training input, count | not applicable | 0 | not applicable | 0 | 0 in both arms, the requirement is met |
+| Refusals `NO_KNN_NEIGHBOURS` / `INPUT_REQUIRED` / of the policy of the ownership of the answer, count | not applicable | 0 / 0 / 0 | not applicable | 0 / 0 / 0 | there are no refusals after the training |
+| Cold observations: the named refusal `TRAINING_EXAMPLES_REQUIRED`, count | 4 | — | 4 | — | there is no trained instance; this is not a zero accuracy |
+| Time of training the memory, ms | not applicable | 144.243 | not applicable | 9.096 | I do not declare the factor the cause: arm A went first and paid for the warm-up of the runtime |
 | Bytes allocated at the training | not applicable | 611 424 | not applicable | 802 216 | **+190 792 bytes (+31 %) is the measured price of the repair** |
 | Occupied cells of the token half (width 32) | not applicable | 29 | not applicable | 29 | the same |
-| Distinguishable numbers of word pieces, pcs | not applicable | 48 | not applicable | 61 | +13: the text of arm B is longer |
+| Distinguishable numbers of word pieces, count | not applicable | 48 | not applicable | 61 | +13: the text of arm B is longer |
 | Cells with a collision / the maximum depth | not applicable | 16 / 3 | not applicable | 21 / 4 | there are more collisions, but they did not destroy the distinguishability of the vectors |
 
 The cost of a real training transition: A = 144.243 ms and 611 424 bytes, B = 9.096 ms and 802 216 bytes; B − A = −135.147 ms (I do not attribute it to the factor) and +190 792 bytes.
@@ -105,7 +105,7 @@ The layers of a neural model are not applicable: there is no neural model in thi
 | exam | B | exam-3 | reorder parser | reorder parser | yes | 1.0 | train-3 |
 | exam | B | exam-4 | reorder verifier | reorder verifier | yes | 1.0 | train-4 |
 
-In arm A the construction of the loss itself is well visible: four different questions received only two different nearest lessons, `train-1` and `train-3`. The lessons `train-2` and `train-4` did not come back a single time.
+In arm A the very mechanism of the loss is clearly visible: four different questions received only two different nearest lessons, `train-1` and `train-3`. The lessons `train-2` and `train-4` did not come back a single time.
 
 The cold group, 4 observations: there is no answer, the named refusal `TRAINING_EXAMPLES_REQUIRED`, there is no trained instance.
 
@@ -115,7 +115,7 @@ The cold group, 4 observations: there is no answer, the named refusal `TRAINING_
 
 The frozen prediction was written before the run and was not edited. **It matched completely, all six numbers:** distinguishable inputs 2 against 4, distinguishable vectors 2 against 4, the check of the training 2/4 against 4/4, the exam 2/4 against 4/4, matches of the exam with the training inputs 4/4 against 0/4, a substitution of the reference 0 in both arms. The cold refusals (4 × `TRAINING_EXAMPLES_REQUIRED`), the zero refusals after the training and the confidence of about 1.0 matched too.
 
-There are no divergences from the prediction. The predicted explanation of the mechanism was confirmed separately: **in arm B all four exam answers received a confidence of exactly 1.0, although the text of the exam does not match the training one in any of the four cases.** The confidence is a cosine between unit vectors, so the exam vector is exactly equal to the training one, although the fields of the trace are rearranged. This is a direct measured confirmation that the token half of the vector (`KnnLogicalUnit.cs`, lines 462–467) is a counter `вектор[|номер кусочка| % 32] += 1` (the cell of the vector that is chosen by the number of the piece grows) without a position: the order of the fields is invisible to the model.
+There are no divergences from the prediction. The predicted explanation of the mechanism was confirmed separately: **in arm B all four exam answers received a confidence of exactly 1.0, although the text of the exam does not match the training one in any of the four cases.** The confidence is a cosine between unit vectors, so the exam vector is exactly equal to the training one, although the fields of the trace are rearranged. This is a direct measured confirmation that the token half of the vector (`KnnLogicalUnit.cs`, lines 462–467) is a counter `vector[|piece number| % 32] += 1` without a position: the order of the fields is invisible to the model.
 
 An honest narrowing of the claim follows from this: **arm B won by the mere presence of the owner token and not by the canonical order of the fields.** The passport named the order "owner, error" part of the repair; the measurement shows that the order makes no contribution.
 
@@ -133,7 +133,7 @@ What is changed by this edit and what is not: only the text of the interpretatio
 
 **The main gain is the reachability of the trained memory: 2 of 4 lessons against 4 of 4.** In arm A the lessons `train-2` and `train-4` were not returned by any of the eight requests: **exactly half of the trained memory is dead, and this is deterministic.** Which lesson of each pair exactly will turn out to be dead is random, but that exactly one is dead in each pair is not random at all: two lessons with an identical vector and different answers share one point of the memory, and the second of them is unreachable by construction. This statement is stronger than accuracy: it says not "the model sometimes makes mistakes" but "part of the taught knowledge is physically impossible to get back". In arm B all four lessons are reachable.
 
-**The gain by the primary measurement of the loss:** the number of distinguishable vectors of the training inputs 2 → 4 of 4 lessons. The indicator is deterministic: the vector is completely determined by the text, the word-piece vocabulary and the folding modulo 32, randomness does not enter it. By this indicator the hypothesis P70.1 is supported.
+**The gain on the primary measurement of the loss:** the number of distinguishable vectors of the training inputs 2 → 4 of 4 lessons. The indicator is deterministic: the vector is completely determined by the text, the word-piece vocabulary and the folding modulo 32, randomness is not part of it. By this indicator the hypothesis P70.1 is supported.
 
 **The gain in accuracy:** the check of the training 2/4 → 4/4, the exam 2/4 → 4/4 on this panel. Both counts are deterministic, see the section "The corrected interpretation".
 
@@ -143,7 +143,7 @@ What is changed by this edit and what is not: only the text of the interpretatio
 
 ## The limit of the conclusion and the candidate of a change
 
-**What the measurement proves.** On the assigned panel of 4 lessons the present converter of a pair loses the only field that distinguishes two guilty owners with one type of error. The trainable unit physically cannot learn to tell them apart: two lessons receive an identical vector with opposite right answers, share one point of the memory, and one of the two becomes unreachable. Restoring the source fields of the pair into the same fields of the template returns this distinction.
+**What the measurement proves.** On the assigned panel of 4 lessons the present converter of a pair loses the only field that distinguishes two guilty owners with one type of error. The trainable unit physically cannot learn to tell them apart: two lessons receive an identical vector with opposite right answers, share one point of the memory, and one of the two becomes unreachable. Restoring the original fields of the pair into the same fields of the template returns this distinction.
 
 **What the measurement did NOT prove.**
 
@@ -155,12 +155,12 @@ What is changed by this edit and what is not: only the text of the interpretatio
 6. **The order of the fields makes no contribution**, see the section "The prediction against the fact". The repair should be justified by the presence of the fields and not by their canonical order.
 7. The experiment checked the preparation of the input and the training of the memory of the unit. It did not check the product path `ProjectWikiDpoMetricRunner` and did not touch the product code, the product tests and Git.
 
-**The exact source method and the proposed candidate for a change** (the decision is Luba's, the main code is not changed automatically):
+**The exact source method and the proposed candidate for a change** (the decision belongs to Luba, the main code is not changed automatically):
 
-The file `42.ProjectWikiDomain/WikiTraceAggregatorTrainingPipeline.cs`, the method `ToDpoMetricPair`, lines 112–140. Now only `TokenSafe(pair.RejectedType)` is substituted into the template. It is proposed to return the source fields of the pair into the same fields of the template, on the pattern of the already working neighbour `CrossStackBusinessFlowGraphTrainingPipeline.ToMetricRows` (lines 702–707) of the same project:
+The file `42.ProjectWikiDomain/WikiTraceAggregatorTrainingPipeline.cs`, the method `ToDpoMetricPair`, lines 112–140. Now only `TokenSafe(pair.RejectedType)` is substituted into the template. It is proposed to return the original fields of the pair into the same fields of the template, on the pattern of the already working neighbour `CrossStackBusinessFlowGraphTrainingPipeline.ToMetricRows` (lines 702–707) of the same project:
 
 - in the field of the request: `pair.A` right after the marker `DEFECT_TYPE_{type}`;
 - in the field of the right answer: `pair.Chosen` right after the same marker;
 - in the field of the rejected answer: `pair.Rejected` right after the same marker.
 
-The markers of correctness, their order, the word-piece vocabulary and the budget do not change. The expected price by the measurement of this experiment is approximately +31 % of the memory allocated at the training because of the longer training text. I do not propose to transfer the change into the main code without a separate decision of Luba and do not transfer it myself.
+The markers of correctness, their order, the word-piece vocabulary and the budget do not change. The expected price according to the measurement of this experiment is approximately +31 % of the memory allocated at the training because of the longer training text. I do not propose to transfer the change into the main code without a separate decision of Luba and do not transfer it myself.

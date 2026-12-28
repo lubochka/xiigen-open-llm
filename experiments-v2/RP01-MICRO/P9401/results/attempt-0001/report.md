@@ -9,8 +9,8 @@ The training is valid for the named unit. The hypothesis is confirmed for
 the named measure. No independent check was performed.
 
 **The passport does not assign a check profile**: it lists the applicable subcases
-for each profile and pins none. By the assigned data the executor
-took the profile of the choice of an intention and a route and called this **his own classification and
+for each profile and pins none. Judging by the assigned data, the executor
+took the profile of the choice of an intention and a route and called this **its own classification and
 not an assignment of the passport**. It is recorded so.
 
 ## What was changed: one factor
@@ -20,7 +20,7 @@ a set of typed references to abilities. Arm A puts only the first reference
 of the set, arm B the whole set ordered by a byte-by-byte comparison
 of the identifiers. Nothing else differs.
 
-The product mechanism was executed as a real one, by a reference to the project: the trainable
+The real product mechanism was executed, through a reference to the project: the trainable
 unit of the nearest neighbours (`21.AgentInfrastructure/Logical/KnnLogicalUnit.cs`:
 the training in line 160, the output in 351, the building of the vector 454–488), inside it
 a real vocabulary of pieces of words (`01.Tokenizer/BpeTokenizer.cs:42`) and a real
@@ -34,18 +34,18 @@ The new logic of the experiment is only an adapter that decides what a lesson pu
 The warning of the audit about the chain "the parsing of a source → the prediction of kinds →
 the setting of a grammar filter → the training of the filter" does **not
 refer** to this chain: there is neither a parsing of source code nor a grammar filter in the path.
-But the conclusion is applied to the own path, and this is the main thing:
+But the conclusion is applied to the executor's own path, and this is the main thing:
 
 - **There is a training here, and it is called a training and not a preparation of inputs.**
   The learned vocabulary of pieces of words arises INSIDE one call of the training
   of the unit (`KnnLogicalUnit.cs:252`) and nowhere else. Two trainings, one per
-  arm, eight receptions of lessons. The ordered volume of the vocabulary is 320, actually
+  arm, eight lesson intakes. The ordered volume of the vocabulary is 320, actually
   **278** were learned: the training broke off before the limit, because no pairs for a merge
   were left.
 - **The parsing of a text into tokens is not a training, and this is proved by a fingerprint.**
   The state of the vocabulary before nine parsings and after them is one and the same fingerprint.
   The application of the merges only reads the table.
-- There are zero neural updates: this unit has no weights of a model, no low-rank further training and
+- There are zero neural updates: this unit has no weights of a model, no low-rank continued training and
   no optimiser.
 - A limit is named: the fingerprint is taken from **a twin** of the vocabulary trained on the same
   text, because the private state of the unit is not accessible from outside.
@@ -68,7 +68,7 @@ a prediction of the model.
 | Indicator | Cold | Arm A | Arm B | Threshold of degeneration |
 |---|---:|---:|---:|---:|
 | Whole sets matched, of 5 | 0 | **3** | **5** | **2** |
-| Completeness by references (of 6) | 0 | 0.6667 | **1.0** | 1.0 is reachable by a constant answer |
+| Recall by references (of 6) | 0 | 0.6667 | **1.0** | 1.0 is reachable by a constant answer |
 | Precision by references | — | 1.0 | 1.0 | 0.75 for a constant answer |
 | Nodes actually called | 0 | 5 | 8 | the ceiling of the card is 16 |
 | The empty set remained explicitly empty | — | yes | yes | — |
@@ -86,20 +86,20 @@ the text of the question is literally equal to the training one.
 the pair "neighbour chosen, confidence" matched in the arms: five matches of five.
 This is essential, because the source of randomness of the index of neighbours is common and
 uninitialised, that is, the levels of the nodes in the arms are certainly different, and the answer
-is the same all the same. Repetitions of the fifth question gave the same neighbour, the same confidence,
-the same answer. The inventories of the trained models matched in all the significant fields.
+is still the same. Repetitions of the fifth question gave the same neighbour, the same confidence,
+the same answer. The manifests of the trained models matched in all the significant fields.
 
 The cost consists of observations **without an established reason**: the time of the training is 169.415 ms
 for arm A against 0.556 ms for arm B (arm A went first, this is almost certainly
 the primary warm-up of the common path; there was no separate control); allocated for
 the training: 70 640 and 69 712 bytes; for the five questions 32 568 and 34 008 bytes: arm B
 takes 1 440 bytes more, the direction can be explained (six references against four,
-the policy of ownership copies the array both at the reception and at the output), but one run
-is not enough for a reason. The peak of the working set of the process is 37 879 808 bytes, the whole
+the policy of ownership copies the array both on intake and on output), but one run
+is not enough to establish the cause. The peak of the working set of the process is 37 879 808 bytes, the whole
 program 0.877 s. The build 48.1 s of 600, the run 2.9 s of 900, the entry point 86.4 s
 of 1800.
 
-The budget: ten real accesses are assigned, actually twelve,
+The budget: ten real calls are assigned, actually twelve,
 **two** beyond the budget: they are declared separately and not dissolved. The permitted
 level of the hierarchy of the training is a logical unit; the executed depth is one
 level. The vocabulary of pieces of words, the index of neighbours, the policy of ownership and the adapter
@@ -107,14 +107,14 @@ are named internal details and not levels.
 
 ## The prediction against the fact
 
-The prediction is recorded in a separate file before the first build, the numbers are counted by
+The prediction is recorded in a separate file before the first build, the numbers are computed from
 the live code. **All thirteen items agreed**, including the exact ones: the refusal of the policy
 by default with exactly the named code; the volume of the learned vocabulary in the predicted
-window 274–281 (the fact is 278); the confidence 1.0 on the four training questions; and
+window 274–281 (actual 278); the confidence 1.0 on the four training questions; and
 **the confidence of exactly 0.5774 on the rearranged question**: it is derived from
-the construction of the code as two divided by two roots of three, because the division into
+the construction of the code as two divided by two times the root of three, because the division into
 pieces leaves a leading space, the rearranged word was not a training piece,
-there is no pair "a space plus the first letter" in the corpus, so it will be parsed into two
+there is no pair "a space plus the first letter" in the corpus, so it will be tokenized into two
 tokens; the actual tokens matched the predicted ones, there are exactly two in common with the first
 lesson.
 
@@ -128,9 +128,9 @@ of the model.
 ## The gains and the deteriorations
 
 The gain: with one and the same learned search and the same memory the keeping of the full
-set gives five sets of five against three of five and a completeness of 1.0 against
+set gives five sets of five against three of five and a recall of 1.0 against
 0.6667. The deterioration: arm B allocated 1 440 bytes more for the five questions,
-the reason is not established by one run. Zero: the precision by references is 1.0 in both
+the reason is not established by one run. No change: the precision by references is 1.0 in both
 arms: the truncation does not add false references, it only loses real ones.
 
 ## What is NOT proved by this
@@ -138,16 +138,16 @@ arms: the truncation does not add false references, it only loses real ones.
 1. **A learned ability to distinguish requests is not proved.** A trivial
    deterministic rule of two key words gives on this panel **five of
    five**, exactly as many as arm B, without any training. So five
-   of five by itself does not speak of an ability, and the panel cannot distinguish
+   of five by itself says nothing about an ability, and the panel cannot distinguish
    this. This number is recorded **as a field in the raw data** and not only in words.
 2. **A defect of the product is not proved.** Arm A is a deliberate artificial
-   limitation of the experiment, the card directly foresees this. The measurement showed
+   limitation of the experiment, the card explicitly provides for this. The measurement showed
    **the reverse** of the assertion about a defect: the product unit transfers
    a typed set whole.
 3. **A generalisation is not proved.** Four answers of five are an exact return of a learned
    string; the fifth came by two common tokens, that is, by a match of words and not
    by an understood rearrangement.
-4. **The reason of the difference in the cost is not proved:** there is one run, the order of the arms
+4. **The reason for the difference in the cost is not proved:** there is one run, the order of the arms
    is fixed, the warm-up was not controlled.
 5. **The refusal of the policy of ownership by default is measured on the working tree and not on
    the published head.** On the head the resolver returns the policy of common
@@ -167,12 +167,12 @@ unit **only** the overload of the training without a policy is changed (the expe
 the overload with an explicit policy), the methods executed match the head
 byte for byte; in the file of the policy of ownership only the resolver by default is changed,
 which the experiment does not call; **our own** prohibition of
-an unfit width of the building and checks of the loading are added in the index of neighbours: the prohibition does not work (the experiment
+an unfit width of the building and checks of the loading are added in the index of neighbours: the prohibition is not triggered (the experiment
 calls a width of 64), the experiment does not call the loading, and all six methods executed
 match the head byte for byte; the fourth file is the index of the execution of the experiments,
 the source of the assignment and not executable code.
 
-**Separately and important: the file of the index of neighbours changed AFTER the run.** The inventories before
+**Separately and important: the file of the index of neighbours changed AFTER the run.** The manifests before
 the build and after the run gave one fingerprint: not one of the fifteen files changed during the
 experiment. But now another version lies in the tree, recorded by
 a parallel work (this is our own repair of the checks between nodes). The measured bytes
@@ -184,23 +184,23 @@ files match the measured ones as before.
 
 ## The personal check of the architect
 
-The numbers are accepted by the raw files. `metrics.json`: cold zero sets of five,
+The numbers are accepted on the basis of the raw files. `metrics.json`: cold zero sets of five,
 arm A three, arm B five, the threshold of degeneration two, **the trivial rule five**;
-the completeness by references 0.6667 against 1.0 with a precision of 1.0 in both arms; the calls
+the recall by references 0.6667 against 1.0 with a precision of 1.0 in both arms; the calls
 of nodes five and eight at the ceiling sixteen; real trainings two, lessons per
-training four, receptions of lessons eight, neural updates zero; the field "the parsing
+training four, lesson intakes eight, neural updates zero; the field "the parsing
 of a text into tokens trains" is **false**; the freezing matched in all the questions;
-accesses beyond the budget two, declared; the protection from an empty run: cold
+calls beyond the budget two, declared; the protection from an empty run: cold
 zero matched, after the training five in arm B, "this is not zero into zero" is true.
 `status.json`: the outcome is completed, the training is valid for the named unit,
 the hypothesis is confirmed for the named measure.
 
 I note separately what makes this experiment strong. The executor **recorded the result
 of the trivial rule as a field in the raw data** and did not merely mention it in prose: five of
-five for a rule without a training stands next to five of five for the corrected arm, and
-it is impossible to hide this. He said that **there is no miss in the prediction and therefore
+five for a rule without a training is placed next to five of five for the corrected arm, and
+it is impossible to hide this. The executor said that **there is no miss in the prediction and therefore
 no benefit from an analysis of a miss arose**, instead of passing off a full
-hit as a proof of reliability. And he called arm A **his own
+hit as a proof of reliability. And the executor called arm A **its own
 artificial limitation**, directly stating that the measurement showed the reverse
 of the assertion about a defect of the product.
 

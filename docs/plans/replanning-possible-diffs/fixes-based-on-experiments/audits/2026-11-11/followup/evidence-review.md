@@ -17,7 +17,7 @@ Production code, tests and the original evidence were not changed. Commit/push, 
 
 Repeat: `python path/to/recompute_evidence_followup_portable.py --core /path/to/llm_mvp_core --output /path/to/new-evidence-review.json`. The command recounts the already downloaded inputs; it does not download the repository and does not reproduce native execution. The output is created through an exclusive `open("x")`; a repeat with an existing output was checked and gave exit 2 without overwriting. Python `-O` is rejected so that the mandatory assertions cannot be disabled. The original script from the received package was read but not run and not changed; the new recount does not replace its old source pin. The original scratch result is also preserved, not overwritten by the portable version.
 
-SHA256 of the portable script: `69b5880526fd2cdf294312801035d83f95dcbbf91891f9c2910ca891101969b3`; JSON: `9a677877fcd21a63871d1857646afaa2faa5bed60cca95c8ec4a4062a0cfdee9`.
+SHA256 of the portable script: `69b5880526fd2cdf294312801035d83f95dcbbf91891f9c2910ca891101969b3`; JSON: `64816495e77c3918a9f510db25016e90edbb44a2ee9d2b1a54d83ecd3059e72a`.
 
 ## B05 — an unpublished attempt does not yet mean a free one
 

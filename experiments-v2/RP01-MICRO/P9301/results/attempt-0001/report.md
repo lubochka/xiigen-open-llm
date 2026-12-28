@@ -1,6 +1,6 @@
 # Experiment 93: a calibrated confidence of a trainable unit, and why the measurement honestly did not take place
 
-The passport `P93-PRIMARY-01`, the subcase `P93.1`, the calibration of a score by the check
+The passport `P93-PRIMARY-01`, the subcase `P93.1`, the calibration of a score on the check
 set with an unchanged order of the neighbours. The card is in the set of the cards of the experiments.
 The host of the experiment: `experiments-v2/RP01-MICRO/P9301`, the attempt `attempt-0001`.
 The subject matter of the training: the orchestration of work with code in C#.
@@ -24,7 +24,7 @@ of the calls is transferred as a copy, with the file and the lines of the source
   answer.
 - **The arm "after the correction":** a separate limited trainable unit
   of a monotonic calibration, trained **only** on eight rows of the check
-  set. It stands **after** the ordinary output and touches neither the vocabulary of pieces
+  set. It is placed **after** the ordinary output and touches neither the vocabulary of pieces
   of words, nor the index of neighbours, nor the neighbour chosen, nor the answer itself.
 
 The twelve requests are performed **exactly once**, and both arms read one and the
@@ -35,17 +35,17 @@ a property of the construction, and it is recorded so in the raw data.
 
 Eight lessons literally from the set of the memory of the order of actions; eight rows
 of the check set literally from the passport, including two repeated presentations
-of lessons as a control of the preservation of the memory; four examination inputs literally from
+of lessons as a control of the preservation of the memory; four exam inputs literally from
 the same set. The right answers were not passed into the vector.
 
 **The training took place and is checked:** one call of the training, eight lessons; what was trained is
-the native vocabulary of pieces of words and the native memory of neighbours; the inventory of the trained model
+the native vocabulary of pieces of words and the native memory of neighbours; the manifest of the trained model
 confirms eight lessons, the width of the vector 64, one neighbour, the threshold of the confidence
 0.70. The state before the training is twelve observations "the trained unit does not
 exist". There are zero neural updates: there are no weights of a model in this unit.
 
-**The encoder is frozen, this is proved:** the fingerprint of the inventory of the trained model before
-the twelve requests and after them matched. In addition, by the code: the output does not
+**The encoder is frozen, this is proved:** the fingerprint of the manifest of the trained model before
+the twelve requests and after them matched. In addition, from the code: the output does not
 assign any field of the trained state, all the fields are declared only for
 reading.
 
@@ -54,13 +54,13 @@ reading.
 | Indicator | Before the correction | After the correction | Threshold of degeneration | Margin |
 |---|---:|---:|---:|---|
 | Right on the check set | 8 of 8 | the same by construction | 4 of 8 | +0.50 |
-| Right on the examination | 4 of 4 | the same by construction | 2 of 4 | +0.50 |
+| Right on the exam | 4 of 4 | the same by construction | 2 of 4 | +0.50 |
 | Error of the probability (Brier) | **0.0964875** | **not measured** | 0.25 at a constant 0.5 | below the threshold |
-| Identical calibration (a control) | 0.0964875 | — | — | **matched exactly** |
+| Identity calibration (a control) | 0.0964875 | — | — | **matched exactly** |
 | Ceiling of any calibration | — | **0** | reachable only by a degenerate constant 1.0 | — |
 
 The answer **did not degenerate** into a constant one: among the twelve answers both
-routes are present, among the four examination ones also both. Six of the eight lessons
+routes are present, among the four exam ones also both. Six of the eight lessons
 turned out to be in demand as nearest neighbours.
 
 **Why there is no measurement "after".** The check set came out completely right,
@@ -69,21 +69,21 @@ defined on any segment of the scores, and the calibrator returned a named refusa
 without performing the fitting. The passport named this outcome in advance as a terminal
 statistical one and not as a request to choose other data. The data did not change,
 the threshold was not tweaked until it passed. Fittings zero of the one allowed,
-translations of the score zero of the twelve allowed, requests twelve of
+conversions of the score zero of the twelve allowed, requests twelve of
 twelve, trainings one of one: there are no superfluous operations.
 
 **And this is a useful result by itself.** If the fitting had been performed on
 a set of one class, it would have given one block with a constant probability of 1.0 and
 an error of **zero**: an outwardly perfect improvement, actually a degenerate constant
-answer. In the raw data this is counted directly: a constant probability equal to
-the accuracy of the examination gives an error of zero. So the prohibition of the passport turned out to be not
+answer. In the raw data this is computed directly: a constant probability equal to
+the accuracy of the exam gives an error of zero. So the prohibition of the passport turned out to be not
 a hindrance but **a working protection from self-deception**, and the experiment showed this on live
 numbers.
 
 ## A measured useful result: the confidence is out of agreement with the rightness
 
 All twelve answers are right, and the average native confidence is 0.780 (on
-the examination 0.710). The gap of 0.220 is a pure **underconfidence**: with completely
+the exam 0.710). The gap of 0.220 is a pure **underconfidence**: with completely
 right answers the decomposition of the error of the probability has no summand of distinction,
 only the summand of agreement remains. So the whole error 0.0964875 is
 an underconfidence and nothing else.
@@ -97,33 +97,33 @@ of the agreement and not a supposition about it.
 
 The costs: the processor time 0.34 s, 1 814 336 bytes allocated, the peak of the working set
 40 001 536 bytes, the training of the unit 417.3 ms and 446 776 bytes, the fitting of the calibration
-2.15 ms (it returned a refusal). One run, no causality in time is established.
+2.15 ms (it returned a refusal). One run; no causality is established for the times.
 
 ## The prediction and the analysis of the miss
 
-The prediction is recorded before the build and before the first access to the model. It rested
+The prediction is recorded before the build and before the first call to the model. It rested
 on four details read in the live code, and **all six predictions about
-the outcome came true**: the examination 4 of 4; the check set 8 of 8; the calibration is not
+the outcome came true**: the exam 4 of 4; the check set 8 of 8; the calibration is not
 measured, with the very code of the refusal; the error of the arm "before" in the predicted segment
-(the fact is 0.0964875); warnings below the threshold in the predicted segment (the fact is 4);
+(actual 0.0964875); warnings below the threshold in the predicted segment (actual 4);
 the fingerprints of the freezing matched.
 
 **But at the level of separate rows the prediction missed twice, and this is more important than
 the hit.** The executor predicted which lesson exactly would turn out to be the nearest for
 all twelve rows; ten matched, two did not.
 
-**Where exactly the model of the mechanism was wrong.** The prediction counted the vector as an exact
-bag of pieces of words and estimated the closeness by the number of common pieces. The code counts
-otherwise: the frequencies are added up into **32 cells by the remainder of the division of the number of a piece
-by 32** (lines 457–467), that is, this is a bag **with collisions**, and the identity of a piece
+**Where exactly the model of the mechanism was wrong.** The prediction treated the vector as an exact
+bag of pieces of words and estimated the closeness by the number of common pieces. The code computes it
+otherwise: the frequencies are added up into **32 cells by the number of a piece modulo
+32** (lines 457–467), that is, this is a bag **with collisions**, and the identity of a piece
 is lost: only the cell matters. The proof is directly in the observed numbers:
 the confidences 0.8452 and 0.6761 equal 5/√35 and 4/√35, exactly the form that is given by
 a collision of two different pieces in one cell inside one row. With
 an honest bag without collisions all the values would be multiples of 1/5: 0.2; 0.4; 0.6; 0.8;
 1.0; and a part of the values came out exactly so, and the others did not.
 
-The second part of the same error: the model did not hold **the rule of the resolution
-of equal scores** at all. It exists (`06.VectorSearch/HnswIndex.cs`, lines 433–439): at
+The second part of the same error: the model did not contain **the rule for resolving
+equal scores** at all. It exists (`06.VectorSearch/HnswIndex.cs`, lines 433–439): at
 equal scores the order is set by the smaller internal number, that is, by the lesson
 added earlier. Three observations with a confidence of exactly 0.6 all went to one
 and the same lesson, which agrees exactly with this rule. **Strictly this is not
@@ -132,7 +132,7 @@ the passport sets exactly one.
 
 Both misses are one error: "a bag of pieces with 32 cells and a resolution of ties by
 the order of the addition" was replaced by "an exact bag of pieces". And the conclusion that
-the executor made himself: **the outcome survived not because the model was right but
+the executor made itself: **the outcome survived not because the model was right but
 because the set is cleanly divided by the first word and the collisions by chance
 remained inside their own class. This is luck and not stability.**
 
@@ -153,7 +153,7 @@ of the executor, they were in the tree before the beginning of the experiment.
   passes 64) and checks of the path of the loading (the experiment loads nothing). The search, the traversal
   of a layer, the descent, the cosine and the addition did not change.
 
-The inventory of sources is taken before the first build and again after the run: not one
+The source manifest is taken before the first build and again after the run: not one
 source of the experiment changed.
 
 ## What is NOT proved by this
@@ -174,35 +174,35 @@ source of the experiment changed.
    This is a limitation of the composition of the check set and not a result of the measurement.
 5. **A tie as the reason of the two misses is not proved**: with one neighbour the second
    claimant is not observed.
-6. **The fingerprints prove that the inventory of the trained model and the settings are unchanged but do not prove
+6. **The fingerprints prove that the manifest of the trained model and the settings are unchanged but do not prove
    that the table of merges of the vocabulary is unchanged byte for byte**: the trained vocabulary
    is private, and it is forbidden to change the product code.
 7. **A refusal to answer was not checked**: this is another subcase, not assigned
    by the passport; the coverage by answers is full, four of four.
-8. The costs are taken by one run; no causality was established.
+8. The costs are measured in one run; no causality was established.
 9. No independent check was performed.
 
 ## The personal check of the architect
 
-The numbers are accepted by the raw files. `metrics.json`: the check set 8 of 8 at
-the threshold of degeneration 4 of 8 and the margin 0.5; the examination 4 of 4 at the threshold 2 of 4 and the margin
+The numbers are accepted on the basis of the raw files. `metrics.json`: the check set 8 of 8 at
+the threshold of degeneration 4 of 8 and the margin 0.5; the exam 4 of 4 at the threshold 2 of 4 and the margin
 0.5; the equality of the accuracy of the arms by construction is true; there is no degeneration of the answer, two
 different routes in both panels; four observations below the threshold of the confidence,
 the minimal native confidence 0.6, the maximal 1.0; the calibration is not measured,
 it did not degenerate into a constant probability; the budget: fittings zero of one,
-translations of the score zero of twelve, requests twelve, trainings one, there are no superfluous
+conversions of the score zero of twelve, requests twelve, trainings one, there are no superfluous
 operations; the freezing of the trained state: the fingerprints matched.
 `comparison.json`: the error of the probability of the arm "before" is 0.09648753250000003, of the arm
-"after" it is absent, **the identical control matched the arm "before" exactly**: this is
+"after" it is absent, **the identity control matched the arm "before" exactly**: this is
 exactly the proof that the measuring part of the experiment works and is not
-fitted.
+tailored.
 
 I note separately what makes this experiment strong. First, **its refusal to measure
 the calibration is a result and not a failure**: it showed on live numbers that a fitting
 on a set of one class would have given an error of zero and would have looked perfect while being
-degenerate. Second, the executor himself applied to his result the check for
+degenerate. Second, the executor itself applied to its result the check for
 a deterministic bypass and **honestly said that a trivial rule by the first
-word gives the same 12 of 12**, that is, he himself devalued his own "victory" where
+word gives the same 12 of 12**, that is, the executor itself devalued its own "victory" where
 it is not proved. Third, the analysis of the miss of the prediction found in the code the real
 mechanism (a bag with collisions over 32 cells and a resolution of ties by the order
 of the addition) and proved it by the arithmetic of the observed numbers.

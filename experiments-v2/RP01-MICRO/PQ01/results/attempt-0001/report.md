@@ -1,4 +1,4 @@
-# POS-QUERY-SET-ONCE-01: the set of pairs of words of the request is assembled once per answer and not anew on each learned row
+# POS-QUERY-SET-ONCE-01: the set of word pairs of the query is assembled once per answer and not anew on each learned row
 
 The subject of the training is the order of the parts of speech in a sentence (a narrow task of the domain "translation and language
 wordings"). The trainable unit is `SemanticCompiler.PatternClassifier` of project 12, not the model
@@ -8,7 +8,7 @@ The checker: an independent check was not performed.
 
 execution_status: `COMPLETED`.
 learning_validity: `VALID_FOR_NAMED_UNIT`: the unit is the memory of samples of the classifier
-(the trainer `PatternClassifier.Train`, the reader `PatternClassifier.Predict` through the closed
+(the trainer `PatternClassifier.Train`, the reader `PatternClassifier.Predict` through the private
 distance `SequenceDistance`, the consumer `LlmIngredientLogicalUnits`); the raw files "before" and "after" are
 the fields `answers_before`/`answers_after` and `memory_before_train`/`memory_after_train` in `A/arm.json`
 and `B/arm.json`.
@@ -18,35 +18,35 @@ hypothesis_status: `SUPPORTED_FOR_NAMED_METRIC` on the axis "how many bytes a pa
 The sources: the card of the experiment
 `../../../../docs/plans/replanning-possible-diffs/experimets/cards/POS-QUERY-SET-ONCE-01.md`;
 the raw files `A/arm.json`, `B/arm.json`, `per-row.json`, `costs.json`, `verdict.json`; the sample
-`fixture.json`; the journals `build-A.log`, `build-B.log`, `prepare.log`, `run-A.log`, `run-B.log`;
+`fixture.json`; the logs `build-A.log`, `build-B.log`, `prepare.log`, `run-A.log`, `run-B.log`;
 the receipts of the processes `process-receipts.json`; the only factor `one-factor.diff`.
 
 ## What was changed
 
-At each comparison of the request with one learned row the original reader assembled **two** sets
-of pairs of adjacent parts of speech anew: the set of the request and the set of the row of the memory. With this the request is one and the
-same for the whole answer, and there are 128 rows of the memory, so the set of the request was assembled again 128 times per one answer.
+At each comparison of the query with one learned row the original reader assembled **two** sets
+of pairs of adjacent parts of speech anew: the set of the query and the set of the row of the memory. Yet the query is one and the
+same for the whole answer, and there are 128 rows of the memory, so the query set was rebuilt 128 times per answer.
 
-The only factor of the arm "change": the set of pairs of the request is built once right after the check
+The only factor of the arm "change": the set of pairs of the query is built once right after the check
 "the memory is empty", and further the already ready set is passed into the comparison. The assembly of the set of a row of the memory,
 the intersection, the union, the rule `union == 0 ? 0`, the order of the enumeration, the stability at equal
 distances, the number of neighbours 3 and the vote did not change. The training, the fallback to rules and the very first
 cold branch without a memory were not touched.
 
-The comparison by the source: the pinned file matched the assigned Git fingerprint
+Reconciliation with the source: the pinned file matched the assigned Git fingerprint
 `4d7a4c6ba2c9bb84bc915adebf7bd818135ebeba` (the commit of the core `d962f95805`), the copy of the arm "control"
 is equal to the source byte for byte (`ccf8dd99d8e0…` in both), the difference of the two copies is exactly the factor shown
 above and nothing more (`one-factor.diff`, two places).
 
 ```csharp
-// it was: the distance itself assembled the set of the request on each learned row
+// before: the distance itself assembled the query set on each learned row
 private static double SequenceDistance(int[] a, int[] b)
 {
     var bigramsA = new HashSet<(int, int)>();
     ...
     for (int i = 0; i < a.Length - 1; i++) bigramsA.Add((a[i], a[i + 1]));
 
-// it became: the set of the request is ready before the enumeration and is passed inside
+// after: the query set is ready before the enumeration and is passed inside
 var queryBigrams = new HashSet<(int, int)>();
 for (int i = 0; i < posSequence.Length - 1; i++) queryBigrams.Add((posSequence[i], posSequence[i + 1]));
 ...
@@ -58,11 +58,11 @@ private static double SequenceDistance(HashSet<(int, int)> bigramsA, int[] b)
 The data are the native generator of examples of the same pinned file, the seed 42, 20 examples per
 template, exactly 160 rows. The generator is executed **once** in the common preparation, both arms read one
 and the same bytes (`fixture.json`, the fingerprint `a62864516bc0…`). The first 128 rows are the training, the last
-32 the examination.
+32 the exam.
 
 The composition of the sample, counted before the training and without a single answer of the classifier:
 
-| What was counted | Training (128) | Examination (32) |
+| What was counted | Training (128) | Exam (32) |
 |---|---:|---:|
 | Rows | 128 | 32 |
 | Different sequences | 49 | 19 |

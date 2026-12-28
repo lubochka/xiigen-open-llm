@@ -1,21 +1,21 @@
-# Experiment 82: one file on both sides of the division of the training data
+# Experiment 82: one file on both sides of the split of the training data
 
 The card of the experiment: "E09: one file on both sides of the split",
 (`docs/plans/replanning-possible-diffs/experimets/cards/P82-file-split.md`),
-the passport of the run P82-PRIMARY-01, the row of the index Q082.
+the passport of the run P82-PRIMARY-01, index row Q082.
 The host of the experiment: `experiments-v2/RP01-MICRO/P8201`.
 The final run: `results/attempt-0004` (the attempts 0001–0003 are saved, see section 9).
 
-## 1. What was checked, in human words
+## 1. What was checked, in plain words
 
 The project has a predictor of the next node of the parse of code: it looks at a place in
-the parse tree of a program and says which kind of node stands further. It learns on
+the parse tree of a program and says which kind of node comes next. It learns from
 a stream of nodes of several files laid out in a row into one list. The training part
-is cut off by the share 0.8 of the total number of nodes, and this share falls **into the middle
+is cut off at the share 0.8 of the total number of nodes, and this share falls **into the middle
 of the second file**: a part of its nodes got into the training, a part remained outside.
 
-The card of the experiment supposed that it is bad to do so: one file stands on both sides
-of the cut, and this must spoil the training. The change being checked is to take into the training
+The card of the experiment supposed that it is bad to do so: one file lies on both sides
+of the cut, and this should spoil the training. The change being checked is to take into the training
 **the whole first file and nothing more**, if it fits into the same share 0.8.
 
 ## 2. The outcome, directly, without softening
@@ -29,19 +29,19 @@ of the cut, and this must spoil the training. The change being checked is to tak
 | `hypothesis_status` | `CONTRADICTED` |
 
 The named measure: the number of right predictions of the kind of the next node on the external
-examination of 54 cases, the main panel.
+exam of 54 cases, the main panel.
 
 - the arm "as now" (the first floor(0.8 × N) nodes of the common stream): **42 of 54**;
 - the arm "the whole first file": **38 of 54**;
 - the difference: **−4 cases**, in favour of how it is done now.
 
-The cutting of the second file in the middle by the share 0.8 **does not harm** on this panel:
+The cutting of the second file in the middle at the share 0.8 **does no harm** on this panel:
 the larger volume of the training wins. A negative outcome is as full a
 result as a positive one and is recorded on a par with it.
 
-The whole difference sits in two examination files of four:
+The whole difference sits in two exam files of four:
 
-| examination file | cases | the arm "as now" | the arm "the whole first file" |
+| exam file | cases | the arm "as now" | the arm "the whole first file" |
 |---|---|---|---|
 | the first (a `for` loop) | 16 | 15 | 15 |
 | the second (a `for` loop) | 16 | 15 | 15 |
@@ -51,8 +51,8 @@ The whole difference sits in two examination files of four:
 
 The explanation is simple and can be checked: the first training file consists of loops, the second
 of guard checks. The arm "as now" captured 26 nodes of the second file, and
-exactly they give the knowledge about guard constructions. The arm "the whole first file"
-threw all of them out and lost exactly on the guard examination files, 2
+it is exactly they that give the knowledge about guard constructions. The arm "the whole first file"
+threw all of them out and lost exactly on the guard exam files, 2
 cases on each. On the files with loops both arms give the same 15 of 16.
 
 What the card called "a contamination from a cut in the middle of a file" turned out in fact
@@ -61,7 +61,7 @@ to be **the only source of knowledge about the second form of code**.
 ## 3. What exactly was compared and where it is in the live code
 
 The only variable factor is which nodes get into the training. Everything else is
-the same: one set of samples, one external examination, one formula of the vector, one
+the same: one set of samples, one external exam, one formula of the vector, one
 distance function, two fresh predictors with five neighbours each, the transitions between files
 are excluded in both arms.
 
@@ -112,9 +112,9 @@ part in the distance.
 | different labels | 15 | 14 |
 | right predictions, the main panel | 42 of 54 (0.7778) | 38 of 54 (0.7037) |
 | coverage of the reference by the encoder | 54 of 54 | 54 of 54 |
-| different answers on the examination | 11 | 10 |
+| different answers on the exam | 11 | 10 |
 | control of degeneration: one most frequent answer | 8 of 54 | 8 of 54 |
-| whether the arm goes beyond this control | yes | yes |
+| whether the arm beats this control | yes | yes |
 | latency for 54 predictions | 12.0 ms (222 µs for one) | 9.0 ms (166 µs for one) |
 | size of the memory of the predictor | 95 pairs, an estimate of 1900 bytes | 70 pairs, an estimate of 1400 bytes |
 
@@ -124,12 +124,12 @@ The control numbers that were required to be printed directly:
 - the nodes in the second file: 51; in all in the training stream: **122**;
 - the value of the share 0.8: **97** (the integer part of 122 × 0.8);
 - the share 0.8 (97) **did not match** the boundary of the file (71), so the arms are not
-  identical and the difference is measurable; there is no third planting of the training;
+  identical and the difference is measurable; there is no third training fit;
 - the transitions between files **in the training pairs are 0 in both arms**.
 
 Separately, so that two similar numbers are not confused: a joint of files in the stream of nodes
-of the arm "as now" itself exists (one piece), and it is **thrown out**. This is visible
-by arithmetic and not on somebody's word: 97 nodes give 96 adjacent transitions, minus one
+of the arm "as now" itself exists (exactly one), and it is **thrown out**. This is shown
+by arithmetic and not taken on trust: 97 nodes give 96 adjacent transitions, minus one
 joint thrown out = 95 training pairs. In the arm "the whole first file" there is no joint:
 71 nodes, 70 adjacent transitions, 70 pairs.
 
@@ -157,11 +157,11 @@ no optimiser here, and the raw data say so: "not applicable".
 | the fingerprint changed | yes | yes |
 | answer to the same request after the training | label 2 = `PredefinedType` | label 2 = `PredefinedType` |
 
-The number of pairs after the training is confirmed not by my counter but by an open property
+The number of pairs after the training is confirmed not by my counter but by a public property
 of the product (line 242): it matched the number of the pairs passed in both arms.
-The fingerprint is counted over the very set of pairs that is passed into the open method
-of the training, in the order of the passing: the internal list of the predictor is closed for
-a reading from outside, and the examination went **only through the open interface**.
+The fingerprint is computed over the very set of pairs that is passed into the public method
+of the training, in the order of the passing: the internal list of the predictor cannot be read
+from outside, and the exam went **only through the public interface**.
 
 If the fingerprint before and after had matched, there would have been no training and the experiment would have been
 invalid. It did not match in either arm.
@@ -178,7 +178,7 @@ var kindMap = kinds.Select((k, i) => (k, i)).ToDictionary(p => p.k, p => p.i);  
 
 In a training on two files one integer means **different kinds of nodes**, and
 one kind gets different numbers. The reference of the card is the kind of the next node, therefore
-the main measurement of this experiment goes by one common stable encoder of the kind of
+the main measurement of this experiment uses one common stable encoder of the kind of
 a node. This is a change of **the measurement**, not a change of the training, and it is named so.
 
 Both panels side by side:
@@ -198,8 +198,8 @@ The conclusion, and it is important in both directions:
    for example, the label 5 means a block of code in the first file and the statement
    `return` in the second; the label 6 means a declaration of a variable against the statement `if`.
 
-**This is a defect of THE MEASUREMENT of the former experiment and NOT of the product.** It is checked by the live code:
-the product training takes the label of the next node by the product function of the marking
+**This is a defect of THE MEASUREMENT of the former experiment and NOT of the product.** It is checked against the live code:
+the product training takes the label of the next node with the product function of the marking
 of the kind of a node, `StructuralVectorExtractor.NodeTypeId` (line 199 of the same file
 of the predictor and line 273 of the production consumer
 `12.SemanticCompiler/SemanticCompilerFacade.cs`), and this marking does not
@@ -227,7 +227,7 @@ be called the product one here.
 The codes of the kinds of nodes of the parser go far beyond 200, so two **different** kinds
 of a node may give one remainder and merge into one label.
 
-**The direct answer by this panel: the product encoder does NOT lose right answers.**
+**The direct answer for this panel: the product encoder does NOT lose right answers.**
 
 | what was measured on 54 cases | the arm "as now" | the arm "the whole first file" |
 |---|---|---|
@@ -237,14 +237,14 @@ of a node may give one remainder and merge into one label.
 | false credits (a merging "guessed right") | **0** | **0** |
 
 There are **0** collisions on the panel. There are 16 kinds of nodes on the panel, the codes are from 8616 to 8908,
-all 16 are above 199. A reservation of honesty: the panel **could** have collided and did not
-collide: its spread of codes, 292, is wider than 200, that is, a pair like 8616 and 8816 would have
+all 16 are above 199. An honest caveat: the panel **could** have collided and did not
+collide: its span of codes, 292, is wider than 200, that is, a pair like 8616 and 8816 would have
 given one remainder, there simply turned out to be no such pairs in the samples.
 
-### The boundary of the risk, by a number and not by words
+### The boundary of the risk, in numbers and not in words
 
-A panel of 54 cases is too small to judge about the encoder in general. The same
-formula is counted over the whole list of the kinds of nodes of the parser:
+A panel of 54 cases is too small to judge the encoder in general. The same
+formula is computed over the whole list of the kinds of nodes of the parser:
 
 - the kinds of nodes in the list: **565**, the codes from 1 to 9078;
 - **179 remainders** are shared by different kinds of nodes;
@@ -266,11 +266,11 @@ The pairs checked line by line that occur in ordinary code:
 
 The mechanism of the coincidence is visible: the kinds of statements live about 8800, the kinds of a match
 with a pattern about 9000, the difference is exactly 200. On code with pattern matching
-the product marking is **obliged** to make statements collide with parts of patterns.
+the product marking is **bound** to make statements collide with parts of patterns.
 
 ### Why this risk is greater than "the space of answers"
 
-The product marking stands not in one place but in two:
+The product marking is used not in one place but in two:
 
 1. as **the label of the next node** at the training: line 199 of the file of the predictor and
    line 273 of the production consumer (`SemanticCompilerFacade.cs`: the field
@@ -278,11 +278,11 @@ The product marking stands not in one place but in two:
 2. **in four fields of ten in the vector itself**: the kind of the node and its three parents,
    lines 145–148.
 
-The weight of these four fields in the distance function (lines 27–35) is counted directly:
+The weight of these four fields in the distance function (lines 27–35) is computed directly:
 the first parent 3.0 + the kind of the node 2.0 + the second parent 2.0 + the third parent 1.5 =
 **8.5 of weight**. The whole constant weight of mismatches is the syntactic role 4.0 + these
-8.5 + the position in the parent 0.3 = **about 12.8** (the two depths enter by the scale
-of the difference and not by a constant weight). So what passes through the product marking is
+8.5 + the position in the parent 0.3 = **about 12.8** (the two depths enter as the scale
+of the difference and not as a constant weight). So what passes through the product marking is
 **8.5 of 12.8, about two thirds of the distance**.
 
 Therefore a collision of remainders spoils not a secondary feature but **the greater part
@@ -295,26 +295,26 @@ This experiment does not give a separate file "candidate of a transfer".
 
 The rule is simple: a candidate appears if the measurement showed a loss. The losses on
 this panel are **0**, the collisions on it **0**. To write a transfer grounded only
-by the list of the kinds of nodes would mean passing off **a risk** as **a measured defect**: this is
+on the list of the kinds of nodes would mean passing off **a risk** as **a measured defect**: this is
 exactly that kind of exaggeration which the experiments must cut off.
 
-What is done instead of a candidate: the risk is recorded by a number (section 7), and into the map
-of the remaining work the next experiment is written that decides this risk by a measurement.
+What is done instead of a candidate: the risk is recorded as a number (section 7), and the next experiment,
+which settles this risk by a measurement, is written into the map of the remaining work.
 ## 9. Why four attempts of the run are saved
 
 Not one attempt is rewritten or deleted.
 
 | attempt | what was in it | outcome |
 |---|---|---|
-| 0001 | the first run of two panels | `COMPLETED_WITH_SELF_CHECK_FAILURES`: the last stage of the script broke off when it tried to rewrite the file of the claim for the run, which it itself held open in the exclusive mode; plus two self-checks worked on my wrongly defined control number: it counted the joint of the files in the stream of nodes of the arm instead of the transitions between files in the training pairs |
+| 0001 | the first run of two panels | `COMPLETED_WITH_SELF_CHECK_FAILURES`: the last stage of the script failed when it tried to rewrite the run claim file, which it itself held open in exclusive mode; plus two self-checks fired on my wrongly defined control number: it counted the joint of the files in the stream of nodes of the arm instead of the transitions between files in the training pairs |
 | 0002 | the same two panels, the control is defined rightly, the stage is corrected | `COMPLETED`, self-checks with mismatches 0 |
 | 0003 | the third panel is added, the product marking of the label | `COMPLETED` |
 | 0004 | a count of the collisions over the whole list of the kinds of nodes is added to the third panel | `COMPLETED`, the final run |
 
 Both defects of the first attempt were in **my** code of the check and not in the measurement, and this
-is visible by the numbers: in all four attempts they matched to a single one: the main
+is shown by the numbers: in all four attempts they matched down to the last unit: the main
 panel 42 and 38, the diagnostic one 34 and 30, the product one 42 and 38, the control
-of degeneration 8 of 54, the plantings of the training exactly 2, the predictions on the examination 108 plus
+of degeneration 8 of 54, the training fits exactly 2, the predictions on the exam 108 plus
 4 check ones. Four runs that matched are also a check of the reproducibility.
 
 ## 10. The limit of the proof
@@ -324,11 +324,11 @@ of degeneration 8 of 54, the plantings of the training exactly 2, the prediction
 - The behaviour: on this set of samples the arm "as now" gives 42 right answers of
   54, the arm "the whole first file" 38. The hypothesis of the card is refuted.
 - The sensitivity: the measurement reacts to the only changed factor, and
-  the place of the reaction is found: two guard examination files, 2 cases
-  each. Both arms go beyond the control of degeneration (8 of 54), so this is not
+  the place of the reaction is found: two guard exam files, 2 cases
+  each. Both arms beat the control of degeneration (8 of 54), so this is not
   a degenerate constant answer.
 - The training: it took place in both arms, the fingerprints before and after are different, the number of pairs
-  is confirmed by an open property of the product, the examination went only through the open
+  is confirmed by a public property of the product, the exam went only through the public
   interface, the cold answer before the training equals zero.
 - The stability to the question about the space of labels: the difference of the arms is the same (−4) in all
   three encoders of the label.
@@ -338,29 +338,29 @@ of degeneration 8 of 54, the plantings of the training exactly 2, the prediction
 **What is NOT proved.**
 
 - The behaviour on code with pattern matching and the expression `switch`: it is exactly there that
-  the product marking is obliged to make kinds of nodes collide, and there are no such
+  the product marking is bound to make kinds of nodes collide, and there are no such
   constructions in these samples.
-- The generality: the panel is small, 54 cases, four examination files, two training ones.
+- The generality: the panel is small, 54 cases, four exam files, two training ones.
   The absence of collisions on the panel does not mean their absence in general; the reverse
   is also true: 43 remainders that collided among the meaningful kinds of nodes do not
   prove a loss of quality until the loss is measured.
 - A product defect of the marking: **not proved**. Only the risk and its size are proved.
-- No run of the permanent tests of the site was performed: the build and the tests are closed by
+- No run of the permanent tests of the platform was performed: the build and the tests are closed by
   the setting of the session and go only inside the launching script of this experiment. The product
   code and the file of the former experiment were not changed, therefore this experiment
-  could not create breakages in them, but it does not present green tests of the site either.
+  could not create breakages in them, but it does not present green tests of the platform either.
 - The numbers of the latency and of the memory are measured once on one machine and are fit only for
   a comparison of the arms with each other, not as an absolute characteristic.
 
 ## 11. What this changes in the work
 
-1. The rule of the division of the training data by the share 0.8 does **not need** to be changed
+1. The rule that splits the training data at the share 0.8 does **not need** to be changed
    on this panel: the proposed replacement is worse by 4 cases of 54. A record about this went into
    the map of the remaining work.
-2. The former numbers of the experiment about the structural prediction, counted by the numbering
+2. The former numbers of the experiment about the structural prediction, computed with the numbering
    of the label per file, are **understated**: this must be taken into account when they are read.
 3. The next experiment is open: to measure the product marking of the kind of a node on samples with
-   pattern matching, where a collision of remainders is obliged to happen.
+   pattern matching, where a collision of remainders is bound to happen.
    The card of this experiment is created by the documentation session and not by the executor.
 
 ## 12. What lies where in the raw data
@@ -368,8 +368,8 @@ of degeneration 8 of 54, the plantings of the training exactly 2, the prediction
 | file | what is in it |
 |---|---|
 | `environment.json` | the environment of the run, the fingerprints of the product sources |
-| `fixture-keys.json` | the fingerprints of the texts of the training and examination samples |
-| `gold.json` | the reference of the examination separately from the output of the predictor |
+| `fixture-keys.json` | the fingerprints of the texts of the training and exam samples |
+| `gold.json` | the reference of the exam separately from the output of the predictor |
 | `control-numbers.json` | the control numbers, the analytical control, the ambiguity of the label |
 | `label-mapping.json` | the mapping "label → kind of a node" for each panel and each file |
 | `product-codec-collisions.json` | the third panel: the check of the formula, the kinds of nodes of the panel, the collisions, the whole list of the kinds of nodes |
@@ -379,4 +379,4 @@ of degeneration 8 of 54, the plantings of the training exactly 2, the prediction
 | `faithfulness.json` | the proof of the rightness of the retelling of the rule of five neighbours |
 | `metrics.json` | the final numbers, the budget, the levels of the model, the resources |
 | `status.json` | the three verdicts and the named measure |
-| `build.log`, `stdout.log`, `stderr.log` | the journals of the build and of the run |
+| `build.log`, `stdout.log`, `stderr.log` | the logs of the build and of the run |

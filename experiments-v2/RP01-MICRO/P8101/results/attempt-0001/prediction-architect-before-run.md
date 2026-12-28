@@ -11,7 +11,7 @@ T2 "4-9 =": logP(+) = −2.2296, logP(−) = −2.4280, that is, d(T2) = **−0.
 Hence the contrast C = d(T1) − d(T2) = **+2.0596**.
 
 Experiment 81 takes another state (S1 after the preparation H64-RD), therefore the numbers
-will be different, but the order of the quantity is inherited from the same donor and the same pair.
+will be different, but the order of magnitude is inherited from the same donor and the same pair.
 
 ## The prediction
 
@@ -30,12 +30,12 @@ will be different, but the order of the quantity is inherited from the same dono
    H64-RD changed the balance, and this must be recorded as a finding.
 
 4. **The normalisation of the arms is the same, the training updates are common before the reading**, so
-   a divergence can come only from the request. If the arms give different numbers at
-   the same request, the setting is violated.
+   a divergence can come only from the request. If the arms give different numbers for
+   the same request, the setup is violated.
 
 ## What the experiment will not prove
 
 It will not prove the rightness of the signs: the contrast may be large with wrong
-answers. It will not prove a generalisation to the examination requests. It will not prove that
+answers. It will not prove a generalisation to the exam requests. It will not prove that
 a dependence on the request is useful, only that it exists. An independent checker
 is not involved.

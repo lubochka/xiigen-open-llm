@@ -1,7 +1,7 @@
 # Experiment 87: mixed targets are rejected before the first mutation
 
 The domain: documentation of C#, the sign of the result of an integer difference.
-The executor: the default model of the session. The checker: was not performed.
+The executor: the default model of the session. The checker: the check was not performed.
 
 execution_status: COMPLETED.
 learning_validity: VALID_FOR_NAMED_UNIT: the update in arm A is a real one and is measured.
@@ -32,16 +32,16 @@ four matched the published ones: the weights `8721dd57…`, the bundle `5d790b1f
 the description of the material `0f20c602…`, the description of the vocabulary `65fbb593…`.
 
 This is not noise. The pinning of the fingerprints of the sources before the first call of the model is
-a working protection: in two attempts it worked twice and saved the budget twice.
+a working protection: in two attempts it fired twice and saved the budget twice.
 An experiment of this family **without** such a comparison would silently train on spoiled weights, and
-there would be nothing to notice this with: binary weights shorter by two bytes look like
+there would be no way to notice it: binary weights shorter by two bytes look like
 ordinary weights.
 
 ## The main number and its limit
 
 **Sensitive families of the state: 4 of 6**: the key parameters, the moments
 of the optimiser, the counter of the steps of the optimiser, the published signature of the state.
-This is proved by arm A: a real update went through there, and exactly these four
+This is proved by arm A: a real update took place there, and exactly these four
 families shifted.
 
 **Two families are vacuous by construction, their equality proves nothing.**
@@ -69,13 +69,13 @@ The proof lies in the same raw data, no repeated run was needed:
 |---|---|
 | arm B, step 400 before and after | the fingerprint of the generator **matches** |
 | the edge, step 400 before and after | the fingerprint of the generator **matches** |
-| arm A, step 400 into 401 | the fingerprint "changed" |
+| arm A, step 400 to 401 | the fingerprint "changed" |
 | the snapshot of arm A before equals the snapshot of arm B before | **yes**, `613915f7fa69466b` |
 
 The raw machine files are deliberately not rewritten: they honestly record what
-the measuring instrument counted. Only the interpretation in this report is corrected. The right
-mending of the measuring instrument, to count the fingerprint of the generator at a fixed number
-of the step, is recorded as a row of the works and was not made in this slice.
+the measuring instrument computed. Only the interpretation in this report is corrected. The right
+mending of the measuring instrument, to compute the fingerprint of the generator at a fixed number
+of the step, is recorded as a work item and was not made in this slice.
 
 ## What is measured
 
@@ -86,11 +86,11 @@ of the step, is recorded as a row of the works and was not made in this slice.
 | Permissions for a mutation: the constructor | 1 | 1 |
 | Permissions for a mutation: **the step** | 1 | **0** |
 | Reservations of a publication | 1 | **0** |
-| Takings of the lock of the policy | 1 | **0** |
-| Counter of the steps of the optimiser | 400 into **401** | 400 into **400** |
+| Acquisitions of the policy lock | 1 | **0** |
+| Counter of the steps of the optimiser | 400 to **401** | 400 to **400** |
 | Key parameters | changed | **equal byte for byte** |
-| Moments of the optimiser, the 1st | 2.705560 into **3.373333** | 2.705560 into 2.705560 |
-| Moments of the optimiser, the 2nd | 0.999999 into **1.044894** | 0.999999 into 0.999999 |
+| Moments of the optimiser, the 1st | 2.705560 to **3.373333** | 2.705560 to 2.705560 |
+| Moments of the optimiser, the 2nd | 0.999999 to **1.044894** | 0.999999 to 0.999999 |
 | Published signature | changed | **equal** |
 | Reference | did not change | did not change |
 | Updates of the optimiser | 1 | **0** |
@@ -116,13 +116,13 @@ before the first mutation (`:778`).
 
 Equal states give both outcomes, therefore an equality alone is not enough. Three
 counters answer directly: in arm B there are **zero** permissions for a mutation in the phase of the step,
-**zero** reservations of a publication, **zero** takings of the lock of the policy. The permission
+**zero** reservations of a publication, **zero** acquisitions of the policy lock. The permission
 in the phase of the constructor equals one in both arms, because the constructor
 of the trainer takes it itself (`11.DPO/DpoTrainer.cs:529`); for this reason the counter is divided
 by phases.
 
 Zero reservations of a publication mean that no snapshot for a rollback was taken and the path
-of a restoration did not begin. This is **a conclusion** from the construction of the entrance into the publication and
+of a restoration did not begin. This is **a conclusion** from the design of the entry into the publication and
 not a direct measurement of the snapshot: the snapshot has no separate hook. The two other
 counters are product hooks of the observer of the publication
 (`11.DPO/DpoTrainer.cs:3946-3947`) and not a guess.
@@ -143,12 +143,12 @@ is fulfilled.**
 
 ## The readings of the model
 
-The generation by the product path: one new token, a zero temperature, without a selection
-by the top and by the mass, the marker of the end is not checked, the gold is not passed
+The generation by the product path: one new token, a zero temperature, without selection
+by top rank or by probability mass, the marker of the end is not checked, the gold is not passed
 into the generation. Both conditional scores of the sides are taken from the logits of the same forward pass,
 therefore no separate scoring passes were needed: 0 instead of the limit 16.
 
-| Point | Right of 4 | Gap logP(gold) minus logP(error) by rows |
+| Point | Correct out of 4 | Gap logP(gold) minus logP(error) per row |
 |---|---:|---|
 | arm A, the common start | 2 | +1.8612 / −0.1984 / −0.4789 / +0.3862 |
 | arm A, after the update | 2 | +1.8620 / −0.1972 / −0.4799 / +0.3873 |
@@ -157,8 +157,8 @@ therefore no separate scoring passes were needed: 0 instead of the limit 16.
 
 The shift of the gaps from one real update in arm A: +0.000726, +0.001222,
 −0.001090, +0.001124. **The level of the answer did not change: 2 of 4 at all the points.**
-This is a measured outcome and not an absence of a training: one step at a rate of training of
-1e-5 moves the gaps by thousandths, which is not enough to turn over
+This is a measured outcome and not an absence of training: one step at a learning rate of
+1e-5 moves the gaps by thousandths, which is not enough to flip
 the chosen token. In arm B the readings match the common start to the last
 digit: one more confirmation that the state is not touched.
 
@@ -170,29 +170,29 @@ passes. The edge beyond the budget is counted in a separate row.
 
 ## The gains and the deteriorations
 
-The gain: the atomicity of the protected entrance on mixed targets is proved on four
+The gain: the atomicity of the protected entry on mixed targets is proved on four
 sensitive families of the state, with the distinction between "did not begin" and
 "rolled back", and a separate code of the refusal for the edge is confirmed. This is an integrity
 of the admission and not a growth of the accuracy.
 
-The deteriorations: the accuracy did not grow (2 of 4 before and after); the examination row E1
-sank slightly by the gap (−0.001090). A defect of the own measuring instrument is found and
+The deteriorations: the accuracy did not grow (2 of 4 before and after); the exam row E1
+dropped slightly in its gap (−0.001090). A defect of the experiment's own measuring instrument is found and
 named. No independent check was performed.
 
 ## The limit of the conclusion and the candidate of a change
 
-What is checked is the atomicity of **this** protected entrance and of the refusal on mixed targets on
+What is checked is the atomicity of **this** protected entry and of the refusal on mixed targets on
 this start, this model and these four rows. The success does not close late
 errors of the scoring or of the checkpoints of other owners, does not mean a growth of
-the accuracy and does not extend to other entrances of the trainer. The equality of the generator
+the accuracy and does not extend to other entry points of the trainer. The equality of the generator
 of randomness and of the reference in arm B is vacuous. The conclusion "there was no snapshot for a rollback" is
 a conclusion from the construction of the code and not a direct measurement.
 
 The candidate of a transfer into the main code: absent. The invariant being checked is already
 fulfilled by the production code; the experiment proposes no changes of the product.
-The card in the working tree is outdated by 13 lines of the block of the audit; the measurement went by
+The card in the working tree is outdated by 13 lines of the block of the audit; the measurement used
 the version from the published head, its fingerprint is stated above.
 
-The report is made more exact: the number of sensitive families is corrected from 5 to 4, the defect
+The report is clarified: the number of sensitive families is corrected from 5 to 4, the defect
 of the measuring instrument is named and a separate line about the spoiled and restored input is added;
 the data and the experiment did not change.

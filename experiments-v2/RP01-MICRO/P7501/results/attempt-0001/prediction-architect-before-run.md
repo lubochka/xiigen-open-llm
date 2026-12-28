@@ -1,10 +1,10 @@
 # Experiment 75: the prediction of the architect BEFORE the run
 
 Recorded by the parent-architect before the work order was issued to the executor. The calculation is made
-by hand by the live code of the mechanism and not by a report of the executor. This
+by hand from the live code of the mechanism and not from a report of the executor. This
 file was not passed to the executor.
 
-## A decision of the architect about the setting, taken before the work order
+## A decision of the architect about the setup, taken before the work order
 
 The passport describes arm B as "the last number with a finite positive
 probability, an empty support is an error". I read the live code
@@ -25,14 +25,14 @@ Therefore the experiment is set up as **an explicit historical ablation**, which
 permits: arm A reproduces the old behaviour ONLY in an experimental
 copy, arm B equals the present product. A twofold benefit is measured:
 (1) numerically, what exactly the already sent edit prevents;
-(2) something not yet closed by the register: that a restored trained state
+(2) something not yet closed according to the registry: that a restored trained state
 really gets through the REAL sampler and the REAL generator and not
 only through a bridge in the experiment.
 
 The report is obliged not to hint that the product is broken now. It was not broken: it
 was broken until 29 October.
 
-## How the mechanism is arranged (read by the code)
+## How the mechanism is arranged (read from the code)
 
 The present `MultinomialSample` does three things that the old one did not do:
 it counts the total mass once in double precision and rejects a non-positive one;
@@ -49,12 +49,12 @@ occur at all.
 The old behaviour (arm A) broke differently: the random value was not
 scaled by the mass, therefore at a sum of probabilities slightly less than one
 a gap remained between the end of the last segment and one, and a hit into this
-gap led into the protective return, which gave out the last number of the dictionary,
+gap led into the protective return, which gave out the last number of the vocabulary,
 that is, a masked token with a zero probability.
 
 The consumer is confirmed: `09.Inference/TextGenerator.cs` holds the sampler
 as a substitutable function (line 43), by default connects `Sampler.Sample`
-(line 54) and has an inner entrance with a substitution (line 62). So both
+(line 54) and has an internal entry point with a substitution (line 62). So both
 arms are substituted without an edit of the product, and `GenerateWithFirstDecision`
 (line 136) gives the real path of the consumer.
 
@@ -91,15 +91,15 @@ of the optimiser, 7 384 bytes, and the state of the generator of random numbers.
    the training did not take place, and this must be recorded as an invalidity and not
    as a result.
 
-6. **The trained state after the lessons of both readers is one and the same
+6. **The trained state after the lessons is one and the same for both readers
    byte for byte.** The dose of the training is one, the arms get a clone. If the fingerprints
-   of the state diverge, the setting is violated.
+   of the state diverge, the setup is violated.
 
-7. **I do not predict the signs of the answers on the examination.** The card directly says that
+7. **I do not predict the signs of the answers on the exam.** The card directly says that
    the saved preparation proves an acquisition of the first lesson only, not
    of the second and not a generalisation. Therefore an honest forecast: on the trained rows
    a measurable shift of the logarithms of the probabilities of the plus and the minus will be seen between
-   the measurement before and the measurement after, and the rightness of the signs on the examination remains
+   the measurement before and the measurement after, and the rightness of the signs on the exam remains
    open. Zero right before and zero right after is not considered a confirmation of a training;
    if it comes out so, it must be recorded exactly so.
 
@@ -111,7 +111,7 @@ of the optimiser, 7 384 bytes, and the state of the generator of random numbers.
 ## What the experiment will not prove
 
 It will not prove that the product now chooses a forbidden token: it does not,
-the edit was sent on 29 October. It will not prove a generalisation: the examination rows
+the edit was sent on 29 October. It will not prove a generalisation: the exam rows
 differ by numbers, but the task and the format are the same. It will not prove a benefit of the training on
 long answers: the maximum of new tokens equals one. It will not prove the frequency
 of the defect in the product, only its possibility at a controlled edge. An independent
@@ -119,7 +119,7 @@ checker is not involved in this session, and this must be recorded honestly.
 
 ---
 
-## Added by the parent-architect AFTER the run: the count of the prediction
+## Added by the parent-architect AFTER the run: the score of the prediction
 
 **Came true, numerically exact.**
 - The component-by-component control at the value 0.99999999: the historical arm gave out
@@ -133,26 +133,26 @@ checker is not involved in this session, and this must be recorded honestly.
 - The training is real: the step 400 → 404, four updates, all four
   low-rank arrays shifted, the loss decreased at each lesson.
 - The trained state of the two readers is byte for byte one and the same.
-- The forced value is not passed off as a frequency in the product: the demand
-  is observed in the measurements by a direct record.
-- I deliberately did not predict the signs on the examination, and rightly so: 2 right of 4
+- The forced value is not passed off as a frequency in the product: the requirement
+  is met in the measurements by a direct record.
+- I deliberately did not predict the signs on the exam, and rightly so: 2 right of 4
   before the training and 2 of 4 after, exactly as many as a constant answer gives. The conditional
   rule of the sign is not proved and remains open.
 
 **Did NOT come true: the main error of my calculation.**
 I predicted that there would be no difference between the arms on real logits. In fact
-the historical arm gave 3 violations of the support in 10 accesses, and one of them was
+the historical arm gave 3 violations of the support in 10 calls, and one of them was
 through the real generator of text and not only on the component-by-component control.
 
 **Why the calculation failed, without excuses.** I rightly noticed that
 the historical arm does not stretch the random value to the mass, and recorded this.
-But then I carried over to it a conclusion counted for the PRESENT code: there the accumulated
+But then I carried over to it a conclusion calculated for the PRESENT code: there the accumulated
 sum equals the total mass, therefore the protective branch is unreachable. For the historical
 arm this is wrong: its random value is not scaled, and the gap between
 the end of the last segment and one remains reachable. I mixed the arithmetic
 of the two arms.
 
-The second layer of the error, which I did not consider at all: the last number of the dictionary
+The second layer of the error, which I did not consider at all: the last number of the vocabulary
 may itself turn out to be in the support. In three rows of four the arms matched not because
 the factor is harmless but because the number 255 had a positive probability
 (1.049e−02 and 5.819e−03), and the wrong protective return by chance gave out
@@ -160,7 +160,7 @@ a supported candidate. The difference happened exactly where 255 fell out of the
 And in one row the mass turned out to be slightly GREATER than one (a gap of minus
 3.725e−09), and the protective branch was unreachable for another reason.
 
-The conclusion for the next predictions: when counting the behaviour of an arm, to take the arithmetic
+The conclusion for the next predictions: when calculating the behaviour of an arm, to take the arithmetic
 of EXACTLY this arm and not to carry over a conclusion from the neighbouring one; and to check separately
 whether the "wrong" answer gets by chance into the admissible set: then the defect
 hides and does not disappear.
