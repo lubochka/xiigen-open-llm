@@ -15,7 +15,7 @@ Who: a bounded executor (a sub-agent), an analysis of a saved experiment
 ## The fingerprints of the six files of evidence
 
 The directory: `experiments-v2/RP01-MICRO/P5101/results/attempt-0001/`
-The way: `Get-FileHash -Algorithm SHA256`, the size is the bytes on the disk.
+The method: `Get-FileHash -Algorithm SHA256`, the size is the bytes on the disk.
 
 | file | size, bytes | fingerprint SHA-256 |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ The way: `Get-FileHash -Algorithm SHA256`, the size is the bytes on the disk.
 | arms.json | 16440 | 120CAD8F525E0F7733336D0D752A63520BC8521D7F25414AE7771B4A9FE22F4C |
 | before.json | 3637 | 991F9BC889F0F50A8A04961C5ACE66296F53272A32EBF58B0EE0DADB4F6BD442 |
 | metrics.json | 7094 | FA1A2E15644DE03C7512853BFEC75F3CE8F560C3D6ADF2298D755006D5ACC028 |
-| report.md | 22945 | EC1DCF56FB822C676775AB3C91774F0241281218B28623E889DEA1ECC9596A66 |
+| report.md | 22945 | 5651FA1ADE1C0C362A8D8CAB1C744A67B56F7608A9944068254B903D8B4B47EB |
 | status.json | 161 | 4A06836182BCF979ED7417BA8AD9360524CC4227396CDFDD51E3778A3A8BD109 |
 
 There are exactly six files in the directory, there are no superfluous ones.
@@ -32,5 +32,5 @@ There are exactly six files in the directory, there are no superfluous ones.
 
 This work order is an analysis of saved evidence and not a new experiment. Not one of the six files
 above is edited, the product code is not edited, the card and the index are not
-edited, there are no git commands of writing. At the end of the work the fingerprints are compared again,
+edited, there are no writing git commands. At the end of the work the fingerprints are compared again,
 and a discrepancy, if it appears, will be named as a defect of this analysis.

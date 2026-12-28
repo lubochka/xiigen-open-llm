@@ -53,8 +53,8 @@ The direct answers: [A JSONL](A.outputs.jsonl), [B JSONL](B.outputs.jsonl). The 
 |---|---:|---:|---:|
 | Train wall / CPU, ms | 317.2242 / 109.375 | 9.9874 / 15.625 | −307.2368 / −93.75 |
 | Train allocated, B | 445512 | 263632 | −181880 (−40.825%) |
-| Train heap before→after, B | 1094216→1545240 | 3339280→3609648 | a common live process |
-| Train RSS before→after, B | 32247808→34844672 | 39129088→39444480 | a common live process |
+| Train heap before→after, B | 1094216→1545240 | 3339280→3609648 | a shared live process |
+| Train RSS before→after, B | 32247808→34844672 | 39129088→39444480 | a shared live process |
 | Train cumulative peak, B | 34844672 | 39444480 | +4599808 |
 | 12 Execute in all wall / CPU, ms | 14.5133 / 62.5 | 3.6741 / 140.625 | −10.8392 / +78.125 |
 | 12 Execute allocated, B | 104616 | 104488 | −128 |
@@ -62,8 +62,8 @@ The direct answers: [A JSONL](A.outputs.jsonl), [B JSONL](B.outputs.jsonl). The 
 | 12 exact scans allocated, B | 7232 | 7104 | −128 |
 | The panel with oracle/capture/JSONL wall / CPU, ms | 385.5612 / 453.125 | 371.9574 / 562.5 | −13.6038 / +109.375 (+24.138% CPU) |
 | The panel allocated, B | 666560 | 335536 | −331024 (−49.662%) |
-| The panel heap before→after, B | 2300672→2970736 | 3695168→4027280 | a common live process |
-| The panel RSS before→after, B | 36716544→38313984 | 39542784→40873984 | a common live process |
+| The panel heap before→after, B | 2300672→2970736 | 3695168→4027280 | a shared live process |
+| The panel RSS before→after, B | 36716544→38313984 | 39542784→40873984 | a shared live process |
 | The panel cumulative peak, B | 38313984 | 40873984 | +2560000 (+6.682%) |
 | Vector payload / tokenizer, B | 2048 / 5773 | 2048 / 5773 | 0 / 0 |
 | Native graph JSON, B | 1658 | 1658 | 0 |
@@ -72,7 +72,7 @@ The direct answers: [A JSONL](A.outputs.jsonl), [B JSONL](B.outputs.jsonl). The 
 
 The observed decrease of the expenses is given, but the order is fixed A→B, without repeats/a warm-up: a causal resource gain of the protection is not established. The heap is not forcibly collected, the peak is accumulated; CPU is a coarse process counter. VRAM/neural layers/parameters are not applicable; one Unit of depth 1, Flow0, the configuration 64d/BPE320/k1/floor0/m8/64/32 is unchanged. The preparation effort is not measured separately.
 
-The graph is a fully connected memory N8; all the learned records are present, reachable and chosen as exact. Seven registrations do not prove the prevention of a loss: the pruning was not activated. The result does not refute the original large/synthetic-m2 case and does not justify a new product FIX. The overall transfer is HOLD: a useful causal effect of B is not shown; the observed peak +6.682% exceeds 5%, the CPU exception does not cancel this memory.
+The graph is a fully connected memory N8; all the learned records are present, reachable and chosen as exact. Seven registrations do not prove the prevention of a loss: the pruning was not activated. The result does not refute the original large/synthetic-m2 case and does not justify a new product FIX. The overall transfer is HOLD: a useful causal effect of B is not shown; the observed peak +6.682% exceeds 5%, the CPU exception does not cancel this memory excess.
 
 The states: [A](A-trained/state.json), [B](B-trained/state.json), [graph A](A-after/graph-evidence.json), [graph B](B-after/graph-evidence.json). Native Save keeps the graph; protected metadata are separate, a restoration is not claimed.
 

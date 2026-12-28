@@ -1,6 +1,6 @@
 # P14: the origin of the sides of the pair is preserved; the accuracy did not grow
 
-28.10.2026, Q015 / P14-PRIMARY-01. **The measured result:** B preserved the authorship of both sides through the real store and the materialization; the deliberately lossy carry-over A preserved only chosen. This is a confirmation of the separate storage in force and not a found defect of the product.
+28.10.2026, Q015 / P14-PRIMARY-01. **The measured result:** B preserved the authorship of both sides through the real store and the materialization; the deliberately lossy carry-over A preserved only chosen. This is a confirmation of the current separate storage and not a found defect of the product.
 
 | Indicator | A: one authorship | B: separate authorship |
 |---|---:|---:|

@@ -20,7 +20,7 @@ with the first word is NEVER reached, regardless of the fact that it is learned 
 lies in the memory.
 
 **Done 10 of 10 steps.** The agent files and the skills are read; the snapshot of the
-card is fixed; the tip of the branch is built; the node of the experiment is created; one real
+card is pinned; the tip of the branch is built; the node of the experiment is created; one real
 product training on 29 lessons is performed; the arm before the mending is measured; the mending
 assigned by the card is applied and the arm after it is measured; all the assigned
 controls are performed; the evidence is written; this report is written.
@@ -35,7 +35,7 @@ queue row 128 into a recorded result and the row of the candidate in
 
 The experiment is launched through `pwsh` of version 7.6.7. This is checked by a direct query:
 `pwsh` answers `7.6.7`, while `powershell` answers `5.1.26100.9711`. The fifth version of
-Windows PowerShell does not read a UTF-8 file without a byte order mark with Russian
+Windows PowerShell cannot read a UTF-8 file that has no byte order mark and contains Russian
 comments and fails at the parsing, therefore the whole launch goes only through
 `pwsh`. The data, the factor, the panel, the budget and the reference do not depend on the choice of the shell and
 did not change.
@@ -44,7 +44,7 @@ Forbidden means were not used: a direct run of a source by the build tool
 was not called (the build and the launch of the built library are separate), the forbidden
 loop of running the Tatoeba set was not called, a shell launch of a separate
 process was not used. Two processes were launched by an ordinary sequential call
-of the build tool by the path to the built library.
+of the build tool with the path to the built library.
 
 ## The identity of the build
 
@@ -61,11 +61,11 @@ The TIP of the branch was built and not the former pinned assembly.
 | Shell | `pwsh` 7.6.7 |
 | The built library of the experiment | `experiments-v2/RP01-MICRO/P12801/bin/Release/net9.0/P12801Experiment.dll` |
 | The fingerprint of the library of the experiment | `bfb5a2e32d53d9c0b7f089b34e518169d4648b5f9644653d4580ff2a30b85d0c` |
-| Build errors | 0 (warnings 51; two of mine are corrected, the rest are from foreign projects of the tree) |
+| Build errors | 0 (warnings 51; two of mine are corrected, the rest are from other people's projects of the tree) |
 
 **The tip did not move during the work.** At the start and at the end of the work the tip
 is one and the same. It was checked directly: not one product file that I read is
-touched by foreign commits: the fingerprint of the file in the working tree matches the
+touched by other people's commits: the fingerprint of the file in the working tree matches the
 fingerprint of the same file at the tip:
 
 | Product file | Fingerprint in the working tree | Fingerprint at the tip | Matched |
@@ -140,19 +140,19 @@ see the reference.
 copied composer.
 
 **The threshold of degeneration.** The best constant answer covers 1 row of 2.
-It is computed without a single access to the model: the candidates are taken ONLY from the reference
-answers of the panel plus an empty string, and the absence of accesses is proven by the difference
+It is computed without a single call to the model: the candidates are taken ONLY from the reference
+answers of the panel plus an empty string, and the absence of calls is proven by the difference
 of the counters: the counter of calls of the composer and the counter of calls of the consumer before and
 after the calculation are equal. This is recorded in the evidence by the field
-`посчитан_без_обращений_к_модели = true` ("computed without accesses to the model").
+`посчитан_без_обращений_к_модели = true` ("computed without calls to the model").
 
 
 ## The prediction before the run and its comparison
 
-The prediction was made BEFORE the launch, from the live code that was read: by the line
-`Walk(i + 1)` in the traversal (the branch "skip the word" goes first), by the line
+The prediction was made BEFORE the launch, from the live code that was read: from the line
+`Walk(i + 1)` in the traversal (the branch "skip the word" goes first), from the line
 `if (results.Count >= cap) { hit = true; return; }` (the limit is checked before
-the adding, therefore the number is not exceeded) and by the line
+the adding, therefore the number is not exceeded) and from the line
 `OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)` in the export of the state
 (the phrases are stored in the ALPHABETICAL order of the address, and this order sets the order of
 branching).
@@ -245,7 +245,7 @@ was not changed.
 | The target of the phrase `birds build warm nests beside rivers` is replaced by `ПОДМЕНА` | 29 | `Смелые красные ПОДМЕНА` (the new target is the word "SUBSTITUTE", the answer is "Brave red SUBSTITUTE"), covered 8 of 8, two segments | the answer really reads the learned TARGET and does not reproduce it from the table of the card |
 | The phrase memory is cleared | 0 | the refusal «память оборотов или строка пусты» ("the phrase memory or the row is empty") | without the memory there is no right answer |
 
-Not one check remained "the original memory is in place, but a lie was returned by the
+Not one check remained "the original memory is in place, but `false` was returned on the strength of the
 name of the mutation": in each of them exactly that changed which had to change.
 
 A separate finding from the first check: when the needed phrase is absent, the reader
@@ -376,7 +376,7 @@ inside the program compares these numbers and would record a divergence as a pro
 the list of problems is empty.
 
 **The controls of the implementation are counted SEPARATELY from the scientific budget.** Calls of
-the live product planner: 2. This is not an arm of the experiment and not an access to
+the live product planner: 2. This is not an arm of the experiment and not a call to
 the model: the planner is a pure function of its arguments. Therefore it is
 counted by a separate counter and is not part of the 17 calls of the composer. The guards,
 counts, fingerprints and comparisons are not new readings of the model.
@@ -387,7 +387,7 @@ counts, fingerprints and comparisons are not new readings of the model.
 This is the most important thing that the experiment gave, and it is a direct deviation from the premise of the card.
 
 The card speaks about "a copy of the composer" with a limit of the enumeration and allows that the
-ordinary product flow "may already answer right by its greedy path". By the
+ordinary product flow "may already answer right by its greedy path". According to the
 live code of the tip of the branch neither of the two describes the product any more:
 
 - The product composer `ExecutorUnit.TryComposeFromPhraseMappings` is no longer
@@ -481,7 +481,7 @@ current product.
 
 1. **The name of the node.** The card in the section on the future files assigns the host
    `experiments-v2/RP01-MICRO/PC01/`. The live instruction of the owner assigned
-   `experiments-v2/RP01-MICRO/P12801`. Executed by the live instruction: the node
+   `experiments-v2/RP01-MICRO/P12801`. Executed according to the live instruction: the node
    is created as `P12801`. The path `PC01` stayed free and is not taken.
 2. **The name of the class of the product route.** The card describes the product
    consumer as the chain `TranslationMachine`, `TranslationRoutingFlow`,
@@ -501,9 +501,9 @@ current product.
 4. **The guard of the exact memory.** The card in the section on the guards requires checking
    that both inputs of the exam are absent from the old memory addressed by the source alone. In the live
    code `ExecutorUnit.ExportCheckpoint` writes this list **deliberately empty**
-   (version 2 writes it empty, the authoritative set is the memory by the pair "topic and
-   source"). Therefore the guard is executed by the actually authoritative memory, and the
-   emptiness of the old list is recorded as a separate observation. A check by a list known
+   (version 2 writes it empty, the authoritative set is the memory keyed by the pair "topic and
+   source"). Therefore the guard is executed against the actually authoritative memory, and the
+   emptiness of the old list is recorded as a separate observation. A check against a list known
    to be empty would be a self-confirmation and would check nothing.
 5. **The greedy arm is not implemented.** The assigned comparison is only the limit 256
    against 2048 in the enumerating composer, therefore the greedy path of the copy is not needed and not
@@ -574,7 +574,7 @@ there are exactly 26 files in `results-01`. The records are given as named field
 | `factor-off.json` | 1457 | the switched-off factor: the code of arm B with the limit 256 matched arm A |
 | `sensitivity.json` | 1810 | three sensitivity checks on independent copies of the state |
 | `planner-reference.json` | 868 | the informational panel of the live product planner, the admission scope, the designation of the rule of choice |
-| `metrics.json` | 2104 | the score of the arms, the threshold of degeneration with the proof of the absence of accesses to the model, three numbers of memory against generalization, the confidence, the budget, the separate count of the controls |
+| `metrics.json` | 2104 | the score of the arms, the threshold of degeneration with the proof of the absence of calls to the model, three numbers of memory against generalization, the confidence, the budget, the separate count of the controls |
 | `checkpoint.json` | 28167 | the checkpoint saved after the actual update |
 | `phrase-order.json` | 3469 | the order of reading the phrases WITHOUT the targets: the restoration does not receive right answers from this file |
 | `bundle.json` | 1668 | the expectations for an independent reading: the set of addresses, the numbers, the topic, the direction, the fingerprints and sizes of the saved files |
@@ -600,13 +600,13 @@ because of exactly this.
 
 - The reference is read AFTER the actual text is received: the comparison stands
   as the last line of the composer, after the composition and after all the admission checks.
-- The threshold of degeneration is computed only from the references of the panel and does not access
-  the model; the absence of accesses is proven by the difference of the counters.
+- The threshold of degeneration is computed only from the references of the panel and does not call
+  the model; the absence of calls is proven by the difference of the counters.
 - The child compares the loaded state with the expectations from `bundle.json`, which
   are written by the main process BEFORE the launch of the child, and takes the targets from the loaded
   state and not from the training table and not from the references.
-- The guard of the exact memory checks the authoritative memory by the pair "topic and source"
-  and not the old list, which is empty by construction: a check by a list known to be empty
+- The guard of the exact memory checks the authoritative memory keyed by the pair "topic and source"
+  and not the old list, which is empty by construction: a check against a list known to be empty
   would be a self-confirmation.
 - The switched-off factor is compared with the already recorded arm A and not with itself.
 - The file `phrase-order.json` deliberately does not contain the targets, therefore an independent
@@ -628,7 +628,7 @@ evidence_scope: one run at the tip c9ad1583b6 in the configuration Release;
   list of problems; 26 evidence files in
   experiments-v2/RP01-MICRO/P12801/results-01; the actual budget is 1 batch,
   29 lessons, 64 calls of the ordinary consumer, 17 calls of the composer,
-  2 calls of the live planner by a separate counter.
+  2 calls of the live planner on a separate counter.
 count_claimed: 1 executed experiment (queue row 128); 2 measured arms;
   4 kinds of controls (the cold point, the switched-off factor, three sensitivity
   checks, the fresh load in another process); 1 informational panel.

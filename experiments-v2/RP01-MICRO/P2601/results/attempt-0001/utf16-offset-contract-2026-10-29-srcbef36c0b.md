@@ -1,8 +1,8 @@
 # The contract of coordinates: the byte position of a token is converted into an exact UTF-16 position
 
-Date: 29 October 2026. This is an analysis of the already saved data of the twenty-sixth experiment (the passport "Real AST coordinates and structural features", `P26-PRIMARY-01`, the subcase `P26.1`). It performs the work "turn a byte position into an exact UTF-16 position" (section R6 of the repair plan on the audit, document 98 of 29 October 2026).
+Date: 29 October 2026. This is an analysis of the already saved data of the twenty-sixth experiment (the passport "Real AST coordinates and structural features", `P26-PRIMARY-01`, the subcase `P26.1`). It performs the work "turn a byte position into an exact UTF-16 position" (section R6 of the repair plan based on the audit, document 98 of 29 October 2026).
 
-**Trainings, fits of the tokenizer, accesses to the model: 0.** The script only reads the saved files of the attempt and writes one new file of the analysis. The historical files of data and indicators are not changed by a single byte.
+**Trainings, fits of the tokenizer, accesses to the model: 0.** The script only reads the saved files of the attempt and writes one new file of the analysis. The historical files of data and metrics are not changed by a single byte.
 
 ## What was wrong and why the check by the node did not see this
 
@@ -59,7 +59,7 @@ The only wrong answer is row 18 of the version with ordinary characters, the tok
 
 **How the preservation of the node is proven.** Two already saved results of the parsing are compared: the node recorded by the reference for the reference coordinate and the node recorded by the right-hand arm for its own coordinate. The match of the kind, the start and the length in all 40 rows means that the replacement of the coordinate by the contract one chooses a node with the same kind and span. The parsing was not launched anew.
 
-**How the preservation of the answer is received.** This is a conclusion and not a repeated launch: the answer of the predictor is a deterministic function of the structural vector, the vector is a deterministic function of the node, the memory did not change. One and the same node gives the same vector and the same answer. The limit of this conclusion is named below.
+**How the preservation of the answer is obtained.** This is a conclusion and not a repeated launch: the answer of the predictor is a deterministic function of the structural vector, the vector is a deterministic function of the node, the memory did not change. One and the same node gives the same vector and the same answer. The limit of this conclusion is named below.
 
 ## The boundary panel
 
@@ -107,7 +107,7 @@ A repeated independent run of the script gave the same file of the analysis byte
 
 ## The limits of the conclusion
 
-- **The native representation of coordinates has not changed yet.** This is an addressed proof of the contract on the saved rows and not an edit of product or experimental code. The assigned converter of token boundaries (`BpeTokenSpanMapper`) is not created here.
+- **The native representation of coordinates has not changed yet.** This is a targeted proof of the contract on the saved rows and not an edit of product or experimental code. The assigned converter of token boundaries (`BpeTokenSpanMapper`) is not created here.
 - **The preservation of the node** is proven by a comparison of two already saved records of the parsing by the kind, the start and the length. Two different nodes with the same kind and span cannot be distinguished by this comparison; the parsing was not launched anew.
 - **The preservation of the answer** is a conclusion from the invariance of the node and of the memory and not a new run of the predictor. There were no new accesses to the memory.
 - The proof belongs to the assigned panel of 40 rows and to two versions of one file. The behaviour on other texts, on vocabularies of another size and on other non-ASCII cases was not checked by this work.

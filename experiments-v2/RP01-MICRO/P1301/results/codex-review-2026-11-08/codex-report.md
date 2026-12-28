@@ -36,8 +36,8 @@ The result: **no byte repair was needed. There is no damage in the saved data of
 
 ## 2. The training really took place: this is the main requirement of the owner
 
-The owner requires directly: not one experiment is permitted without training. It was checked by the saved
-state of the experiment and not by a retelling:
+The owner requires explicitly: no experiment is permitted without training. It was checked against the saved
+state of the experiment and not against a retelling:
 
 - `real_training_performed = True`;
 - real steps of the product preference trainer through the regular admission chain: the admission of the data,
@@ -47,7 +47,7 @@ state of the experiment and not by a retelling:
 - `learning_validity = VALID_FOR_NAMED_UNIT`, `execution_status = COMPLETED`;
 - the records of the step of both arms: step 1, loss 0.7162521, preference margin 0.
 
-The experiment does **not** require a repeat: the training was real and recorded. The escalation by the branch "an experiment without
+The experiment does **not** require a repeat: the training was real and recorded. Escalation along the branch "an experiment without
 training" is not needed.
 
 The recorded match of the arms is confirmed too: the checkpoints A and B have **one and the same** fingerprint
@@ -112,7 +112,7 @@ the evidence. Today's case adds a sixth, and it is of another kind: not a corrup
 
 How it is closed: the common evidence-writing file that was proposed earlier
 (`experiments-v2/_shared/evidence-io.ps1`) must contain an integrity check function that itself
-determines a path under the large file storage and chooses the right way of comparison. Not one checker
+determines a path under the large file storage and chooses the right way of comparison. No checker
 must write this comparison anew.
 
 Separately I confirm the former remark: the fifth mechanism, short variable names that differ
@@ -124,10 +124,10 @@ it was exactly the safety catch, and not my check, that saved the stored data.
 ## 5. The limits of the conclusion
 
 - **The native acceptance is UNRUN.** The experiment was not repeated, the model was not called, the tests were not launched.
-- **The transfer is withheld.** The recorded candidate for a change (the inner section of the vector step has no
+- **The transfer is held.** The recorded candidate for a change (the inner section of the vector step has no
   finiteness check) is neither confirmed nor refuted by this check: I did not check it.
 - **What I did NOT check this time:** the recomputation of the numeric claims of the experiment (the rejection, the budget,
-  the line-by-line comparison of 22 sources, the observation of the fall of the strength of the contribution from 1.03333 to 1.01667) and
+  the line-by-line reconciliation of 22 sources, the observation of the fall of the strength of the contribution from 1.03333 to 1.01667) and
   the negative controls of the claims checker. I stopped at the integrity, the fact of the training and
   the match of the arms, because I exhausted the working context. This is an honest remainder and not performed
   work: a full analysis of the fourteenth row requires a continuation.
@@ -144,12 +144,12 @@ verdict: PARTIAL: the integrity and the fact of the training are confirmed; the 
 skill_load_status (N lines read of M):
   the card P13-finite-ingress.md        444 of 444  (entirely, in two parts, as was required)
   the row of the queue Q014             read entirely
-  AGENTS.md                             700 of 8711  (part 1 of 13; the denominator is corrected by your correction)
+  AGENTS.md                             700 of 8711  (part 1 of 13; the denominator corrected according to your correction)
   CLAUDE.md                             3794 of 3794 (completely in the context)
   human-communication-GLOSSARY.md       26 of 26
   experiment-design / qa-session-type / test-integrity   83/83, 246/246, 640/640 (earlier in the session)
-  the contracts 44 / 45 / 46 / 157 / 161     78/78, 47/47, 90/90, 57/57, 76/76 (earlier in the session)
-  NOT READ (0 of M): the contract 120 (0/95), the contract 40, architect-behavior-classifier (0/1593),
+  contracts 44 / 45 / 46 / 157 / 161     78/78, 47/47, 90/90, 57/57, 76/76 (earlier in the session)
+  NOT READ (0 of M): contract 120 (0/95), contract 40, architect-behavior-classifier (0/1593),
     planning-session-startup (0/1994), plan-review (0/3689), task-slice-golden-rule (0/251),
     conversation-intent (0/432), code-execution (0/298), code-examination (0/292),
     generated-code-review (0/708), prompt-patch-authoring (0/181), output-readability-gate (0/849),
@@ -161,7 +161,7 @@ saved_artifact_inventory: 41 files, all exist, divergences 0
   (2 paths under the large file storage are compared with the pointer; 39 ordinary ones by the object identifier)
 byte_repair: NOT NEEDED. The initial conclusion about damage was FALSE and belonged to my
   checker and not to the data. Not a single byte of the experiment is changed; the erroneous repair script is deleted.
-new_model_or_native_calls: 0, neither dotnet run, nor Start-Process, nor the host of the experiment, nor a training;
+new_model_or_native_calls: 0, neither dotnet run, nor Start-Process, nor the host of the experiment, nor training;
   the proof: 41 of 41 files without divergences, there are no new files in attempt-0001
 real_training_performed: True (a fresh preference optimizer 0 -> 1 in every arm)
 product_checks_disabled_or_bypassed: False
@@ -169,16 +169,16 @@ checker_exit_code: check-checkpoints.ps1 -> 0 (after the correction)
 discovery_proof: not applicable, dotnet test was not assigned and not launched
 files_changed: only what is new in experiments-v2/RP01-MICRO/P1301/results/codex-review-2026-11-08/
   (this report and check-checkpoints.ps1); plus a dated addition on the acceptance of the thirteenth row
-  to the single index of experiments by your direct assignment
+  to the single index of experiments at your direct order
 experiment_card_modified: false | product_source_modified: false | agent_or_skill_files_modified: false
 index_append_only: true, the former text is not overwritten
 native_acceptance: UNRUN | transfer_status: HOLD
 git_authority_seen: parent_only | git_write_or_ref_commands_run: false | git_directives_emitted: false
 claim_scope:
   PROVEN: the integrity of 41 of 41 files; the checkpoints are whole and match between the arms;
-    the training really took place by the real product preference trainer;
+    the training really took place, performed by the real product preference trainer;
     the product checks were not switched off
-  NOT PROVEN and NOT CHECKED: the numeric claims of the experiment (the budget, the comparison of 22 sources,
+  NOT PROVEN and NOT CHECKED: the numeric claims of the experiment (the budget, the reconciliation of 22 sources,
     the fall of the strength of the contribution, the rejection), the negative controls, the native acceptance, the admission of the transfer,
     the side finding about the absence of a protection inside the vector step
 ```

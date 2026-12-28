@@ -1,6 +1,6 @@
-# A causal recomputation from the saved data: the vector component was the sole maximum in 7 decisions of 12 but did not influence the answers once
+# A causal recomputation from the saved data: the vector component was the sole maximum in 7 decisions of 12 but did not influence the answers a single time
 
-Date of the analysis: 29 October 2026. This is **an analysis of already saved data** and not a new experiment: there are zero trainings, accesses to the model and new observations here. The original counters of the experiment were not changed by a single byte; this file is added next to them and refines their interpretation.
+Date of the analysis: 29 October 2026. This is **an analysis of already saved data** and not a new experiment: there are zero trainings, accesses to the model and new observations here. The original counters of the experiment were not changed by a single byte; this file is added next to them and clarifies their interpretation.
 
 ## What is corrected here and why
 
@@ -24,13 +24,13 @@ The final score is restored by the same formula as in the experiment: **0.45 × 
 The order of the check was exactly this:
 
 1. **First the restoration.** From the saved candidates the winners of all 24 accesses (12 in every arm) are recomputed. All 24 matched the ones recorded in the data; the given answer of every access matched too. This condition was mandatory: had it not been met, it would not have been permitted to compute further.
-2. **Then with one component removed at a time.** Its weight is set to zero, **the weights of the two remaining components are not readjusted** and stay the former ones. This is how the contribution of exactly this component is checked and not a newly selected mixture.
+2. **Then with one component removed at a time.** Its weight is set to zero, **the weights of the two remaining components are not readjusted** and stay as they were. This is how the contribution of exactly this component is checked and not a newly selected mixture.
 
 The correspondence "chosen example → given answer" is taken from the saved observations themselves: in all 24 answered accesses every example invariably gives one and the same answer (the first "Dana", the second "approved", the third "Friday", the fourth "C#"), and the same correspondence is independently recorded in the composition of the set. Therefore the answer with another winner is determined and not guessed.
 
 ## What came out
 
-Arm A is the input limit of 64 tokens; the right ones with the full score are 11 of 12.
+Arm A: the input limit is 64 tokens; with the full score 11 of 12 answers are right.
 
 | Component removed | Chosen example changed | Given answer changed | Right ones became | Lost | Acquired |
 |---|---:|---:|---:|---:|---:|
@@ -38,7 +38,7 @@ Arm A is the input limit of 64 tokens; the right ones with the full score are 11
 | Lexical | 8 of 12 | 8 of 12 | 3 of 12 | 8 | 0 |
 | Pattern | 0 of 12 | 0 of 12 | 11 of 12 | 0 | 0 |
 
-Arm B is the input limit of 128 tokens; the right ones with the full score are 11 of 12.
+Arm B: the input limit is 128 tokens; with the full score 11 of 12 answers are right.
 
 | Component removed | Chosen example changed | Given answer changed | Right ones became | Lost | Acquired |
 |---|---:|---:|---:|---:|---:|
@@ -46,13 +46,13 @@ Arm B is the input limit of 128 tokens; the right ones with the full score are 1
 | Lexical | 5 of 12 | 5 of 12 | 6 of 12 | 5 | 0 |
 | Pattern | 0 of 12 | 0 of 12 | 11 of 12 | 0 | 0 |
 
-The only access where removing the vector component changed anything at all is the held-out question about the release in arm B: the reference is "Friday", with the vector component the fourth example is chosen and the answer "C#" is given, without it the first example and the answer "Dana". **Both answers are wrong.** Therefore in this only case too the vector component did not add a single right answer.
+The only access where removing the vector component changed anything at all is the held-out question about the release in arm B: the reference is "Friday", with the vector component the fourth example is chosen and the answer "C#" is given, without it the first example and the answer "Dana". **Both answers are wrong.** Therefore even in this single case the vector component did not add a single right answer.
 
 ## How the former counter should be read now
 
 The former counter of "decisions won by the vector" (0 of 12 and 7 of 12) remains a right measurement, but it measures another property, and it should be called **"the sole maximum of a component"**: how many times the winner was the only maximum by this component. This is a property of the picture of scores and not an influence on the outcome.
 
-The causal influence on the outcome is the three separate numbers above: the change of the chosen example, the change of the answer and the change of the correctness. By them in these data:
+The causal influence on the outcome is the three separate numbers above: the change of the chosen example, the change of the answer and the change of the correctness. According to them, in these data:
 
 - **the vector component did not change a single answer in arm A and changed one answer in arm B, and it did not change the number of right answers in either arm (0 lost, 0 acquired);**
 - the final correctness in both arms is held by **the lexical component**: without it the right ones that remain are 3 of 12 and 6 of 12;

@@ -2,9 +2,9 @@
 
 **28.10.2026 · P19-PRIMARY-01 / Q020 · COMPLETED · VALID_FOR_NAMED_UNIT · SUPPORTED_FOR_NAMED_METRIC.**
 
-A deep snapshot at the training preserved **three right answers** that the original variant lost after a change of the caller object: **u1, e1, e2**. Both arms first really mastered eight lessons and answered right on the whole panel. This is a preservation of an acquired skill and not an additional training of B.
+A deep snapshot during training preserved **three right answers** that the original variant lost after a change of the caller object: **u1, e1, e2**. Both arms first really mastered eight lessons and answered the whole panel correctly. This is a preservation of an acquired skill and not an additional training of B.
 
-In A the regular reference to `Output` remains; B at `Train` copies the DTO and the nested `List<string>`. Every lesson and every arm has independent objects. After the before-panel the caller changes only u1: `route="foreign"`, `steps[0]="delete"`. Then the same live learner answers again at once; restore/repair/Train are absent. The gold and the recorded actual are independent of the mutable objects; the before-snapshots stayed the former ones.
+In A the regular reference to `Output` remains; B at `Train` copies the DTO and the nested `List<string>`. Every lesson and every arm has independent objects. After the before-panel the caller changes only u1: `route="foreign"`, `steps[0]="delete"`. Then the same live learner answers again at once; restore/repair/Train are absent. The gold and the recorded actual are independent of the mutable objects; the before-snapshots stayed unchanged.
 
 | Yardstick | Cold stage | A before → after | B before → after |
 |---|---|---|---|
@@ -51,7 +51,7 @@ The control of a constant R gives 4/8 TRAIN and 2/4 EXAM; a constant refusal giv
 | After-panel, including capture/JSONL | 123.2955 | 134.264 | 140.625 → 234.375 | 223504 → 223536 |
 | The sum of 12 ExecuteAsync after the mutation | 1.9115 | 2.1502 | 62.5 → 93.75 | 101128 → 101128 |
 
-The observed price of B after the mutation: panel wall **+8.896%**, CPU **+66.667%**, allocations **+0.0143%**; the final RSS/accumulated peak **37203968 → 40382464 B (+8.543%)**. Heap **3011728 → 4101032 B** is accumulated by the common process. The order A→B is fixed, without repeats; the HNSW graphs are random. These windows do not prove a causal resource gain or the price of the copying. B creates eight additional DTO/List snapshots. The matrix of vectors is nominally 2048 B/arm; the tokenizer file is 5773 B/arm; graph JSON 1661/1658 B and trained-state JSON 3607/3606 B are separate serialized containers.
+The observed price of B after the mutation: panel wall **+8.896%**, CPU **+66.667%**, allocations **+0.0143%**; the final RSS/accumulated peak **37203968 → 40382464 B (+8.543%)**. Heap **3011728 → 4101032 B** is accumulated by the shared process. The order A→B is fixed, without repeats; the HNSW graphs are random. These windows do not prove a causal resource gain or the price of the copying. B creates eight additional DTO/List snapshots. The matrix of vectors is nominally 2048 B/arm; the tokenizer file is 5773 B/arm; graph JSON 1661/1658 B and trained-state JSON 3607/3606 B are separate serialized containers.
 
 **The transfer:** the benefit of preserving the answers is confirmed; the user's exception for a logical error of preservation is applicable. The observed excesses over 5% are given above, "without deteriorations of the resources" is not proven. The product is not changed. B protects only from the original caller DTO/List: `ExecuteAsync` still gives out the saved object, a mutation of a received answer was not checked. Arbitrary nested types and a full immutability are not proven.
 

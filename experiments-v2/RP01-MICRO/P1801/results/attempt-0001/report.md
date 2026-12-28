@@ -60,13 +60,13 @@ R = review-first [review, implement]; B = build-first [implement, review]. The v
 | Additional training / repeats / extra queries | 0 / 0 / 0 |
 | Configuration before/after | 64d, BPE320 TRAIN-only, k1, floor0, HNSW m8/64/32 |
 | Vector payload / index JSON / tokenizer / state JSON | 2048 / 1666 / 5773 / 3569 bytes, the same |
-| Neural layers/parameters/optimizer/VRAM | Not applicable: the CPU memory KNN/BPE |
+| Neural layers/parameters/optimizer/VRAM | Not applicable: KNN/BPE memory on the CPU |
 | Unit count/depth; Flow levels | 1/1; 0, without a change |
 | Preparation / effort | One experimental host; manual minutes were not measured |
 
 | Resource, scope | A | B | Change |
 |---|---:|---:|---|
-| 12 valid: the sum of the wall of separate ExecuteAsync, ms | 2.651 | 2.735 | +3.169% |
+| 12 valid: the sum of the wall times of the separate ExecuteAsync calls, ms | 2.651 | 2.735 | +3.169% |
 | 12 valid: the sum of process CPU, ms | 46.875 | 78.125 | +31.25; discreteness/the instrument |
 | 12 valid: allocated bytes | 107 848 | 107 848 | 0 |
 | Invalid: wall, ms | 0.6338 | 0.2508 | −60.429%; different work |
@@ -74,18 +74,18 @@ R = review-first [review, implement]; B = build-first [implement, review]. The v
 | Invalid: allocated bytes | 9120 | 6400 | −2720; the search is skipped |
 | The whole valid panel with the instrument and JSONL: wall, ms | 138.8924 | 147.4295 | +6.147% |
 | The same panel: CPU, ms | 140.625 | 156.25 | +15.625 |
-| The same panel: allocated bytes | 256,728 | 256,768 | +40, +0.0156% |
-| Heap without a forced GC, before→after, bytes | 3,202,296→3,462,104 | 3,716,024→3,978,168 | Snapshots, not the retained heap |
-| RSS before→after the panel, bytes | 38,305,792→38,682,624 | 38,965,248→39,227,392 | A common process |
-| Accumulated peak of the process, bytes | 38,862,848 | 39,227,392 | +364,544 |
-| Restore: wall / CPU, ms; allocations, bytes | 42.4409 / 31.25; 211,232 | 2.3888 / 0; 132,408 | A fixed order |
+| The same panel: allocated bytes | 256 728 | 256 768 | +40, +0.0156% |
+| Heap without a forced GC, before→after, bytes | 3 202 296→3 462 104 | 3 716 024→3 978 168 | Snapshots, not the retained heap |
+| RSS before→after the panel, bytes | 38 305 792→38 682 624 | 38 965 248→39 227 392 | A shared process |
+| Accumulated peak of the process, bytes | 38 862 848 | 39 227 392 | +364 544 |
+| Restore: wall / CPU, ms; allocations, bytes | 42.4409 / 31.25; 211 232 | 2.3888 / 0; 132 408 | A fixed order |
 
-The common Train: 249.3119 ms wall, 93.75 ms CPU, 447,112 allocated bytes; heap 1,093,688→1,561,664, RSS 30,998,528→34,185,216 bytes. [Build](build-1.receipt.json): 16.5857481 s, 0 errors/warnings. [Runtime](exit.json): 2.0447489 s, exit 0; entry 18.8023206 s. There are no runtime errors and no repeats.
+The common Train: 249.3119 ms wall, 93.75 ms CPU, 447 112 allocated bytes; heap 1 093 688→1 561 664, RSS 30 998 528→34 185 216 bytes. [Build](build-1.receipt.json): 16.5857481 s, 0 errors/warnings. [Runtime](exit.json): 2.0447489 s, exit 0; entry 18.8023206 s. There are no runtime errors and no repeats.
 
 ## Gains, losses and the boundary of the transfer
 
-The shape diagnosis improved 0/1→1/1; this is a useful result. 12 answers were acquired after Train; between A/B gained/lost = 0/0. The removed coordinate equals zero: this input did not show distortions of the norm or of the answer. The ordinary native vectorizer always creates 64d; a defect of the ordinary text route is not proven. A change of BPE with the former length is not detected by this guard.
+The shape diagnosis improved 0/1→1/1; this is a useful result. 12 answers were acquired after Train; between A/B gained/lost = 0/0. The removed coordinate equals zero: this input did not show distortions of the norm or of the answer. The ordinary native vectorizer always creates 64d; a defect of the ordinary text route is not proven. A change of BPE at an unchanged length is not detected by this guard.
 
-The order S0→A→B without repeats limits the causality of the resources. The individual wall/allocations exclude evaluator/JSONL; CPU includes the maintenance of the instrument, the step of the counter is 15.625 ms. The growth of the full window +6.147% is shown next to it; there is no automatic admission "without deteriorations >5%". The candidate is a guard before Search; the logical diagnosis is considered separately by the user's exception, the product transfer remains a separate decision. The product was not changed.
+The order S0→A→B without repeats limits causal conclusions about the resources. The individual wall/allocations exclude evaluator/JSONL; CPU includes the maintenance of the instrument, the step of the counter is 15.625 ms. The growth of the full window +6.147% is shown next to it; there is no automatic admission as "without deteriorations >5%". The candidate is a guard before Search; the logical diagnosis is considered separately under the user's exception, the product transfer remains a separate decision. The product was not changed.
 
 The raw evidence: [metrics](metrics.json), [terminal counters](terminal-counters.json), [cold](before.json), [S0](S0.arm.json), [A](A.arm.json), [B](B.arm.json), [invalid A](A.invalid.json), [invalid B](B.invalid.json), [context and reading](../../execution-context.json).

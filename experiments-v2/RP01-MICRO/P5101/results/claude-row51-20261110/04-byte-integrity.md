@@ -2,8 +2,8 @@
 
 ## What was checked
 
-The work order names a known class of a defect: the commit "local bin files" took off the carriage
-returns in a multitude of binary pointers, because of which the files became shorter by 1–9
+The work order names a known class of a defect: the commit "local bin files" removed the carriage
+returns from many binary pointers, because of which the files became shorter by 1–9
 bytes. I checked whether the experiment being analysed is touched by this.
 
 ## The current state of the six files
@@ -29,19 +29,19 @@ begin with `{`, the report with `# `.
    a line feed. There is no break of a file in the middle of a word anywhere.
 2. **There are no carriage returns in any file**: all six are in the clean format with
    a line feed. This is a normal state for the text evidence of this
-   repository and not a sign of spoiling.
+   repository and not a sign of corruption.
 3. **This experiment has no binary pointers.** In the directory of the results there are only
-   six text files. No pointers of a large storage (files beginning
+   six text files. No large-file storage pointers (files beginning
    with a line of the kind `version https://git-lfs…`) were found under the directory of the experiment.
    This attempt also has no files of a state of its own (saved weights, snapshots of the memory):
    the state was kept in the memory of the process and exported into JSON.
 4. **One file of the six is compared with an independent source of "what it was" and matched
-   exactly.** The line of the pointer Q051 refers to the register of the comparison
+   exactly.** The row Q051 of the index refers to the reconciliation registry
    `experiments-v2/_audits/2026-11-01-post89-execution-boundary-audit/registry-reconciliation.json`
    (recorded on 2 November 2026, the base commit of the core `630b2e797aed…`). For
    the receipt of the experiment the size and two fingerprints are saved in it. My comparison:
 
-   | quantity | in the register (2 November) | mine (10 November) | total |
+   | quantity | in the registry (2 November) | mine (10 November) | result |
    | --- | --- | --- | --- |
    | size `status.json`, bytes | 161 | 161 | matched |
    | fingerprint SHA-256 | `4a06836182bc…a3a8bd109` | `4a06836182bc…a3a8bd109` | matched |
@@ -50,7 +50,7 @@ begin with `{`, the report with `# `.
    I recounted the hash of the object myself, by arithmetic over the content of the file
    (`sha1("blob " + длина + нулевой байт + байты)`, that is, the length + a zero byte + the bytes), without a single git command.
    Its match means that the file in the working tree is **byte for byte equal to what
-   was published**: no taking off of carriage returns happened to this file,
+   was published**: no removal of carriage returns happened to this file,
    and after 2 November no one changed it.
 
 5. **For the other five files there is nothing to compare "it was/it became" with, there is no source.**

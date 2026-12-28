@@ -10,8 +10,8 @@ This is **an independent full-scale replication** and not a correction of the fo
 ## Why the third and not the second
 
 The first and the second attempts already exist and are already tracked by the repository, that is, they are
-published evidence. One must never write into a tracked attempt: a record
-erases published bytes of others. Therefore the evidence of this work lies under the first
+published evidence. One must never write into a tracked attempt: a write
+erases other people's published bytes. Therefore the evidence of this work lies under the first
 free number, the third.
 
 This rule was born from my own error in this shift: I took the number of the attempt from
@@ -23,7 +23,7 @@ the published one.
 
 The audit of the transfers of the ninth of November (the snapshot `b7fa3388c55`) strengthened the contract of the card
 with eleven added lines, and in its table of coverage the row of the forty-eighth experiment
-carries the sign of a full-scale re-check `False`. This means that **the audit** did not re-check
+carries the full-scale re-check flag `False`. This means that **the audit** did not re-check
 the row at full scale, and not that there was no full-scale run at all. The strengthened contract requires
 a numerical validity of both arms, an independent oracle of the derivative, a ceiling of the accessible input presented
 before the conclusion and an honest non-discriminating comparison, therefore an
@@ -38,13 +38,13 @@ is counted by trying all the constant answers (line 36); twelve of sixteen is
 of the set and not a limit of the network", and the reason is named: two inputs carry contradictory references
 (line 135); the weighted arm is worse by the average loss, 0.480 against 0.364 (line 121).
 
-This attempt recounted the same ceilings by another implementation and **matched**: of a constant answer
-six of sixteen, of the accessible input twelve of sixteen.
+This attempt recounted the same ceilings by another implementation and **matched**: for a constant answer
+six of sixteen, for the accessible input twelve of sixteen.
 
 ## My own pre-run assessment of the former attempt was wrong
 
-I read the sign of a full-scale re-check in the table of coverage of the audit as "there was no full-scale run
-at all". This is wrong: the sign says only that **the audit** did not re-check the row at full
+I read the full-scale re-check flag in the table of coverage of the audit as "there was no full-scale run
+at all". This is wrong: the flag says only that **the audit** did not re-check the row at full
 scale. The second attempt itself had a full-scale run, with binary snapshots of the state,
 its own file of the oracle of the derivative and a return code. I also called the assigned
 comparison "not executable": this was an overstatement of an obstacle: the product training step
@@ -59,7 +59,7 @@ matched the second attempt. The independent oracle of the derivative checked the
 while the former one checked its own copy. The product training step over two thousand four hundred
 updates gave **zero non-numbers** of two thousand four hundred and eighty-six numbers
 of the state. The arm of the mechanism forbidden by the card, a repetition of the row, also landed exactly on
-twelve of sixteen, that is, the ceiling holds any trajectory of the training.
+twelve of sixteen, that is, the ceiling holds for any training trajectory.
 
 ## What is not in this folder on purpose
 
@@ -72,5 +72,5 @@ restoration of the second attempt: it was performed by the owner-architect.
 ## What lies in this folder
 
 The ceilings and the intersection, presented before the conclusion (`ceiling-and-overlap.json`); the arms in full
-(`arms.json`); the indicators (`metrics.json`); the receipt of the run (`status.json`);
+(`arms.json`); the metrics (`metrics.json`); the receipt of the run (`status.json`);
 the human report (`report.md`); the raw journal of the run (`raw/run-train.stdout.txt`).

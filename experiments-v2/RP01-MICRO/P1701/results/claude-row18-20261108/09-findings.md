@@ -12,10 +12,10 @@ proofs are next to it, in `01-machine-evidence.json`; the course of the check is
 
 ## The main answer: the training was real
 
-Yes. This is not a retelling of the report: I checked by the saved state, by the experiment's own
-counters and by its source code.
+Yes. This is not a retelling of the report: I checked against the saved state, the experiment's own
+counters and its source code.
 
-The owner asked to separate three different things. I separate them:
+The owner asked me to separate three different things. I separate them:
 
 1. **Saving and rereading of the data** took place: the states and the neighbour indexes of the original
    point and of both arms are written and read back, there are exactly two restorations (one
@@ -24,7 +24,7 @@ The owner asked to separate three different things. I separate them:
    of the splitting, twenty-six additions of records, and in the second arm the coordinates of
    five saved records actually changed. This is not a label in a description but other numbers in
    the saved arrays.
-3. **A real launch with measurements** took place: exit 0, the work 1.9962109 s, the build
+3. **A real launch with measurements** took place: exit 0, the working time 1.9962109 s, the build
    17.1571611 s without warnings, the process identifier 27720.
 
 The decisive proof, which is stronger than any report: **the experiment itself refused to finish
@@ -45,7 +45,7 @@ this, without passing it off as "zero of twelve right answers of the model".
 The experiment need not be repeated: the condition of a repeat, "there is no training or it cannot be confirmed", did not
 occur.
 
-## The core: the drift of the old memory is confirmed completely
+## The core claim: the drift of the old memory is confirmed completely
 
 I recomputed from the actual answers of both arms and not from the text of the report. It agrees verbatim.
 
@@ -65,7 +65,7 @@ attracted to the **new** lesson (the ninth) with a similarity of 0.6 in both cas
 the same two rows answered right, hitting its own records of the fifth and the sixth lesson with
 a similarity of 1. That is, the second arm really returned them.
 
-**Why this happened, checked by the coordinates and not by words.** The first arm kept
+**Why this happened, checked against the coordinates and not against words.** The first arm kept
 all eight old vectors equal to the original point byte for byte. The second re-encoded, and
 the coordinates changed in exactly five records: the first, the second, the third, the fifth and the sixth, exactly
 as said in the report. For the fourth, the seventh and the eighth the new splitting gave the same
@@ -74,7 +74,7 @@ counters of the experiment say the same in plain text: the first arm has eight r
 the second zero; the rows re-encoded at the rebuild are one in the first arm
 and nine in the second.
 
-**The single factor is observed.** The splitting after the refit is one and the same
+**The single-factor rule is kept.** The splitting after the refit is one and the same
 object in both arms (the common content pointer `ae64c85c…` for the working and the saved splitting of both
 arms), and it differs from the original `ec91fa62…`. So the arms differ only in the policy
 of re-encoding the memory. The request in both arms is encoded by the new splitting: the sets of the numbers
@@ -108,13 +108,13 @@ are the same in all three states.
 ## The other numbers: all are confirmed
 
 1. **The original point** is 8 of 8 on the training part and 4 of 4 on the exam. Confirmed.
-2. **The allocations at the encoding and the rebuild** are 26944 → 66128 bytes. The difference is 39184 bytes.
-   A recomputation of the percentage with my own hands: 39184 / 26944 = 1.45427553, that is, **145.427553 %**.
-   Published is "+145.428 %". **The rounding agrees** (the third digit is received from 145.4275…
+2. **The allocations during the encoding and the rebuild** are 26944 → 66128 bytes. The difference is 39184 bytes.
+   A recomputation of the percentage by hand: 39184 / 26944 = 1.45427553, that is, **145.427553 %**.
+   Published is "+145.428 %". **The rounding agrees** (the third digit is obtained from 145.4275…
    by an ordinary rounding up). The accompanying numbers agreed too: the rebuild time
    0.9291 → 1.114 ms, that is, +0.1849 ms and +19.901 %; the allocations of the whole training window
    651392 → 572504 bytes, that is, −12.1107 %, published "−12.111 %".
-3. **The recognition of the benefit** is exactly what the data show, **without a strengthening**. The report
+3. **The recognition of the benefit** is exactly what the data show, **without overstatement**. The report
    asserts a benefit only for the preservation of two right answers (+25 percentage points
    of the retention of the old training part), directly puts the price next to it (+145 % of allocations on the window
    of the encoding and the rebuild), directly says that the price exceeds the five-percent threshold, and
@@ -132,10 +132,10 @@ are the same in all three states.
    the state of the first arm (old vectors next to a new splitting) is unreachable through the native
    training: there is nothing to correct. The conclusion of the report is right.
    **An inexactness that I name directly:** the report refers to line 137 of this file, while there
-   stands a comment inside the *first* overload (declared on line 120). The actual
+   is a comment inside the *first* overload (declared on line 120). The actual
    re-encoding is lines 250–281 of the second overload. This is an error of the reference, not an error of the conclusion.
-5. **The exit and the time.** Exit 0, the work 1.9962109 s, the build 17.1571611 s, zero warnings
-   and zero errors: everything is confirmed by the receipts and the build log of 28 October.
+5. **The exit and the time.** Exit 0, the working time 1.9962109 s, the build 17.1571611 s, zero warnings
+   and zero errors: everything is confirmed from the receipts and the build log of 28 October.
 
 ### Does the experiment build today, and about the warnings separately
 
@@ -146,10 +146,10 @@ on 28 October there were zero of them. Both are one and the same: an access to t
 warning CS0618), in the copy of the unit inside the experiment (line 242) and in its program
 (line 144).
 
-**The cause is exactly the same as in the past experiment, and this is not a defect of this experiment.** An edit of
+**The cause is exactly the same as in the previous experiment, and this is not a defect of this experiment.** An edit of
 2 November (the commit `d3df5e25723`, "local cs files") added an obsolescence mark to
 `00.Core/LogicalContracts.cs`, line 95: the name of the flag was recognized as deceptive, because this is
-not a minimum of confidence but an order of a lesson at low confidence. The experiment did not change: what changed is
+not a minimum of confidence but a request for a lesson at low confidence. The experiment did not change: what changed is
 the product contract under it. I name this directly, as the owner asked.
 
 ### A repeated launch: impossible and not required
@@ -159,7 +159,7 @@ The process failed in 0.932 s with the error "file `runtime.claim` already exist
 of the program of the experiment, exit code 3762504530. This protection stands **before** the protected section, therefore
 the failure happened before any write: I took the fingerprints of sizes and times of all the files of
 `attempt-0001` before and after, the changed ones are zero, the added ones are zero. A repeat into the same folder
-is impossible without a change of the experiment itself, and the card directly forbids this. I did not make a launch by the script
+is impossible without a change of the experiment itself, and the card directly forbids this. I did not run the script
 of the experiment also because inside it uses a process launch that my work order
 forbids.
 
@@ -194,7 +194,7 @@ forbids.
 
 ## Verdict
 
-The record of the eighteenth row of the queue **is confirmed**. The training is real; the core about
+The record of the eighteenth row of the queue **is confirmed**. The training is real; the core claim about
 the drift of the old memory is right down to which two lessons exactly the first arm lost and
 what it answered instead of the right one; all the published numbers and percentages are reproduced;
 the recognition of the benefit is worded no stronger than the data allow.
@@ -204,4 +204,4 @@ the reference to line 137 points to a comment and not to the code of the re-enco
 250–281); the build today gives two warnings about an obsolete flag instead of zero, because of
 a product edit of 2 November and not because of the experiment.
 
-The decision on the acceptance is made by the owner personally from the bytes.
+The decision on the acceptance is made by the owner personally on the basis of the bytes.

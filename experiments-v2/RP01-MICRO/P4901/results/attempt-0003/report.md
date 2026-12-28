@@ -24,9 +24,9 @@ the fitness of the warm start and the presence of an acquisition in at least one
 It computed the finiteness of the numbers and recorded it next to this but did not include it in the decision.
 
 The new contract checks the finiteness of the final state and of all the assigned
-readings of **each** arm earlier than it looks at the acquisition. A not-a-number in at least
+readings of **each** arm before it looks at the acquisition. A not-a-number in at least
 one arm makes the comparison unfit and leaves the hypothesis open, even
-if the second arm clearly learned something. The field of the execution with this remains
+if the second arm clearly learned something. In this case the execution field remains
 completed: the run ended normally, it is exactly the training comparison that becomes
 unfit.
 
@@ -38,7 +38,7 @@ of the second attempt. Otherwise the comparison of the two contracts would check
 The frozen set is taken literally from the raw data of the second attempt: six pairs
 of the preparation from two files of the first project, six new pairs from two files of the second
 project, a panel of sixteen rows, twelve training controls and four
-examination ones.
+exam ones.
 
 The training is real, the counters are taken from the networks themselves: the preparation 600 updates,
 the cold arm 60, the warm arm 60, 720 in all. The panel is presented
@@ -53,16 +53,16 @@ preparatory updates. A full-scale training is chosen, because the prohibition
 of the card exists for the sake of saving the budget, and the budget is not exceeded. This is a deviation
 from the letter of the card, and it is named here directly.
 
-### The limits of distinguishability and the intersection of the examination, before any conclusion
+### The limits of distinguishability and the intersection of the exam, before any conclusion
 
-The ceiling of a constant answer over the whole panel is 6 of 16: so much the best
+The ceiling of a constant answer over the whole panel is 6 of 16: this is what the best
 single unchanging answer gives. The ceiling of any function of the actual input of the model
 is 12 of 16; no deterministic model with only the current step at the input will rise
 higher. The grouping is made by the input of the model and not by
-the names of the files and not by the numbers of the examination rows: the model does not see them.
+the names of the files and not by the numbers of the exam rows: the model does not see them.
 
-The intersection of the examination with the training: all 4 of 4 examination rows literally
-repeat a training pair by the input **and** by the right answer, if one counts
+The intersection of the exam with the training: all 4 of 4 exam rows literally
+repeat a training pair in the input **and** in the right answer, if one counts
 against the union of the preparation and the new training. This is **an exact recollection** and not
 a generalisation.
 
@@ -70,7 +70,7 @@ A clarification that the former text did not make: four of four is about the war
 arm, which saw both the preparation and the new training. The cold arm did not see the
 preparation, therefore for it only
 2 of 4 rows are an exact recollection, and the others are a really unfamiliar input. So
-the comparison of the arms by the examination compares a recollection of one arm with a partly
+the comparison of the arms on the exam compares a recollection of one arm with a partly
 unfamiliar input of the other, and it must not be interpreted as an equal check.
 
 ## What came out
@@ -87,15 +87,15 @@ unfamiliar input of the other, and it must not be interpreted as an equal check.
 The cost of a real training transition: the cold arm 60 updates,
 the warm arm 60 updates plus 600 updates of the preparation, that is, the full price
 of the warm arm is 660 against 60 of the cold one. The difference of the full price is
-600 updates in favour of the cold arm. A saving of new examples must not be
+600 updates in favour of the cold arm. A saving in new examples must not be
 attributed to a free base: the base cost ten times more than the new
 training itself.
 
 The time: the preparation 35.415 ms, the cold arm 3.238 ms,
 the warm arm 3.58 ms. These numbers are an observation without an established reason, and
-the arms must not be compared by them. The first execution of the code pays for its preparation for
+the arms must not be compared on their basis. The first execution of the code pays for its preparation for
 the work, and this payment falls entirely on the arm that goes first, here on
-the cold one. There is no separate control of the order of the start in this experiment, therefore the difference
+the cold one. There is no separate control for the launch order in this experiment, therefore the difference
 of time between the arms is not attributed to anything. Only the number of updates and the composition
 of the data are the same in the arms.
 
@@ -103,7 +103,7 @@ The structure of the model: three layers, all three trainable, 2486 coordinates 
 units and flows are not applicable: the isolated host of the experiment calls the copied
 network directly.
 
-### The reproduction of the past attempt: a match to a byte
+### The reproduction of the past attempt: a byte-for-byte match
 
 Four fingerprints of the states matched the published fingerprints of the second attempt:
 all four matched. The initial state, the warm state, the state
@@ -118,37 +118,37 @@ by another harness. This is stronger than a match of percentages: the weights th
 | A not-a-number in the embedding of one arm | 1 | 0 | VALID_FOR_NAMED_UNIT / SUPPORTED_FOR_NAMED_METRIC | INVALID_NON_FINITE_STATE_OR_READOUT / OPEN |
 | A not-a-number in a bias of the output layer of one arm | 1 | 16 | VALID_FOR_NAMED_UNIT / SUPPORTED_FOR_NAMED_METRIC | INVALID_NON_FINITE_STATE_OR_READOUT / OPEN |
 
-The negative control spoils a **copy** of the snapshot of the weights of the cold arm: one
+The negative control corrupts a **copy** of the snapshot of the weights of the cold arm: one
 coordinate becomes a not-a-number, the snapshot of the real arm and the files on the disk do not
-change, the readings are taken at full scale from a separate network. Therefore the non-numbers here are
+change, the readings are actually taken from a separate network. Therefore the non-numbers here are
 real and not written into a record.
 
-The second place of the spoiling appeared not by the plan but after the analysis of a fall. The first run
-fell on my own assertion that a not-a-number in the state will necessarily
+The second place of corruption appeared not by plan but after the analysis of a crash. The first run
+crashed on my own assertion that a not-a-number in the state will necessarily
 appear in the readings too. The assertion is wrong: the cut-off of negative values extinguishes
 a not-a-number from the embedding: the comparison "a not-a-number is greater than zero" is false, the cut-off gives out an honest
 zero, the hidden layer is zeroed, and the logits are obtained from the biases of the output layer alone,
 that is, quite numeric ones. This is an analysis of the third class: my assertion is corrected
 and not the product and not the numbers. The conclusion from the analysis is stronger than the former assertion and directly
 explains the wording of the audit: the finiteness of the state **and**
-of the readings must be checked, because at a spoiling in the embedding all 16 readings remain
-numeric, and by the readings alone such a spoiling is not visible at all.
+of the readings must be checked, because with corruption in the embedding all 16 readings remain
+numeric, and from the readings alone such corruption is not visible at all.
 
 ## The gains and the deteriorations
 
-The gain in the trustworthiness of the measuring instrument: the correction of the verdict is a success on the axis
-of trustworthiness. A not-a-number in exactly one arm now makes the comparison unfit and
+The gain in the reliability of the measuring instrument: the correction of the verdict is a success on the axis
+of reliability. A not-a-number in exactly one arm now makes the comparison unfit and
 leaves the hypothesis open; the former contract on the same observations declared
-the comparison fit and the hypothesis confirmed. This is a gain of trustworthiness and not
+the comparison fit and the hypothesis confirmed. This is a gain in reliability and not
 a physical speed-up and not a growth of the accuracy.
 
 The gain on new material: 1 right row of 8 in favour of the warm
 start, confirmed by an independent full-scale run.
 
 The deteriorations next to it. First: the warm arm lost 3 of 6 old trained
-rows right after the intervention; the retention is taken before any restoration
+rows right after the intervention; the retention is measured before any restoration
 of the state, therefore this is a loss of a skill and not a rollback. Second: the full price of the warm
-arm is 660 updates against 60 of the cold one. Third: the number of right ones
+arm is 660 updates against 60 of the cold one. Third: the number of right answers
 reached is below the ceiling of a function of the input, that is, the panel still has a margin
 of distinguishability, and the "success" does not run into the ceiling.
 
@@ -156,28 +156,28 @@ of distinguishability, and the "success" does not run into the ceiling.
 
 What the measurement proves. The finiteness of the state and of the readings of each arm can and
 must govern the fitness of a training comparison; the distinguishing control
-showed this in two independent places of the spoiling. The former conclusion of the second attempt about the benefit
+showed this in two independent places of corruption. The former conclusion of the second attempt about the benefit
 of one row of eight at this dose is confirmed by an independent full-scale run and
 by a bitwise match of four states.
 
 What the measurement does not prove, and this is named honestly. First: it does not prove a generalisation
-of the warm start: the examination here is an exact recollection for the warm arm and
-only a partly unfamiliar input for the cold one. Second: it does not prove a rate of training:
+of the warm start: the exam here is an exact recollection for the warm arm and
+only a partly unfamiliar input for the cold one. Second: it does not prove a speed of training:
 one point of the budget is measured and not a curve of doses. Third: on a clean
 run both contracts answer the same, because there are no non-numbers there, therefore
 a clean run by itself cannot distinguish the two contracts; only
-a spoiled finiteness distinguishes them. Fourth: nothing of this speaks about a spoiling of the already
+a corrupted finiteness distinguishes them. Fourth: none of this says anything about corruption of the already
 published weights of the second attempt: its own diagnostics is finite, and this is
 confirmed by its own bytes.
 
-A candidate of a change for a decision of the owner. The source place: the computer of the verdict
+A candidate change for the owner's decision. The source place: the verdict calculator
 of the experimental host of the second attempt (`attempt-0002/Program.cs`, the list
 of checks of the completeness of the comparison in lines 520–538 and the choice of the training fitness in
 lines 660–664). The proposed edit: to introduce a stage of finiteness between the completeness
 of the comparison and the qualification of the start, with a separate name of the unfitness
 `INVALID_NON_FINITE_STATE_OR_READOUT`, checking the final state and all
-the assigned readings of each arm; the field of the execution is not to be changed with this. A working
-model of such a stage is `src/FinitenessGovernedVerdict.cs` of this attempt. The main
+the assigned readings of each arm; the execution field is not to be changed in the process. A working
+example of such a stage is `src/FinitenessGovernedVerdict.cs` of this attempt. The main
 code does not change automatically; the transfer is a separate decision of the owner.
 
 No new starts were made for the sake of composing this report: all the numbers are filled in

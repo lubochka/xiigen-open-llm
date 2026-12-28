@@ -32,7 +32,7 @@ The actual budget matched the planned one: **8 lessons** (4 per arm), **28 obser
 
 ## What was really trained
 
-Before the training a trained instance does not exist: the constructor of the unit is closed, and a training on an empty set is rejected with the code `TRAINING_EXAMPLES_REQUIRED`. All four cold observations are an absence of a trained unit, zero answers. After four lessons every arm answers the exact TRAIN control 4 of 4. This is a real acquired skill (0 → 4/4) and not a transition 0 → 0. The tokenizer was trained separately (one fit, 117.4 ms).
+Before the training a trained instance does not exist: the constructor of the unit is private, and a training on an empty set is rejected with the code `TRAINING_EXAMPLES_REQUIRED`. All four cold observations are an absence of a trained unit, zero answers. After four lessons every arm answers the exact TRAIN control 4 of 4. This is a real acquired skill (0 → 4/4) and not a transition 0 → 0. The tokenizer was trained separately (one fit, 117.4 ms).
 
 ## What came out
 
@@ -60,7 +60,7 @@ Concretely on the held-out questions:
 | When is Cedar released? | Friday | **Dana, an error**, a full tie | **C#, an error**, the vector decided |
 | What language does Cedar use? | C# | C#: the lexical score decided | C#: the lexical score decided |
 
-The question about the release fails in both arms for another reason: the stemmer brings `released` to `releas`, while the document contains `release`, therefore there is no lexical match at all. In A this gave a tie and an accidental first candidate, in B a choice by the vector, which pointed to a foreign document. The coincidence "a right answer at a full tie" in the question about the owner is counted as a right answer, but it is not evidence of the work of the mechanism and is marked separately.
+The question about the release fails in both arms for another reason: the stemmer brings `released` to `releas`, while the document contains `release`, therefore there is no lexical match at all. In A this gave a tie and an accidental first candidate, in B a choice by the vector, which pointed to the document of another fact. The coincidence "a right answer at a full tie" in the question about the owner is counted as a right answer, but it is not evidence of the work of the mechanism and is marked separately.
 
 The short control confirmed the cause. The very same 8 tokens of the tail, presented as a separate short input, give in both arms four **different** request vectors and 4/4 right answers. So the gluing in arm A is a property of inputs longer than the limit and not a property of the set, of the unit or of the words themselves.
 
@@ -69,11 +69,11 @@ The short control confirmed the cause. The very same 8 tokens of the tail, prese
 | Measurement window | A (limit 64) | B (limit 128) | B − A |
 |---|---:|---:|---|
 | Training on 4 lessons: ms | 221.2973 | 43.0401 | −178.2572 (the launch order, not causality) |
-| Training on 4 lessons: bytes allocated | 7,645,328 | 18,539,536 | +10,894,208 (+142.50%) |
+| Training on 4 lessons: bytes allocated | 7 645 328 | 18 539 536 | +10 894 208 (+142.50%) |
 | Panel of 12 accesses: ms | 1037.6689 | 165.4788 | −872.1901 (the launch order, not causality) |
-| Panel of 12 accesses: bytes allocated | 30,861,200 | 41,746,984 | +10,885,784 (+35.28%) |
+| Panel of 12 accesses: bytes allocated | 30 861 200 | 41 746 984 | +10 885 784 (+35.28%) |
 | Processor time of the arm, ms | 500 | 203.125 | a coarse quantum of 15.625 ms, no conclusion is made |
-| Accumulated peak of the working set after the panel, bytes | 48,283,648 | 52,633,600 | +4,349,952 (+9.01%, an accumulated quantity) |
+| Accumulated peak of the working set after the panel, bytes | 48 283 648 | 52 633 600 | +4 349 952 (+9.01%, the quantity is cumulative) |
 
 The limits of these numbers. The order of the arms is fixed: A was executed first and took on itself the initial compilation and the one-time initialization. Therefore the smaller time of arm B **is not** a measured speed-up, and the difference of the allocations must not be ascribed entirely to the doubling of the input length: part of the allocations of arm A is one-time. The direction of the growth of the allocations in B agrees with the fact that the encoder processes sequences twice as long, but there was no separate control of the order in this experiment, and causality is not established. The layers of the model: 1 in all, 0 trainable (the encoder is frozen in both arms). The levels of the architecture: one level of a logical unit is involved, the flow and the orchestrator did not take part.
 
@@ -91,15 +91,15 @@ What the measurement proves: at the limit of 64 tokens and with a common 120-tok
 
 What the measurement does not prove and did not measure: a benefit for the accuracy of the answers (there is none in these numbers); the behaviour on a corpus larger than four documents and on documents with a differing filler; a semantic closeness of the vectors, since the encoder is randomly initialized and was not trained, therefore the closeness of the vectors here is not semantic; causality for the time and for part of the allocations, since the order of the arms is fixed; a parity of the experimental copy with the product class by separate requests, which was not checked, only the list of edits and the hash of the original file are recorded. The tokenizer reached a vocabulary of 300 instead of the ordered 320, and on another corpus the token boundaries will be different.
 
-The exact source method and the proposed candidate for a transfer, for the decision of Luba: `18.CapabilityTraining/LlmIngredientLogicalUnits.cs`, `TransformerEmbeddingKnnLogicalUnit<TOutput>.Train`, line 131, is to make the hard number 64 in `maxLen: Math.Min(64, model.Config.ContextLen)` a parameter of the training with the default value 64, so that the caller can raise the limit to the length of its documents. This experiment shows that with long documents that have a common beginning the current number leads to a full gluing of the representation, while the visible quality is held by another mechanism, and such a substitution is unnoticeable by the final answer. The main code is not changed automatically; no product edits, tests and introduction were performed on the strength of this experiment.
+The exact source method and the proposed transfer candidate for Luba's decision: `18.CapabilityTraining/LlmIngredientLogicalUnits.cs`, `TransformerEmbeddingKnnLogicalUnit<TOutput>.Train`, line 131: make the hard-coded number 64 in `maxLen: Math.Min(64, model.Config.ContextLen)` a training parameter with the default value 64, so that the caller can raise the limit to the length of its documents. This experiment shows that with long documents that have a common beginning the current number leads to a full gluing of the representation, while the visible quality is held by another mechanism, and such a substitution cannot be noticed from the final answer. The main code is not changed automatically; no product edits, tests or rollout were performed on the basis of this experiment.
 
 The raw data: [composition of the set](fixtures.json), [cold observations](before.json), [arm A](A-arm.json), [arm B](B-arm.json), [state after both arms](after.json), [comparison](comparison.json), [all 28 observations with the traces of the score](outputs.jsonl), [counters and the list of edits of the copy](metrics.json), [limits of the conclusion](interpretation.json), [final status](status.json).
 
 ## The clarification of 29 October 2026: the vector component was the sole maximum but did not change the answers
 
-Added after a repeated audit. Nothing above is deleted or rewritten: the section refines the interpretation of one row of the table "What came out", the numbers of the experiment themselves remain the former ones.
+Added after a repeated audit. Nothing above is deleted or rewritten: the section clarifies the interpretation of one row of the table "What came out", the numbers of the experiment themselves remain unchanged.
 
-What is refined is the row "Decisions won by the vector: 0 of 12 and 7 of 12". The counter called a decision won by the vector when the winner was the only maximum by the vector component. This is a property of the picture of scores and not a proof of an influence on the answer: the other two components could point to the same candidate. The right name of the former counter is **"the sole maximum of a component"**.
+The row being clarified is "Decisions won by the vector: 0 of 12 and 7 of 12". The counter called a decision won by the vector when the winner was the only maximum by the vector component. This is a property of the picture of scores and not a proof of an influence on the answer: the other two components could point to the same candidate. The right name of the former counter is **"the sole maximum of a component"**.
 
 A recomputation from the same saved observations, without a new launch of the model and without training, with an unchanged set of candidates, the former tie rule and **without readjusting the remaining weights**: all 24 winners were first restored exactly, then one component at a time was removed.
 
@@ -110,6 +110,6 @@ A recomputation from the same saved observations, without a new launch of the mo
 
 The only change is the held-out question about the release in arm B: the reference is "Friday", with the vector component the answer is "C#", without it "Dana"; **both are wrong**. The final correctness in both arms is held by the lexical component: without it the right ones that remain are 3 of 12 in arm A and 6 of 12 in arm B.
 
-What this does **not** cancel: the distinguishability of the representation (one vector at the limit 64 against four at 128) and the common result of 11 of 12 in both arms remain true. What this **narrows**: the former "7 decisions won by the vector" must not be read as 7 answers improved by the vector component.
+What this does **not** cancel: the distinguishability of the representation (one vector at the limit 64 against four at 128) and the overall result of 11 of 12 in both arms remain true. What this **narrows**: the former "7 decisions won by the vector" must not be read as 7 answers improved by the vector component.
 
 The full analysis with tables for all three components, the fingerprint of the source and the limits: [the causal recomputation](causal-recheck-vector-channel-2026-10-29-src96e54498.md). The scripts and logs: [the evidence of the work](../../../../_runners/R29-AUDIT-R45-attempt-0001/).

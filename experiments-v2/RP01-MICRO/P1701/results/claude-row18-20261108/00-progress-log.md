@@ -9,12 +9,12 @@ Not one file of the experiment is changed: all the writes go only to this folder
 - The card `docs/plans/replanning-possible-diffs/experimets/cards/P17-tokenizer-refit.md`: yes, entirely, 518 lines.
 - The row of the queue: yes, line 206 of the file `cards/00-execution-index.md`, the identifier Q018.
 - The recorded report `results/attempt-0001/report.md`: yes, entirely, 9471 bytes.
-- The contracts 45 (73 lines) and 46 (138 lines): yes, entirely.
+- Contracts 45 (73 lines) and 46 (138 lines): yes, entirely.
 
 The assigned subcase is the reindexing after a new splitting (P17.1 in the card).
 The budget of the card: 10 presentations of lessons, 3 fits of the splitting, 2 rebuilds of the index, 50 requests.
 
-## Packet 2 of 3: the integrity of the bytes and the core about the drift of the memory
+## Packet 2 of 3: the integrity of the bytes and the core claim about the drift of the memory
 
 ### The integrity of the bytes: there is no corruption
 
@@ -39,7 +39,7 @@ explained; it is not a corruption**:
 The conclusion on the line of integrity: not one supporting file of the eighteenth experiment is affected by the class
 of cut-out carriage returns. There is nothing to restore here, and I changed nothing.
 
-### The core about the drift of the old memory: confirmed completely
+### The core claim about the drift of the old memory: confirmed completely
 
 Recomputed from the actual answers of both arms and not from the text of the report:
 
@@ -66,7 +66,7 @@ The mechanics of the drift is confirmed by the coordinates in the indexes:
 - The splitting after the refit is **one and the same** in both arms: the objects
   `A/tokenizer.json`, `A/refitted-tokenizer.json`, `B/tokenizer.json`,
   `B/refitted-tokenizer.json` have one and the same pointer `ae64c85c…`, and it differs
-  from the original `ec91fa62…`. So the single factor is observed: the refit is the same,
+  from the original `ec91fa62…`. So the single-factor rule is kept: the refit is the same,
   only the policy of re-encoding the memory differs.
 - The request in both arms is encoded by the new splitting (the sets of the numbers of word pieces in the outputs
   of A and B match and differ from the original ones). Therefore in the first arm the request lives in the new
@@ -76,7 +76,7 @@ The mechanics of the drift is confirmed by the coordinates in the indexes:
 
 ### The negative control of the measuring instrument is performed
 
-By the rule of a negative search the comparator was checked on an object known to differ:
+Under the rule of a negative search the comparator was checked on an object known to differ:
 in a copy of the second arm **in memory, without a single write to disk** one vector was replaced by its
 variant from the first arm. The identifier u1 was chosen, where the coordinates really
 differ. The comparator detected a mismatch of the full vector with unchanged
@@ -90,7 +90,7 @@ the control would have been non-discriminating.
   3 fits of the splitting on 26 corpus rows, 1 initial build and 2 rebuilds,
   26 additions, 64 vectorizations, 38 native requests, 12 cold ones, 50 observations in all.
   Stronger: the experiment itself requires these numbers by mandatory checks (lines 66–69 of its program),
-  therefore exit 0 was possible only with their actual observance.
+  therefore exit 0 was possible only if they were actually met.
 - **The percentages are recomputed by hand:** the allocations 26944 → 66128 bytes give 145.427553 %, which when
   rounded to three digits gives the published 145.428 %. The rebuild time +0.1849 ms
   (+19.901 %), the common window −12.1107 %: this agrees too.
@@ -98,7 +98,7 @@ the control would have been non-discriminating.
   the method `Train` (the overload with the policy of owning the answer, declared on line 160): line 250
   creates a new splitting, 252 trains it, 255 creates a new neighbour index, the loop 259–282
   goes over all the rows, 281 puts the vector computed by the new splitting. The reference of the report to
-  line 137 is inexact: the comment of the first overload is there.
+  line 137 is inexact: that line holds the comment of the first overload.
 - **The build today:** exit 0, errors 0, 14.53 s, but **2 warnings** CS0618 about the obsolete
   flag `LogicalExecutionFlags.UseConfidenceFloor` instead of zero on 28 October. The cause is an edit
   of 2 November (the commit `d3df5e25723`) that added an obsolescence mark to
@@ -108,5 +108,5 @@ the control would have been non-discriminating.
   the protected section). The fingerprints of sizes and times of all the files of the original attempt before and after:
   changed 0, added 0. A repeat was not required anyway: the training is confirmed.
 - The edits in other experiments (the weight files of P7801 and P8101) visible in the state of the repository are
-  **not mine**: this is the work of a parallel executor on a restoration. I did not touch the folder of this
+  **not mine**: this is the work of a parallel executor doing a restoration. I did not touch the folder of this
   experiment.

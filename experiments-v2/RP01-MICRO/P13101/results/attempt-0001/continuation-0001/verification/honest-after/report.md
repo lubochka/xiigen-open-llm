@@ -24,7 +24,7 @@ B learns four whole negative phrases. C receives the same inputs with cyclically
 | C/H | none | none |
 | C/X | none | none |
 
-The control of the dependence on the assigned target: the assigned targets changed the answers on N; the detailed actual ones are saved. A zero improvement with a sound procedure is an admissible scientific result. The success on N shows the mastering of the presented lessons; the transfer is assessed separately on H and X.
+The control of the dependence on the assigned target: the assigned targets changed the answers on N; the detailed actual answers are saved. A zero improvement with a sound procedure is an admissible scientific result. The success on N shows the mastering of the presented lessons; the transfer is assessed separately on H and X.
 
 | ID | Source | Reference | B before → after → restored | C after |
 |---|---|---|---|---|
@@ -51,7 +51,7 @@ The control of the dependence on the assigned target: the assigned targets chang
 
 The full indicators of refusals, polarity, dangerous flips and confidence are in metrics.json. The polarity does not replace the correctness of the translation; a refusal is not counted as right. The value null means "not measured"/"not applicable" and not zero.
 
-The restoration compares all 20 answers, route, adapter, verdict, confidence and the full state. The process-local state_version is saved in raw, but after a load it starts from 2, while after B Train it equals 3; this is not a serialized version of the memory. The chosen branch is visible only by the actual adapter_id; the concrete neighbour and the KNN level are not disclosed by the product. The presence of an exact key is recorded separately and is not declared the chosen path.
+The restoration compares all 20 answers, route, adapter, verdict, confidence and the full state. The process-local state_version is saved in raw, but after a load it starts from 2, while after B Train it equals 3; this is not a serialized version of the memory. The chosen branch is visible only through the actual adapter_id; the concrete neighbour and the KNN level are not disclosed by the product. The presence of an exact key is recorded separately and is not declared the chosen path.
 
 Resources: wall is Stopwatch, CPU is Process.TotalProcessorTime, peak is the accumulated Process.PeakWorkingSet64, allocations is GC.GetTotalAllocatedBytes. The native history cpu_ms is actually based on TickCount64 (wall), peak_ram_mb on GC.GetTotalMemory (managed heap); these fields are kept as native payload and do not replace the independent measurements. One window without a warm-up does not prove a stable saving.
 
@@ -65,6 +65,6 @@ Calls: Train 3, presentations 16, Flow 128, external Save/Load 2/4.
 | SaveCheckpointAsync | 2 | 16.297 | 31.250 | 117088 | 65880064 |
 | LoadCheckpointAsync | 4 | 98.066 | 78.125 | 1503384 | 61976576 |
 
-Sizes of the checkpoint: S0 9642 bytes; B 13651 bytes. CPU=0 on a short window means a value below the resolution of the counter. The full windows, the inner source-derived operations and the expenses by arms are saved in ledger.json. The total time of the shell, the build and the checks is in status.json and process receipts.
+Sizes of the checkpoint: S0 9642 bytes; B 13651 bytes. CPU=0 on a short window means a value below the resolution of the counter. The full windows, the inner source-derived operations and the expenses per arm are saved in ledger.json. The total time of the shell, the build and the checks is in status.json and process receipts.
 
-A general language skill, neural training and the readiness of the product are not established by this experiment. The decision on the transfer remains a separate assessment of the parent.
+A general language skill, neural training and the readiness of the product are not established by this experiment. The decision on the transfer remains a separate assessment by the parent.

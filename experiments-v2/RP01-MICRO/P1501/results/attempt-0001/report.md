@@ -1,6 +1,6 @@
 # P15: a repeat of an old lesson preserved its probability better but weakened the new training
 
-Domain: the sign of an integer difference in C#. Executor: /root/sequential_experiment_executor, assigned Astra 6 xhigh; the tool does not return a separate certificate of the model. A self-check is performed; the parent read the runner and the raw data, an independent full review of the result is not claimed yet.
+Domain: the sign of an integer difference in C#. Executor: /root/sequential_experiment_executor, assigned Astra 6 xhigh; the tool does not return a separate confirmation of the model's identity. A self-check is performed; the parent read the runner and the raw data, an independent full review of the result is not claimed yet.
 
 execution_status=COMPLETED, exit 0. learning_validity=VALID_FOR_NAMED_UNIT: the preservation of the earlier acquired answer T1 after real updates. hypothesis_status=SUPPORTED_FOR_NAMED_METRIC: the probability of the right T1 in B is higher than in A; there is no advantage in the number of right answers.
 
@@ -23,7 +23,7 @@ The original framing: "C# result sign: 9-4 =" and the corresponding differences.
 | E1 | −3.050159856 | −2.571303293 | −3.069954256 | −2.566707949 | −3.061292935 | −2.573209096 | +0.008661321 |
 | E2 | −2.933741744 | −2.547559197 | −2.953360259 | −2.542181909 | −2.944803501 | −2.549050595 | −0.006868686 |
 
-In B the logP of the right T1 is almost preserved: Δ=+0.000087989, smaller than the tolerance 1e-4 × |before|; in A Δ=−0.007656213. But the margin logP(+)−logP(−) of T1 fell in B too: 1.861236334→1.860487223. E1 in B is better than in A but worse than before; E2 in B got worse. The T2 dose is A4/B2: the total updates are equal and not the new presentation. In the probabilities of the gold B/A−1: T1 +0.7774%, T2 −0.8290%, E1 +0.8699%, E2 −0.6845%; this is not accuracy.
+In B the logP of the right T1 is almost preserved: Δ=+0.000087989, smaller than the tolerance 1e-4 × |before|; in A Δ=−0.007656213. But the margin logP(+)−logP(−) of T1 fell in B too: 1.861236334→1.860487223. E1 in B is better than in A but worse than before; E2 in B got worse. The T2 dose is A4/B2: the total updates are equal, the new presentations are not. In the probabilities of the gold B/A−1: T1 +0.7774%, T2 −0.8290%, E1 +0.8699%, E2 −0.6845%; this is not accuracy.
 
 | Work / resource | A | B | B−A / limit |
 |---|---:|---:|---|

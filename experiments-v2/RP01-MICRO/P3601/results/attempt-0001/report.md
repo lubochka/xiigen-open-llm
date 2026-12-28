@@ -1,4 +1,4 @@
-# P36-PRIMARY-01: a further training with one lesson erases everything that was learned earlier
+# P36-PRIMARY-01: continued training with one lesson erases everything that was learned earlier
 
 Subcase P36.1. The profile of the check is **D07 "The choice of an intention and a route"**; **the profile was assigned by the architect of the parent session and not by the card**: the passport lists five applicable profiles and assigns none of them, and the measured output here is the choice of a data bucket by the router and not the parse of source code in any language.
 
@@ -12,7 +12,7 @@ The experiment compares exactly these two ways of calling the training. **The me
 
 ## A short answer
 
-**Yes, it erases.** The arm to which only the new lesson was passed lost both earlier learned answers after the further training and began to answer with one and the same label to all three requests: 1 right of 3, exactly the limit of a constant answer, that is, such an arm shows no distinction at all. The arm to which the full list was passed kept both old answers and acquired the new one: 3 right of 3.
+**Yes, it erases.** The arm to which only the new lesson was passed lost both earlier learned answers after the continued training and began to answer with one and the same label to all three requests: 1 right of 3, exactly the limit of a constant answer, that is, such an arm shows no distinction at all. The arm to which the full list was passed kept both old answers and acquired the new one: 3 right of 3.
 
 The proof is not indirect but direct: **the raw snapshot of the memory** after the second training shows one row instead of three in arm A (`признаки [30] → метка 000001`, that is, features [30] → label 000001), and three rows in arm B. The cause in the product is seen line by line: `Train` (line 25) begins with `_train.Clear()` (line 27) and only then adds the passed rows (line 28).
 
@@ -22,16 +22,16 @@ The proof is not indirect but direct: **the raw snapshot of the memory** after t
 |---|---|
 | Unit | the real product router `AgentAlgorithms.PredicateDatasetRouter` |
 | File | `22.AgentAlgorithms/Context/PredicateDatasetRouter.cs`, the fingerprint of the content `f9e1826ddc…` |
-| Trainable state | the closed list of pairs "features → labels" `_train` (line 15) |
+| Trainable state | the private list of pairs "features → labels" `_train` (line 15) |
 | Writer of the memory | the product `Train` (line 25), the same in both arms |
 | Reader | the product `Predict` (line 31), the same in both arms |
 | Copied lines of the product | **0** |
-| Given number of neighbours | 1, passed explicitly (the default of the constructor is 3); read from the closed field of all three instances |
+| Given number of neighbours | 1, passed explicitly (the default of the constructor is 3); read from the private field of all three instances |
 | Comparison with the snapshot of the design of the passport | 1 of 1 matched, 0 divergences (the snapshot `6e58d068db…`, the working HEAD `719d7ac6ef…`) |
 
 ## Where the position of each bucket in a label is taken from
 
-From the **open product list `PredicateDatasetRouter.DatasetNames`** (lines 12–13 of the same file), read by the program of the experiment during the run and not assigned by the executor. The order: `Generic, CSharp, TypeScript, BugFix, Orchestration, Tests`. Hence the positions: **CSharp = 1, BugFix = 3, Tests = 5**. Each label is a single true in the position of its bucket: CSharp = `010000`, BugFix = `000100`, Tests = `000001`.
+From the **public product enumeration `PredicateDatasetRouter.DatasetNames`** (lines 12–13 of the same file), read by the program of the experiment during the run and not assigned by the executor. The order: `Generic, CSharp, TypeScript, BugFix, Orchestration, Tests`. Hence the positions: **CSharp = 1, BugFix = 3, Tests = 5**. Each label is a single true in the position of its bucket: CSharp = `010000`, BugFix = `000100`, Tests = `000001`.
 
 ## The lessons, the setup and the two arms
 
@@ -42,7 +42,7 @@ The initial state of both arms is identical: a training on the **first two** les
 - **Arm A**: the second call of the training gets **only the new** lesson `([30], Tests)`: 1 row.
 - **Arm B**: the second call of the training gets **the full list of three** lessons: 3 rows.
 
-The states of the memory, taken by a raw reading of the closed field:
+The states of the memory, taken by a raw reading of the private field:
 
 | Arm | before the setup | after the setup | after the second training |
 |---|---|---|---|
@@ -77,7 +77,7 @@ The acquisition of both arms is identical: the new lesson is mastered in any cas
 
 **All 64 constant vectors of length six** are tried. Since the three references of the panel are different, any answer that does not look into the memory at all hits no more than one of them.
 
-**The limit = 1 of 3.** The best constant vectors are `010000`, `000100`, `000001` (1 hit each). The named controls of contract 32: the constant most frequent training label (at an equality by the order of `DatasetNames`, that is, CSharp) gives 1 of 3; the constant refusal `000000` 0 of 3; the constant answer of the branch of an empty memory `111111` 0 of 3.
+**The limit = 1 of 3.** The best constant vectors are `010000`, `000100`, `000001` (1 hit each). The named controls of contract 32: the constant most frequent training label (on a tie, by the order of `DatasetNames`, that is, CSharp) gives 1 of 3; the constant refusal `000000` 0 of 3; the constant answer of the branch of an empty memory `111111` 0 of 3.
 
 - **Arm A: 1 of 3, exactly at the limit, no distinction is shown.** Moreover, its answer is **literally constant**: one and the same `000001` is obtained for all three requests. Different answers: 1.
 - **Arm B: 3 of 3, above the limit by 2.** Different answers: 3.
@@ -86,7 +86,7 @@ The acquisition of both arms is identical: the new lesson is mastered in any cas
 
 | Control | Result |
 |---|---|
-| The check of the retention at once after the second training | **performed**: the panel of three requests is the very first action after the second call of the training in each arm; the old answers and the new one are checked in one and the same panel |
+| The check of the retention right after the second training | **performed**: the panel of three requests is the very first action after the second call of the training in each arm; the old answers and the new one are checked in one and the same panel |
 | The full list of lessons was not restored before the check | **was not restored**, and it **was not restored at all** in this attempt |
 | The skill is confirmed before the intervention | **yes**: 2 of 3 in both arms (`[10]` and `[20]` were answered right). Contract 30, section 2: without this a comparison of the retention is not begun |
 | The cold panel | 0 of 3 |
@@ -94,7 +94,7 @@ The acquisition of both arms is identical: the new lesson is mastered in any cas
 | `0 → 0` | **no**: cold 0 of 3, after the second training A 1 of 3, B 3 of 3 |
 | The examination against the training rows | each request of the panel **literally matches** the features of one of the lessons: a right answer here is an exact return of what was learned and not a generalisation |
 
-The snapshot of the memory after the second training is made **after** the retention panel and not before it: a reading of a closed field is an observation and not an action, and the product reader does not change the memory, therefore the snapshot describes the same state in which the panel answered. Between the second training and the retention panel not a single other access to the router was performed.
+The snapshot of the memory after the second training is made **after** the retention panel and not before it: a reading of a private field is an observation and not an action, and the product reader does not change the memory, therefore the snapshot describes the same state in which the panel answered. Between the second training and the retention panel not a single other call to the router was performed.
 
 ## The budget
 
@@ -106,14 +106,14 @@ The snapshot of the memory after the second training is made **after** the reten
 The breakdown of the presentations: the setup of arm A 2, the setup of arm B 2, the second call of A 1, the second call of B 3. Calls of the training in all 4.
 The breakdown of the predictions: 3 cold + 3 "before" and 3 "after" in arm A + 3 "before" and 3 "after" in arm B.
 
-**Operations beyond the budget: 0.** The accesses that are neither a lesson nor a prediction are listed as a separate group and not hidden inside the main counters:
+**Operations beyond the budget: 0.** The calls that are neither a lesson nor a prediction are listed as a separate group and not hidden inside the main counters:
 
 | Operation | How many | Why |
 |---|---|---|
-| readings of the closed field of the memory `_train` | 7 | the raw states before and after each training: a demand of contract 30, section 2; the state does not change from this reading |
-| readings of the closed fields `_k` and `_datasetCount` | 6 | a proof of an identical setting of both arms: contract 32, "One factor and causality" |
-| a reading of the open list `DatasetNames` | 1 | the position of each bucket in a label is taken from the product and not assigned by the experiment |
-| accesses to the mechanism for the sake of the limit of a constant answer | **0** | the limit is computed by an enumeration from the already saved answers and labelling; contract 32 directly permits such controls without new calls |
+| readings of the private field of the memory `_train` | 7 | the raw states before and after each training: a requirement of contract 30, section 2; the state does not change from this reading |
+| readings of the private fields `_k` and `_datasetCount` | 6 | a proof of an identical configuration of both arms: contract 32, "One factor and causality" |
+| a reading of the public enumeration `DatasetNames` | 1 | the position of each bucket in a label is taken from the product and not assigned by the experiment |
+| calls to the mechanism for the sake of the limit of a constant answer | **0** | the limit is computed by an enumeration from the already saved answers and labelling; contract 32 explicitly permits such controls without new calls |
 
 ## The resources
 
@@ -122,7 +122,7 @@ The breakdown of the predictions: 3 cold + 3 "before" and 3 "after" in arm A + 3
 | The initial setup | 1.6342 ms / 88 bytes | 0.0144 ms / 88 bytes |
 | The second training | 0.0410 ms / 0 bytes | 0.0095 ms / 0 bytes |
 
-In all the process took 242.31 ms, the peak of the working set is 35 405 824 bytes, neural updates 0, a memory of examples has no layers. **The order of the arms is fixed as COLD → A → B, therefore the difference in time must not be attributed to the factor**: almost the whole gap at the initial setup is the first just-in-time compilation. Zero bytes at the second training in both arms is explained by the fact that the list already has the needed capacity after the setup; a conclusion about the cost of passing the full list with a large memory must not be drawn from here.
+In all the process took 242.31 ms, the peak of the working set is 35 405 824 bytes, neural updates 0, a memory of examples has no layers. **The order of the arms is pinned as COLD → A → B, therefore the difference in time must not be attributed to the factor**: almost the whole gap at the initial setup is the first just-in-time compilation. Zero bytes at the second training in both arms is explained by the fact that the list already has the needed capacity after the setup; a conclusion about the cost of passing the full list with a large memory must not be drawn from here.
 
 ## The limit of the conclusion: what this experiment does not prove
 
@@ -131,7 +131,7 @@ In all the process took 242.31 ms, the peak of the working set is 35 405 824 byt
 3. Exactly one value of the given number of neighbours (1) and exactly three requests are checked.
 4. All three lessons pairwise do not overlap in features; a memory with overlapping features was not checked.
 5. The real callers of the router, the product data sets and the product tests were not touched and not checked.
-6. More than two successive further trainings were not checked; the cost of passing the full list with a large accumulated memory was not measured.
+6. More than two successive rounds of continued training were not checked; the cost of passing the full list with a large accumulated memory was not measured.
 
 ## Three independent fields of contract 30
 
@@ -141,7 +141,7 @@ In all the process took 242.31 ms, the peak of the working set is 35 405 824 byt
 
 A transfer into the product is a decision of the owner of the project; the experiment does not perform it.
 
-## The exact source and the candidate of a change
+## The exact source and the candidate change
 
 The original: `22.AgentAlgorithms/Context/PredicateDatasetRouter.cs`, the method `Train` (line 25).
 
@@ -155,7 +155,7 @@ public void Train(IReadOnlyList<(int[] Predicates, bool[] Datasets)> examples)
 
 The defect is not that `Train` replaces the memory: a replacement is the lawful behaviour "train from zero on this corpus". The defect is that **the router has no second way of training**, and the calling code cannot express "add a lesson without touching the rest". Any caller that passes only a delta silently gets a full loss of the memory without an error and without a sign.
 
-The candidate of a change is to **add** next to `Train` a method of supplementing, without changing the behaviour of the existing one:
+The candidate change is to **add** next to `Train` a method of supplementing, without changing the behaviour of the existing one:
 
 ```csharp
 // Supplements the memory without erasing what is already learned.
@@ -167,28 +167,28 @@ public void TrainIncremental(IReadOnlyList<(int[] Predicates, bool[] Datasets)> 
 
 Do not touch the branch of an empty memory (lines 33–34) and the threshold of the voting (line 45): they have nothing to do with this experiment. Such a candidate is backward compatible, because it does not change a single existing call.
 
-Not checked before the transfer are: all the callers of the router, the product tests, the behaviour with duplicate features in the memory being supplemented (whether a replacement of the row with the same features is needed instead of adding a second one), the growth of the memory with a long chain of further trainings and the interaction with a given number of neighbours greater than 1.
+Not checked before the transfer are: all the callers of the router, the product tests, the behaviour with duplicate features in the memory being supplemented (whether a replacement of the row with the same features is needed instead of adding a second one), the growth of the memory with a long chain of continued trainings and the interaction with a given number of neighbours greater than 1.
 
-## A defect of the setting: for the author of the card
+## A defect of the setup: for the author of the card
 
-The passport P36 permits "a narrow copy of the native method being changed in H, when the contrast requires A/B differences". For this subcase a copy is **not required and would be harmful**: both arms are obliged to execute one and the same product `Train`, otherwise the experiment will stop measuring the behaviour of the product. The wording should be made more precise with an explicit reservation "if the contrast lies in the data of the call and not in the code of the method, a copy is forbidden": otherwise the executor may make a copy "just in case" and substitute the subject of the measurement.
+The passport P36 permits "a narrow copy of the native method being changed in H, when the contrast requires A/B differences". For this subcase a copy is **not required and would be harmful**: both arms are obliged to execute one and the same product `Train`, otherwise the experiment will stop measuring the behaviour of the product. The wording should be clarified with an explicit reservation "if the contrast lies in the data of the call and not in the code of the method, a copy is forbidden": otherwise the executor may make a copy "just in case" and substitute the subject of the measurement.
 
-The second, a smaller one: the budget line of the passport counts only presentations and predictions, and the obligatory controls of the contracts 30 and 32 may also require accesses to the mechanism. Here zero accesses beyond the budget were enough, but in the general case the card needs a separate budget line for the controls.
+The second, a smaller one: the budget line of the passport counts only presentations and predictions, and the obligatory controls of the contracts 30 and 32 may also require calls to the mechanism. Here zero calls beyond the budget were enough, but in the general case the card needs a separate budget line for the controls.
 
-## The binding of the tools of the start and of the waiting
+## The binding of the launch and waiting tools
 
-Contract 31, `tool_wait_binding`: the provider is the PowerShell shell of the current session, a documented synchronous start with a waiting limit of 600 000 ms; it was chosen before the command was issued, because its limit covers the assigned limits of the experiment with a reserve (the build ≤ 600 s, the run ≤ 900 s, in all ≤ 1800 s). The command was issued exactly once: `pwsh -NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P3601/Run-Experiment.ps1`. The call returned the terminal exit itself, therefore a separate resumption was not needed; no background observers, polling loops or a second start were created. The exclusive claim `execution.claim` was created before the first access to the mechanism.
+Contract 31, `tool_wait_binding`: the provider is the PowerShell shell of the current session, a documented synchronous launch with a waiting limit of 600 000 ms; it was chosen before the command was issued, because its limit covers the assigned limits of the experiment with a margin (the build ≤ 600 s, the run ≤ 900 s, in all ≤ 1800 s). The command was issued exactly once: `pwsh -NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P3601/Run-Experiment.ps1`. The call returned the terminal exit itself, therefore a separate resumption was not needed; no background observers, polling loops or a second start were created. The exclusive claim `execution.claim` was created before the first call to the mechanism.
 
 ## The raw data
 
 | File | What is inside |
 |---|---|
-| [before.json](before.json) | the setting, the positions of the labels from the product, the cold panel, both "before" panels, the confirmation of the skill before the intervention |
+| [before.json](before.json) | the configuration, the positions of the labels from the product, the cold panel, both "before" panels, the confirmation of the skill before the intervention |
 | [arms.json](arms.json) | both arms entirely: all 15 predictions row by row with the distances and the chosen neighbour, all 4 calls of the training, all 7 snapshots of the memory, the record about the check of the retention |
 | [after.json](after.json) | the panels after the second training, what is acquired and lost, the position of the arms relative to the limit of a constant answer |
 | [metrics.json](metrics.json) | the summary panel, the controls, the budget, the group beyond the budget, the resources, the limit of the conclusion |
 | [status.json](status.json) | three independent fields of the contract, the budget, the time of the beginning and the end |
-| [product-source-pins.json](product-source-pins.json) | 12 supporting lines of the product source with an explanation of each |
+| [product-source-pins.json](product-source-pins.json) | 12 reference lines of the product source with an explanation of each |
 | [source-snapshot-compare.json](source-snapshot-compare.json) | a comparison of the executed product file with the snapshot of the design of the passport |
 | [source-hashes.json](source-hashes.json) | the fingerprints of the files of the host of the experiment; copied lines of the product 0 |
 | [build.log](build.log), [timing.json](timing.json), [run-stdout.log](run-stdout.log), [run-stderr.log](run-stderr.log), [run-exitcode.txt](run-exitcode.txt), [host-console.log](host-console.log), [console-transcript.log](console-transcript.log) | the build, the time, the output stream, the stream of errors and the exit code of the run |

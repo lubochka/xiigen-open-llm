@@ -1,4 +1,4 @@
-# The first run of the attempt attempt-0001: a staging defect in the adapter of the experiment
+# The first run of attempt-0001: a staging defect in the adapter of the experiment
 
 This folder keeps the FULL raw data of the first run of the same single
 attempt `attempt-0001`. Nothing is deleted or rewritten. No new folder of an
@@ -7,7 +7,7 @@ runs, and the first one is kept here whole.
 
 ## What happened
 
-Six attempts of the eight worked exactly by the passport: the non-numeric training
+Six attempts of the eight worked exactly according to the passport: the non-numeric training
 vectors were rejected by the product finiteness check upstream
 (`18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822`,
 code `DPO_PREFERENCE_BOUNDS_INVALID`), the inner section was not reached,

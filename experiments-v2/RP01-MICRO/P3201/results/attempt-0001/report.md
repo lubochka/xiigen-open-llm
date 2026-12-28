@@ -8,22 +8,22 @@ learning_validity: VALID_FOR_NAMED_UNIT; the unit is the real product `AgentInfr
 hypothesis_status: SUPPORTED_FOR_NAMED_METRIC, but the source of the score that is supported is not the one named in the heading of the subcase; the analysis is in the section "The limit of the conclusion".
 Sources: the passport `docs/plans/replanning-possible-diffs/experimets/cards/P32-skill-selection.md`, the block of the current experiment, lines 3–34; the data set `35-P-fixture-packs.md`, the section "U-OR", lines 50–67; the execution contract `34-P-experiment-execution-contract.md`. The raw data: `before.json`, `arms.json`, `after.json`, `metrics.json`, `status.json`, `timing.json`, `source-snapshot-compare.json`, `product-source-pins.json`, `source-hashes.json`, `build.log`, `run.log`, `console-transcript.log`. The command: `pwsh -NoProfile -File "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P3201/Run-Experiment.ps1"`.
 
-**The decision of the architect on the profile (made by the parent, it is not discussed):** the check profile 07 "The choice of an intention and a route" is assigned; the profile 08 "The sequence of actions of a flow" is rejected, because the assigned comparison contains neither mandatory skills nor a planning flow.
+**The decision of the architect on the profile (made by the parent, not open to discussion):** the check profile 07 "The choice of an intention and a route" is assigned; the profile 08 "The sequence of actions of a flow" is rejected, because the assigned comparison contains neither mandatory skills nor a planning flow.
 
 ## What was changed
 
 One factor: whether a numeric score reaches the choice of the skill.
 
-The trained nearest-neighbour unit memorizes eight lessons of the set "a memory of the order of actions of one orchestration topic" and gives out a reference to a skill: the route "review first" is the review skill, the route "build first" is the build skill. The catalogue is frozen and consists of exactly two skills: the review skill performs the steps `review, implement`, the build skill `implement, review`.
+The trained nearest-neighbour unit memorizes eight lessons of the set "a memory of the order of actions of one orchestration topic" and gives out a reference to a skill: the route "review first" maps to the review skill, the route "build first" to the build skill. The catalogue is frozen and consists of exactly two skills: the review skill performs the steps `review, implement`, the build skill `implement, review`.
 
 - **Arm A (the original behaviour).** The final choice leaves the former selection order, the very descending order of the Jaccard measure that the product method `Retrieve` in the file `22.AgentAlgorithms/Skills/SkillRetriever.cs` (lines 20–27) builds. The fitness score of the skill (the real product method `ScoreForKnn`, lines 42–48) and the trained score of the route are computed on every row but are not part of the key of the choice.
 - **Arm B (an edit only of the experimental copy).** Exactly this score is connected BEFORE the choice of the skill: the key of the choice equals the sum "the fitness score of the skill plus the trained score of the route". The tie rules did not change: the same stable descending ordering over the same frozen catalogue.
 
 Where a lesson writes the skill and who reads it: a lesson writes into the memory of the trained unit (the splitting vocabulary, trained to 320 units only on the texts of the lessons, and the nearest-neighbour index with the parameters 8 / 64 / 32). This memory is read by the new bridge `experiments-v2/RP01-MICRO/P3201/src/P3201UnitToSelectorBridge.cs`: it is explicitly assigned by the passport and is created by this experiment. Before the experiment there is no such link: the product selection of a skill does not accept the output of the trained unit, and the trained unit knows nothing about the catalogue of skills. The bridge is executed in both arms, so that the only difference left is whether the key of the choice reads the received signal.
 
-Exactly one part is copied, the expression of the former selection order (`src/P3201SelectorArms.cs`): the source lines 20–27, 50–57 and 59 of the file `SkillRetriever.cs`, the fingerprint of the source file is `f897b8c42fe4dc130345dbc43c243599e9bbbb2bde5b76df659170f871ad8b12`. What is not carried over and why is in the header of the file of the copy. Everything else is executed from the product by references to the projects and is not copied: the trained unit, the method `ScoreForKnn`, the collapser of word families, the splitting of the text into parts, the nearest-neighbour index. The comparison of the six product files used with the design snapshot named by the passport: 6 of 6 matched, divergences 0 (`source-snapshot-compare.json`).
+Exactly one part is copied, the expression of the former selection order (`src/P3201SelectorArms.cs`): the source lines 20–27, 50–57 and 59 of the file `SkillRetriever.cs`, the fingerprint of the source file is `f897b8c42fe4dc130345dbc43c243599e9bbbb2bde5b76df659170f871ad8b12`. What is not carried over and why is in the header of the file of the copy. Everything else is executed from the product through references to the projects and is not copied: the trained unit, the method `ScoreForKnn`, the collapser of word families, the splitting of the text into parts, the nearest-neighbour index. The comparison of the six product files used with the design snapshot named by the passport: 6 of 6 matched, divergences 0 (`source-snapshot-compare.json`).
 
-**A divergence of the short record of the passport from the actual code.** The passport names the method `ScoreForKnn` as lines 42–57. Actually the method takes lines 42–48, and lines 50–57 are a separate closed method of the Jaccard measure, which it calls. The actual code was copied; the divergence is named in the header of the copy and here.
+**A divergence of the short record of the passport from the actual code.** The passport names the method `ScoreForKnn` as lines 42–57. Actually the method takes lines 42–48, and lines 50–57 are a separate private method of the Jaccard measure, which it calls. The actual code was copied; the divergence is named in the header of the copy and here.
 
 **How the conditions of the two skills are set.** The passport sets only the steps of a skill, therefore the text of the condition is derived exactly from the skill's own steps and is written symmetrically: "review step precedes implement step" and "implement step precedes review step". Not one row of the panel is copied into a condition: otherwise the condition would carry the reference and the choice would turn into a substitution of the answer.
 
@@ -37,7 +37,7 @@ The exam: "review code before implementing change" and "inspect code before impl
 
 The panel of one reading is 12 requests: eight control inputs of the training plus four exam rows. The ceiling of a constant answer is computed directly from the reference of the panel: 2 of 4 on the exam, 6 of 12 on the whole panel.
 
-The initial state: there is no trained instance. The trained unit has a closed constructor and the only entry is a static training method, which on an empty set returns the refusal "training examples are needed" (line 121 of the original). Therefore twelve cold rows are recorded as twelve observations "there is no trained unit"; this is an observation of the state of the host of the experiment and not a prediction of a model, and an empty training was not called.
+The initial state: there is no trained instance. The trained unit has a private constructor and the only entry is a static training method, which on an empty set returns the refusal "training examples are needed" (line 121 of the original). Therefore twelve cold rows are recorded as twelve observations "there is no trained unit"; this is an observation of the state of the host of the experiment and not a prediction of a model, and an empty training was not called.
 
 The memory was trained once by one batch of eight lessons. This unit has no public means of exporting and loading the state, therefore the sharing of the state between the arms is proven in another way: the trained instance is immutable after the training (the execution of a request only reads), and the fingerprint of the trained state was taken three times, after the training, after the reading of the state and after both arms, and all three times it equals `750a2d74e57c8fed255f24c2857315053b70ac956ca3acbb1114f74eedac4748`. Both arms read one and the same state, and it did not change.
 
@@ -56,7 +56,7 @@ The calls of a skill were executed on the four exam rows of every arm. The load 
 2. The negative control "translate a greeting": 3 operations: one request to the memory and two selections, one per arm.
 3. The taking of the fingerprint of the trained state: 3 readings of the information about the model, they make no accesses to the memory.
 
-The calls of the product fitness score of a skill: 24 per arm (two per row), 48 in all. They are part of the pass of an arm and are counted by a separate row as an expense and not as requests of the panel.
+The calls of the product fitness score of a skill: 24 per arm (two per row), 48 in all. They are part of the pass of an arm and are counted as a separate row as an expense and not as requests of the panel.
 
 ## What came out
 
@@ -65,16 +65,16 @@ The calls of the product fitness score of a skill: 24 per arm (two per row), 48 
 | Right answers on the 8 control inputs of the training (an exact return of what is learned), count | 0 | 4 | 0 | 8 | B is higher than A by 4; "before" is twelve observations "there is no trained unit" |
 | Right answers on the 4 exam rows (transfer), count | 0 | 2 | 0 | 4 | B is higher than A by 2 |
 | Right answers on the whole panel of 12, count | 0 | 6 | 0 | 12 | B is higher than A by 6 |
-| The build skill is chosen, rows of 12 | — | 0 | — | 6 | A did not choose it once |
+| The build skill is chosen, rows of 12 | — | 0 | — | 6 | A never chose it |
 | Rows where the execution steps differ between the arms, count | — | — | — | 6 | not only the score changed but also the output of the consumer |
 | Refusals of the unit, count | 0 | 0 | 0 | 0 | there are no refusals in either arm |
 | Time of the pass of the arm, ms | — | 12.4387 | — | 11.3449 | the difference is −1.0938; the order is pinned, A and then B, the cause is not established |
-| Bytes allocated per pass of the arm | — | 295,552 | — | 300,920 | B is more expensive by 5,368 bytes |
-| Growth of the managed heap per pass, bytes | — | 295,040 | — | 303,008 | B is more expensive by 7,968 bytes |
+| Bytes allocated per pass of the arm | — | 295 552 | — | 300 920 | B is more expensive by 5 368 bytes |
+| Growth of the managed heap per pass, bytes | — | 295 040 | — | 303 008 | B is more expensive by 7 968 bytes |
 
-The cost of the training transition itself is common for both arms, because the memory was trained once: 1073.5874 ms by the external stopwatch (710.500 ms by the inner counter of the unit itself) and 443,232 allocated bytes (442,800 by the inner counter). The reading of the state S0 on twelve rows: 20.2823 ms and 102,488 bytes.
+The cost of the training transition itself is common for both arms, because the memory was trained once: 1 073.5874 ms by the external stopwatch (710.500 ms by the inner counter of the unit itself) and 443 232 allocated bytes (442 800 by the inner counter). The reading of the state S0 on twelve rows: 20.2823 ms and 102 488 bytes.
 
-The peak of the working set of the process: 42,143,744 bytes. It is common for the whole run and is not ascribed to either arm separately.
+The peak of the working set of the process: 42 143 744 bytes. It is common for the whole run and is not ascribed to either arm separately.
 
 The layers of the model: not applicable. The unit is not neural: what is trained is a splitting vocabulary and a nearest-neighbour index, it has no layers; the number of all and of trainable layers is recorded as "unknown" and not as zero.
 
@@ -113,11 +113,11 @@ The exact arithmetic of the choice, row 11 (`arms.json`, the sections `arm_a` an
 
 ### Two measured facts that must be shown side by side
 
-**The first. The former selection order does not distinguish the two skills on this panel once.** Both conditions are reduced to one and the same set of labels: the condition of the review skill gives `review, step, precedes, imple`, the condition of the build skill `imple, step, precedes, review`. The collapser of word families cuts the text at spaces and does not keep the order of the words (line 19 of the file `12.SemanticCompiler/Compression/FamilyCollapser.cs`), therefore the sets match literally. Hence the Jaccard measure with the request is equal for both skills on all twelve rows (0.3333 / 0.3333; 0.1429 / 0.1429; 0.0000 / 0.0000 and so on, the full list is in `arms.json`). Arm A therefore gave the constant answer "review skill" on all twelve rows and scored exactly the ceiling of a constant answer: 6 of 12, and 2 of 4 on the exam. This is neither a defect of the setup nor a tailoring: the conditions are derived from the skills' own steps symmetrically, while asymmetrical conditions would have had to be invented, and they would have biased the choice in advance.
+**First. The former selection order never distinguishes the two skills on this panel.** Both conditions are reduced to one and the same set of labels: the condition of the review skill gives `review, step, precedes, imple`, the condition of the build skill `imple, step, precedes, review`. The collapser of word families cuts the text at spaces and does not keep the order of the words (line 19 of the file `12.SemanticCompiler/Compression/FamilyCollapser.cs`), therefore the sets match literally. Hence the Jaccard measure with the request is equal for both skills on all twelve rows (0.3333 / 0.3333; 0.1429 / 0.1429; 0.0000 / 0.0000 and so on, the full list is in `arms.json`). Arm A therefore gave the constant answer "review skill" on all twelve rows and scored exactly the ceiling of a constant answer: 6 of 12, and 2 of 4 on the exam. This is neither a defect of the setup nor a tailoring: the conditions are derived from the skills' own steps symmetrically, while asymmetrical conditions would have had to be invented, and they would have biased the choice in advance.
 
-**The second. The product fitness score of a skill contributed nothing to the choice.** On all twelve rows it equals exactly 0.0000 for both skills, because the Jaccard measure does not reach the threshold 0.40 once and is set to zero (line 47 of the original). Consequently the whole contribution to the choice of arm B was given by the trained score of the route, the confidence of the nearest neighbour of the trained unit: 1.0000 on all eight control inputs of the training and 0.8367 / 0.8018 / 0.6000 / 0.6000 on the exam.
+**Second. The product fitness score of a skill contributed nothing to the choice.** On all twelve rows it equals exactly 0.0000 for both skills, because the Jaccard measure never reaches the threshold 0.40 and is set to zero (line 47 of the original). Consequently the whole contribution to the choice of arm B was given by the trained score of the route, the confidence of the nearest neighbour of the trained unit: 1.0000 on all eight control inputs of the training and 0.8367 / 0.8018 / 0.6000 / 0.6000 on the exam.
 
-### An exact return of what is learned against a transfer
+### An exact return of what is learned versus a transfer
 
 They are divided deliberately and are not mixed: the 8 control inputs are an exact return of exactly the rows on which the memory was trained, and the 4 exam rows are a transfer to wordings that were not in the training.
 
@@ -144,12 +144,12 @@ The gains:
 
 - The accuracy of the choice of the skill on the whole panel: 6 of 12 in arm A against 12 of 12 in arm B. 6 rows are acquired (5, 6, 7, 8, 11, 12), 0 lost.
 - The transfer on the exam: 2 of 4 against 4 of 4, with the ceiling of a constant answer 2 of 4.
-- The output of the consumer: on 6 rows both the loaded skill and the order of the executed steps changed. Arm A is physically not able to give the order `implement, review`: it did not choose the build skill once.
+- The output of the consumer: on 6 rows both the loaded skill and the order of the executed steps changed. Arm A is physically not able to give the order `implement, review`: it never chose the build skill.
 - The mastering of the skill took place: twelve observations "there is no trained unit" turned into 12 right routes of 12. This is not "zero to zero".
 
 The deteriorations and the price:
 
-- Arm B allocated 5,368 bytes more per pass (300,920 against 295,552) and gave a growth of the managed heap larger by 7,968 bytes. This is the price of the fact that the key of the choice reads two more numbers on every row.
+- Arm B allocated 5 368 bytes more per pass (300 920 against 295 552) and gave a growth of the managed heap larger by 7 968 bytes. This is the price of the fact that the key of the choice reads two more numbers on every row.
 - The time of the pass of arm B turned out to be 1.0938 ms smaller, but the launch order is pinned (first A, then B), no separate control for the order and the warm-up was set, therefore the cause of the difference in time is not established and is not declared a speed-up.
 - Not a single deterioration in correctness is recorded: there are no lost rows.
 
@@ -165,7 +165,7 @@ The deteriorations and the price:
 
 **The exact source method and the proposed candidate for a transfer (the decision is Luba's, the main code is not changed automatically).**
 
-The source method: `22.AgentAlgorithms/Skills/SkillRetriever.cs`, the method `Retrieve`, lines 16–40, the place where the final order is formed and the set of skills is selected. Now it accepts no external signal and ranks only by the Jaccard measure by the condition of the skill.
+The source method: `22.AgentAlgorithms/Skills/SkillRetriever.cs`, the method `Retrieve`, lines 16–40, the place where the final order is formed and the set of skills is selected. Now it accepts no external signal and ranks only by the Jaccard measure against the condition of the skill.
 
 The candidate for a change: to add to `Retrieve` an optional parameter with the trained signal of the route (the identifier of the skill and its score) and to add this score to the ordering key before the selection, without touching the threshold 0.40, the mandatory skills, the trimming to five and the tie rules. The proposed form is `Retrieve(string taskDescription, int? expectedCategory = null, (string SkillId, double Score)? learnedRoute = null)`; with an empty trained signal the behaviour must match the present one byte for byte.
 

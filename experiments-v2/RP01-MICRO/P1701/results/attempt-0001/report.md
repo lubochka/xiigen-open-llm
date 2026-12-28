@@ -1,6 +1,6 @@
 # P17: a full re-encoding preserved two old answers after a new BPE
 
-The topic is the orchestration of work with code: first review or first change. The executor is `/root/sequential_experiment_executor`, assigned Astra 6 xhigh; the platform does not disclose the actual metadata of the model. The parent `/root` read the adapter and the consumer by address; this is not a full independent audit.
+The topic is the orchestration of work with code: first review or first change. The executor is `/root/sequential_experiment_executor`, assigned Astra 6 xhigh; the platform does not disclose the actual metadata of the model. The parent `/root` read the adapter and the consumer in a targeted way; this is not a full independent audit.
 
 The execution is completed (`COMPLETED`), the training is valid for the memory of the order of actions (`VALID_FOR_NAMED_UNIT`), the benefit is confirmed for the preservation of two answers (`SUPPORTED_FOR_NAMED_METRIC`). Before the training there was no Unit, then a real `Train` acquired 8/8 training answers and gave 4/4 on close paraphrases.
 
@@ -40,7 +40,7 @@ Below `R` means `review-first` and `[review, implement]`, `B` means `build-first
 | BPE fit / processed corpus rows | 1 / 8 | 1 / 9 | 1 / 9 | 3 / 26 |
 | Initial building / rebuildings of the index | 1 / 0 | 0 / 1 | 0 / 1 | 1 / 2 |
 | Actual index Add | 8 | 9 | 9 | 26 |
-| Re-encodings at the training/rebuilding | 8 | 1 | 9 | 18 |
+| Re-encodings during the training/rebuilding | 8 | 1 | 9 | 18 |
 | An additional control without a refit | 8 Encode | 0 | 0 | 8 Encode; 0 query/fit |
 | Native query / all Vectorize | 12 / 28 | 13 / 14 | 13 / 22 | 38 / 64 |
 | Cold observations | 12 | — | — | 12; observations in all 50 |
@@ -65,8 +65,8 @@ The control without a refit kept 8/8 vectors exactly. Both arms contain all u1�
 
 The benefit of B: u5/u6 are preserved, +25 percentage points of the old TRAIN. The price of encode/rebuild: +39,184 B (+145.428%) of allocations and +.1849 ms (+19.901%) of time. The common window is cheaper by 12.111% of allocations, but the order S0→A→B is fixed, there are no repeats; a causal gain of speed/total memory is not established. CPU has a coarse resolution. The EXAM accuracy does not change; relative to S0 the cosine of e1/e2 fell in B too.
 
-The transfer: **there is no new FIX, there are no automatic changes**: the present [native Train](../../../../../21.AgentInfrastructure/Logical/KnnLogicalUnit.cs#L137) already retrains BPE and re-encodes the whole corpus. The experiment confirms the needed contract in force and gives material for a future regression coverage. The price of allocations exceeds 5%, but the user's exception for an explicit logical loss of right answers does not allow the proven benefit of the preservation to be set to zero; the separate CPU exception does not apply to allocations. Native HNSW m8/64/32 is saved with the graph; its RNG is not pinned. For 8/9 nodes layer 0 is fully connected and ef>N, a tie is resolved by the insertion ID; this is a limited justification of the comparability of the search, not a check of large indexes. EXAM is close to TRAIN. 64d, k1, floor0 are unchanged; the manual preparation time is not measured.
+The transfer: **there is no new FIX, there are no automatic changes**: the current [native Train](../../../../../21.AgentInfrastructure/Logical/KnnLogicalUnit.cs#L137) already retrains BPE and re-encodes the whole corpus. The experiment confirms the needed current contract and gives material for a future regression coverage. The price of allocations exceeds 5%, but the user's exception for an explicit logical loss of right answers does not allow the proven benefit of the preservation to be set to zero; the separate CPU exception does not apply to allocations. Native HNSW m8/64/32 is saved with the graph; its RNG is not pinned. For 8/9 nodes layer 0 is fully connected and ef>N, a tie is resolved by the insertion ID; this is a limited justification of the comparability of the search, not a check of large indexes. EXAM is close to TRAIN. 64d, k1, floor0 are unchanged; the manual preparation time is not measured.
 
-One entry, build exit0 without warnings in 17.1571611 s; runtime PID27720 exit0 in 1.9962109 s; 19.3791061 s in all. There were no training failures, no repeats and no excess of the dose. At the reading of the raw data one PowerShell command had a syntax error before its execution; only the reading was corrected, the model was not called.
+One entry, build exit0 without warnings in 17.1571611 s; runtime PID27720 exit0 in 1.9962109 s; 19.3791061 s in all. There were no training failures, no repeats and no excess of the dose. While reading the raw data one PowerShell command had a syntax error before its execution; only the reading was corrected, the model was not called.
 
 The raw evidence: [fixture](fixture.json), [cold](before.json), [S0](S0.outputs.jsonl), [A](A.outputs.jsonl), [B](B.outputs.jsonl), [metrics and resources](metrics.json), [control](no-refit-control.json), [finally counters](terminal-counters.json), [exit](exit.json), [build](build-1.receipt.json). The states: [S0](S0/state.json), [A](A/state.json), [B](B/state.json), next to them the native tokenizer/index. The implementation: [Program](../../Program.cs), [adapter](../../src/ExperimentStateAdapter.cs), [native diff](../../source/adapter.diff), [context and reading](../../execution-context.json).

@@ -32,36 +32,36 @@ edit the product.
 The primary sources of the measurement of this card (the reference, the thresholds, the budget, the acceptance rules)
 I read **in the primary source** and not in a retelling:
 
-- the card of the experiment "the historical panel; a learning repeat", the file
+- the card of the experiment "a historical panel; the training repeat", the file
   `docs/plans/replanning-possible-diffs/experimets/cards/SAVED-STATE-PANEL-0407-01.md`,
   read entirely, 181 lines;
 - the programme of the repeat assigned by it, the file
   `docs/plans/replanning-possible-diffs/experimets/38-saved-panel-learning-repeat.md`,
-  read entirely, 88 lines. It is exactly the one that sets the reference starts and their fingerprints,
+  read entirely, 88 lines. It is this programme that sets the reference starts and their fingerprints,
   the budget of 14 training steps, the ceiling of forward and backward passes, the order of the arms and
   the acceptance rules.
 
-About the other documents that the card refers to (the address plans 135, 127,
+About the other documents that the card refers to (the addressed plans 135, 127,
 121, the entry contract 120, the audit after the 107th experiment, the instruction 41, the single context
 40, the full catalogue 37, the rule of restoration and fitness for training 30, the search for
-instruments 31) I say honestly: **I took them from the retelling inside the card and the
+tools 31), I say honestly: **I took them from the retelling inside the card and the
 programme** and did not open them in the primary source.
 
 The reading table:
 
 | Read entirely | Read by ranges | Not read |
 |---|---|---|
-| the card of the experiment (181 lines); the programme of the repeat 38 (88 lines); the code review skill `generated-code-review-SKILL.md` (859); the implementation integrity skill `implementation-integrity-SKILL.md` (839); the test integrity skill `test-integrity-SKILL.md` (788); the experiment design skill `experiment-design-SKILL.md` (102); the code execution skill `code-execution-SKILL.md` (365) | `CLAUDE.md`: received entirely as the project instruction at the start of the session (4373 lines); `AGENTS.md`: the line ranges 1–210 (the word of the owner, the barrier of the active worker, the golden rule, the publication barrier, the FIRST LAW), 1642–1761 (the prohibition of dishonest claims, the plan quality barrier, the barrier of the evidence of loading the skills), 4198–4337 (the barrier of the evidence of the working time, the mandatory coverage matrix); the architect behaviour skill `architect-behavior-classifier-SKILL.md`: lines 390–819 (the whole catalogue of failures) plus the table of contents; the plan review skill `plan-review-SKILL.md`: lines 674–803 (the barrier of rejecting dishonest claims) plus the table of contents; the planning startup skill `planning-session-startup-SKILL.md`: lines 1838–1962 (the quality criteria of the training material) plus the table of contents; the human readability skill `output-readability-gate-SKILL.md`: lines 1–460 (the main rule, the product readability barrier, the five forbidden samples, the review barrier), read **before** this report was written | the prompt engineering skill under the name `prompt-engineering-SKILL.md`: **it is absent from the folder of skills**, therefore it was not read; the nearest one in the folder by its purpose is `prompt-patch-authoring`, and it is the one that the programme of the repeat names; I did not open it either and do not hide this. The address plans 135, 127, 121, 120, 123, 41, 40, 37, 30, 31: only in the retelling inside the card and the programme |
+| the card of the experiment (181 lines); the programme of the repeat 38 (88 lines); the code review skill `generated-code-review-SKILL.md` (859); the implementation integrity skill `implementation-integrity-SKILL.md` (839); the test integrity skill `test-integrity-SKILL.md` (788); the experiment design skill `experiment-design-SKILL.md` (102); the code execution skill `code-execution-SKILL.md` (365) | `CLAUDE.md`: received entirely as the project instruction at the start of the session (4373 lines); `AGENTS.md`: the line ranges 1–210 (the word of the owner, the barrier of the active worker, the golden rule, the publication barrier, the FIRST LAW), 1642–1761 (the prohibition of dishonest claims, the plan quality barrier, the barrier of the evidence of loading the skills), 4198–4337 (the barrier of the evidence of the working time, the mandatory coverage matrix); the architect behaviour skill `architect-behavior-classifier-SKILL.md`: lines 390–819 (the whole catalogue of failures) plus the table of contents; the plan review skill `plan-review-SKILL.md`: lines 674–803 (the barrier of rejecting dishonest claims) plus the table of contents; the planning startup skill `planning-session-startup-SKILL.md`: lines 1838–1962 (the quality criteria of the training material) plus the table of contents; the human readability skill `output-readability-gate-SKILL.md`: lines 1–460 (the main rule, the product readability barrier, the five forbidden samples, the review barrier), read **before** this report was written | the prompt engineering skill under the name `prompt-engineering-SKILL.md`: **it is absent from the folder of skills**, therefore it was not read; the nearest one in the folder by its purpose is `prompt-patch-authoring`, and it is the one that the programme of the repeat names; I did not open it either and do not hide this. The addressed plans 135, 127, 121, 120, 123, 41, 40, 37, 30, 31: only in the retelling inside the card and the programme |
 
 ## The snapshot of the card: before the work and after
 
-I did not change the card by a single byte. The snapshot was fixed **before** the work and compared **after** it
-by six quantities:
+I did not change the card by a single byte. The snapshot was pinned **before** the work and reconciled **after** it
+on six quantities:
 
 | Quantity | Before the work | After the work | Matched |
 |---|---|---|---|
 | Fingerprint of the contents | `d1e84df8dc8a4783b694f6ecc15486ea3b45eed73633fc0f6272b10030f61caa` | the same | yes |
-| Bytes | 26,576 | 26,576 | yes |
+| Bytes | 26 576 | 26 576 | yes |
 | Lines | 181 | 181 | yes |
 | Fingerprint of the repository object | `867479c7072526810c76f77d75289ce1efd7859e` | the same | yes |
 | Commits that touched the card | 12 | 12 | yes |
@@ -69,7 +69,7 @@ by six quantities:
 
 **As the passport I took the fresh top section** of the card: the blocks "After P113:
 the frozen panel and the full payload of the state", "M03: the frozen panel and
-the right instance", "The entry and the self-check before a new assignment", "The current
+the right instance", "Entry and self-check before a new task", "The current
 clarification after the 107th experiment", "The current clarification after the 102nd experiment" and
 the section "The current continuation: row 126", and not the historical lower sections.
 I read the lower archive protocol as history: its phrase "there is no training" refers
@@ -83,29 +83,29 @@ only to the former panel without training and does not apply to the new repeat.
 | Arms: eight, in sequence, in the order "the check of the frozen base A and B, the backward pass from scratch A and B, the reading of the step number A and B, the copy of the initial gradient A and B" | yes, the order was kept, eight different process numbers |
 | The training set of the three mirror factors: two original mirror pairs from the file of training rows of the first experiment, in the order of the file | yes, the file was copied byte for byte, the fingerprint `abb353b31fd5c973fe2e84efbb91e465bf9027a90e870903f36ca66718c78a41` matched the pin of the card |
 | The training set of the fourth factor: the only original row about the postfix increment | yes, the fingerprint `5b265faaa2046a49449de0f5a44423a28df65bcf79b2c5fabc55e7d6796ba1f6` |
-| The reference of the three mirror factors with its fingerprint | yes: `a3cad45680c0953ffd03ca52a32d80f0afa5547015e493907af6811cf85cd9c5`, 47,899,519 bytes, the build passport "completed", the flag of fitness for training "true", the step number of the supervised training 1000, the acquired rows are both mirror ones |
+| The reference of the three mirror factors with its fingerprint | yes: `a3cad45680c0953ffd03ca52a32d80f0afa5547015e493907af6811cf85cd9c5`, 47 899 519 bytes, the build passport "completed", the flag of fitness for training "true", the step number of the supervised training 1000, the acquired rows are both mirror ones |
 | The reference of the fourth factor with its fingerprint | yes: `9da6b8ae5562481815f342b440e5adbee3942fd36a1c71aa68c37a2d9ff49496` |
-| The published original point of all four | yes: `a65887cc9d97c793d00e77632013adeba5e2d36efd7e6cebe7e49ba8a9b37911`, compared with the pin of the card byte for byte |
+| The published starting point of all four | yes: `a65887cc9d97c793d00e77632013adeba5e2d36efd7e6cebe7e49ba8a9b37911`, compared with the pin of the card byte for byte |
 | The policy and the frozen reference receive **one and the same** trained start | yes, and the equality of the start was checked by the fingerprint of the state before the steps |
-| Budget: 14 successful training steps, 14 presentations of a pair, no more than 56 training and reference forward passes, no more than 28 backward ones, 56 forward passes of the panel, the overall ceiling 112, zero generations, zero warm-up by supervised training, zero accesses to an external teacher | executed exactly, see the section on the budget |
-| The threshold of degeneration, the negative control of a constant answer | computed without accesses to the model, see its own section |
+| Budget: 14 successful training steps, 14 presentations of a pair, no more than 56 training and reference forward passes, no more than 28 backward ones, 56 forward passes of the panel, the overall ceiling 112, zero generations, zero warm-up by supervised training, zero calls to an external teacher | executed exactly, see the section on the budget |
+| The threshold of degeneration, the negative control of a constant answer | computed without calls to the model, see its own section |
 | To save the checkpoints after the actual update, not to copy the original weights as the "after" | yes, the fingerprints of the saved points differ from the fingerprint of the start |
 | The report in Russian | this file |
 
 The divergences from the programme that I declare directly and do not hide:
 
 1. The programme names `experiments-v2/RP01-MICRO/PNL0407L2` as the node and `C:/x/pnl2/attempt-0001`
-   as the root of the result. The live assignment of the owner names `experiments-v2/RP01-MICRO/P12601`
+   as the root of the result. The owner's live task names `experiments-v2/RP01-MICRO/P12601`
    as the node, and the rule of the canonical working root
    requires keeping the evidence inside the repository and not in a separate root outside it.
-   It was executed by the live assignment; this is recorded in the build passport of the node too.
+   It was executed according to the live task; this is recorded in the build passport of the node too.
 2. The programme sets 56 forward passes of the panel and the overall ceiling 112, and this ceiling
    is fully taken up by the assigned panel. The controls that I added (the untrained
    arm, the held-out check of generalization, the fresh load in a separate process)
    are counted **as a separate item of expense outside the ceiling 112**; the programme directly
    permits this for an additional measuring instrument.
 
-## The limit of the build: the product of the pinned assembly is measured
+## The build boundary: the product of the pinned assembly is measured
 
 The twenty-seventh project **does not compile** at the tip of the branch now: the counter of the
 version of the state is declared a long integer, while three places read it as an ordinary integer.
@@ -113,11 +113,11 @@ The mending is being done by a parallel repair line; I did not write there and d
 sources of that project.
 
 This experiment **does not depend** on the sources of the twenty-seventh project. The boundary of the build
-is connected **by ready libraries through the hint paths** from the folder
+is connected **through prebuilt libraries by hint paths** from the folder
 `tools/Rp01SimulationDpo/bin/Release/net9.0`: 27 assemblies, the transitive search
 for dependencies is switched off deliberately. The library of the twenty-seventh project in this
-boundary is 933,888 bytes, the fingerprint `395995130c266d23a2f6ac1b2da9e90fc4544d64524b5eb8ed38221e85182683`,
-the time of writing 16 October 2026, 06:21:42; the freshest assembly of the boundary is of 16 October
+boundary is 933 888 bytes, the fingerprint `395995130c266d23a2f6ac1b2da9e90fc4544d64524b5eb8ed38221e85182683`,
+the write time 16 October 2026, 06:21:42; the freshest assembly of the boundary is of 16 October
 2026, 06:25:07. The origin: **this is the same folder of pinned assemblies** that
 the four already qualified nodes of the factors refer to, that is, their accepted
 historical results were received on this same boundary.
@@ -134,32 +134,32 @@ the project of the second-generation experiments; that project was not edited.
 | Factor | File of the difference | What is in the original branch | What is in the optimized one | Size of the difference |
 |---|---|---|---|---|
 | the check of the frozen base (factor code R1) | the preference trainer | the bits of the frozen base are compared element by element through an enumeration | a new comparison by byte ranges is called, with the former path kept for an array whose byte length cannot be represented by an ordinary integer | 2 places, 15 lines added, 1 removed |
-| the backward pass of the softmax from scratch (factor code R2) | the preference trainer | a new softmax array at every active target position | one local array per call of the backward pass, its own for the accepted and for the rejected side, all the elements are overwritten at every position | 2 places, 8 lines added, 1 removed |
-| the reading of the step number of the optimizer (factor code OPT) | the preference trainer plus two files of the optimizer | the check of the recipient by the full transferable state with the arrays of accumulated estimates | the check by the metadata without the arrays of accumulated estimates: the full check plus a comparison of every name, shape and length with the current binding | 3 places, 36 lines added, 1 removed |
+| the backward pass of the softmax from scratch (factor code R2) | the preference trainer | a new softmax array at every active target position | one local array per call of the backward pass, its own for the chosen and for the rejected side, all the elements are overwritten at every position | 2 places, 8 lines added, 1 removed |
+| the reading of the step number of the optimizer (factor code OPT) | the preference trainer plus two files of the updater | the check of the recipient against the full transferable state with the arrays of accumulated estimates | the check against the metadata without the arrays of accumulated estimates: the full check plus a comparison of every name, shape and length with the current binding | 3 places, 36 lines added, 1 removed |
 | the ownership of a copy of the initial gradient (factor code LF) | the storage of the tensor (the preference trainer **does not change**) | an external copy of the initial gradient | the data are passed directly, the protective copy remains inside the storage of the tensor | 1 place, 5 lines added, 1 removed |
 
 The original branch of the preference trainer is **byte for byte the same in all four
 factors** (the fingerprint `5a6d8aeb38c062956d8543745637a5b35b74a4a34284f67d3953f0d8000730b5`);
 this is the common unchanged ancestor. The fingerprints of all eight factor copies, the numeric
-operations, the data, the setting and the rank did not change; foreign factors are not touched.
+operations, the data, the setting and the rank did not change; the other factors are not touched.
 The full list of the fingerprints and differences is in the build passport of the node (`manifest.json`).
 
 ## Not one check requires its own result at its input
 
-Checked by the code and not merely claimed:
+Checked against the code, not claimed:
 
 - the reference answers for the comparison are taken **only** from files checked by their
   fingerprint: lines 600–602 and 762–763 of the bridge of the experiment encode `Prompt`, `Chosen`,
   `Rejected` of the lesson row that was read; the output of the model is compared with this reference
   and never gets into the reference;
 - the fingerprints of the sources are checked before the work: the lessons by the regular parsing with
-  a mandatory fingerprint (lines 88, 476, 536), the trained start by line 112,
-  the held-out set by line 745;
+  a mandatory fingerprint (lines 88, 476, 536), the trained start at line 112,
+  the held-out set at line 745;
 - **the only** place where the measuring instrument calls the model is line 652, and the counter
   of forward passes is increased exactly there, line 653;
 - the threshold of degeneration is computed without the model, and this is not a promise but a barrier: the counter
   is compared before and after the calculation, a divergence brings the arm down with a refusal (lines 178–182);
-- the candidates for a constant answer are taken only from the reference accepted and
+- the candidates for a constant answer are taken only from the reference chosen and
   rejected answers of the lessons themselves (lines 690–695), not one from an answer
   of the model being checked;
 - a held-out row must not match a training one either by the name or by the
@@ -171,7 +171,7 @@ Checked by the code and not merely claimed:
 
 | Arm | Training steps | Step number of the optimizer | Named weights changed | Fingerprint of the state after | Checkpoints saved |
 |---|---|---|---|---|---|
-| the check of the frozen base, the original branch | 2 of 2 | 0 → 2 | 16 of 55 | `db43e26ef5b9…` | 2 files of 47,899,519 bytes each |
+| the check of the frozen base, the original branch | 2 of 2 | 0 → 2 | 16 of 55 | `db43e26ef5b9…` | 2 files of 47 899 519 bytes each |
 | the check of the frozen base, the optimized one | 2 of 2 | 0 → 2 | 16 of 55 | `db43e26ef5b9…` | 2 files |
 | the backward pass from scratch, the original one | 2 of 2 | 0 → 2 | 16 of 55 | `db43e26ef5b9…` | 2 files |
 | the backward pass from scratch, the optimized one | 2 of 2 | 0 → 2 | 16 of 55 | `db43e26ef5b9…` | 2 files |
@@ -187,7 +187,7 @@ the same bytes, and this is checked by a barrier and not assumed.
 The saved checkpoint **is not a copy of the original weights**: the fingerprint
 of the start is `a3cad456…`, the fingerprint of the last saved point of the mirror factors is
 `d4fbd6dd50c066eb…`, of the fourth factor `f582d3fcb892b1ad…`. The publication inside
-the step of the trainer is fixed by the proofs of owning the artifact: for every step
+the step of the trainer is recorded by the proofs of owning the artifact: for every step
 five records with fingerprints and lengths.
 
 Eight different process numbers: 19756, 19632, 20620, 9692, 21080, 12100, 17492,
@@ -231,10 +231,10 @@ arm.
 
 | Factor | Bytes allocated, the original branch | The optimized branch | Saving | State after the training | Last checkpoint |
 |---|---|---|---|---|---|
-| the check of the frozen base | 3,758,260,976 | 3,758,169,608 | **−91,368** (−89.2 KB) | matched bit for bit | matched bit for bit |
-| the backward pass from scratch | 3,758,244,672 | 3,757,935,104 | **−309,568** (−302.3 KB) | matched bit for bit | matched bit for bit |
-| the reading of the step number | 3,758,235,320 | 3,757,829,512 | **−405,808** (−396.3 KB) | matched bit for bit | matched bit for bit |
-| the copy of the initial gradient | 1,845,501,248 | 1,844,973,120 | **−528,128** (−515.8 KB) | matched bit for bit | matched bit for bit |
+| the check of the frozen base | 3 758 260 976 | 3 758 169 608 | **−91 368** (−89.2 KB) | matched bit for bit | matched bit for bit |
+| the backward pass from scratch | 3 758 244 672 | 3 757 935 104 | **−309 568** (−302.3 KB) | matched bit for bit | matched bit for bit |
+| the reading of the step number | 3 758 235 320 | 3 757 829 512 | **−405 808** (−396.3 KB) | matched bit for bit | matched bit for bit |
+| the copy of the initial gradient | 1 845 501 248 | 1 844 973 120 | **−528 128** (−515.8 KB) | matched bit for bit | matched bit for bit |
 
 This is the main positive conclusion on the factors: **all four optimizations are numerically
 neutral.** The state after the training and the saved checkpoint of the original
@@ -246,11 +246,11 @@ The comparison with the numbers recorded in the card for the cold runs:
 | Factor | The card (a cold start) | Here (a trained start) | Conclusion |
 |---|---|---|---|
 | the check of the frozen base | about 312 KB less | 89.2 KB less | the direction is the same, the size is **noticeably smaller** |
-| the backward pass from scratch | minus 312,328 bytes | minus 309,568 bytes | matched closely |
-| the reading of the step number | minus 467,944 bytes | minus 405,808 bytes | the direction is the same, the size is moderately lower |
-| the copy of the initial gradient | minus 646,816 bytes | minus 528,128 bytes | the direction is the same, the size is moderately lower |
+| the backward pass from scratch | minus 312 328 bytes | minus 309 568 bytes | matched closely |
+| the reading of the step number | minus 467 944 bytes | minus 405 808 bytes | the direction is the same, the size is moderately lower |
+| the copy of the initial gradient | minus 646 816 bytes | minus 528 128 bytes | the direction is the same, the size is moderately lower |
 
-The working time of the measured window is noisy and is not counted as an indicator: by the original
+The working time of the measured window is noisy and is not counted as an indicator: for the original
 branches it is 22.1–39.2 seconds, and **in two factors out of four the optimized branch
 turned out slower than the original one** (the backward pass 28.0 against 31.6 seconds; in
 the check of the frozen base the other way round, 31.9 against 22.2). The main indicator is
@@ -258,9 +258,9 @@ the allocated bytes.
 
 ## The first measurement: the negative control of a constant answer
 
-It was computed **without a single access to the model**, and this is proven by the difference of the counter
+It was computed **without a single call to the model**, and this is proven by the difference of the counter
 of forward passes: the counter before the calculation and after it is equal, otherwise the arm goes down with
-a refusal. The candidates were taken only from the reference accepted and rejected answers
+a refusal. The candidates were taken only from the reference chosen and rejected answers
 of the lessons themselves; not one candidate is taken from an answer of the model being checked.
 
 | Panel | Best constant answer | Model | Conclusion |
@@ -277,7 +277,7 @@ degeneration is not conclusive, and no conclusion about the quality may be built
 ## The first measurement: memory against generalization
 
 A separate stage with its own block of evidence. Compared are the untrained
-base point (the published original point of all four experiments, the fingerprint
+base point (the published starting point of all four experiments, the fingerprint
 `a65887cc9d97…`, zero training steps, process number 17784) and the trained start,
 on one and the same lesson and on four held-out rows of the same law that are
 not in the training of this experiment. The held-out rows are taken verbatim from the primary source
@@ -322,7 +322,7 @@ It was measured directly: does the confidence separate the right answers from th
   **there are no wrong answers at all**, therefore the separation is **not measurable**. This is how it
   is recorded in the evidence, by a separate field with the cause, and it is not passed off as "the confidence
   works". The smallest confidence among the right answers of the mirror panel
-  corresponds to a negative mean logarithmic probability of 0.000170;
+  corresponds to a mean negative log-probability of 0.000170;
   there is nothing to compare it with.
 - On the held-out rows, where there is **not a single** entirely right answer,
   the confidence of the right answer is high all the same: the advantage is 1.24–1.50. This is exactly
@@ -354,12 +354,12 @@ answers belong to the new loaded instance, and this is said in the evidence itse
 | Successful training steps | 14 | **14** |
 | Presentations of a pair | 14 | **14** |
 | Forward passes of the panel | 56 | **56, measured by a counter** |
-| Training and reference forward passes | no more than 56 | 56 by the contract of the step, **not measured** by an instrument |
-| Backward passes | no more than 28 | 28 by the contract of the step, **not measured** by an instrument |
+| Training and reference forward passes | no more than 56 | 56 according to the step contract, **not measured** by an instrument |
+| Backward passes | no more than 28 | 28 according to the step contract, **not measured** by an instrument |
 | Overall ceiling of forward passes of the model | 112 | **112** |
 | Generations | 0 | **0** |
 | Warm-up by supervised training | 0 | **0** |
-| Accesses to an external teacher | 0 | **0** |
+| Calls to an external teacher | 0 | **0** |
 | Build | no more than 1200 s | **252.4 s** |
 | Work of the arms | no more than 3600 s | **456.8 s** |
 
@@ -368,8 +368,8 @@ measured by an instrument, and in the evidence this is marked by a separate fiel
 as a measurement.
 
 The additional controls are counted **as a separate item outside the ceiling 112**: the held-out
-check of generalization with 16 forward passes, the untrained arm and the two fresh loads
-by their own processes.
+check of generalization with 16 forward passes; the untrained arm and the two fresh loads
+in their own processes.
 
 ## An honest repeat: what is added and what is NOT touched
 
@@ -392,7 +392,7 @@ more. The first measurement is kept whole and not overwritten.
 | Held-out set | the same file, the same fingerprint `df72b46052344c2c…` |
 | Factor copies (all eight) | the same fingerprints, listed in the build passport; not a single byte changed |
 | Reference trained starts | the same fingerprints `a3cad456…` and `9da6b8ae…` |
-| Published original point | the same fingerprint `a65887cc…` |
+| Published starting point | the same fingerprint `a65887cc…` |
 | The panel and the comparison function | did not change: the shift of the position, the count of right characters, the surprise, the mean rank, the advantage are the same code |
 | The labels and the human names of the arms and factors | did not change |
 | Budget: 14 steps, 14 presentations, 56 forward passes of the panel, the ceiling 112 | did not change |
@@ -403,7 +403,7 @@ more. The first measurement is kept whole and not overwritten.
 Separately about **the first attempt**: `results/attempt-0001` is the evidence of a stop at the
 build. There are no measurements there: the build of the first arm failed with one compilation
 error: the name of the type of the transferable state of the optimizer is not accessible in the
-assembly that the bridge of the experiment gets into. The mending was exactly one: to take this state
+assembly that the bridge of the experiment gets into. There was exactly one mending: to take this state
 as an object and to pass the step number as a separate number, without calling the type by its name.
 The data, the factor, the panel, the budget and the thresholds were not touched by this mending.
 The first attempt is kept whole, its build log is in place.
@@ -414,7 +414,7 @@ The first attempt is kept whole, its build log is in place.
 
 - the training was real in all eight arms of each measurement: the step number
   of the optimizer moves, 16 of 55 named weights change, checkpoints of
-  47,899,519 bytes each are written to disk with the proofs of ownership,
+  47 899 519 bytes each are written to disk with the proofs of ownership,
   and not one of them is a copy of the original weights;
 - the right answer on the assigned lessons **is kept completely**, and the advantage
   of the right answer over the rejected one **grows on all the lessons**;
@@ -486,15 +486,15 @@ of the product: only this work was checked.
 
 What is checked exactly here: no secrets got into the evidence. The salt of the permission of this
 experiment is 32 random bytes created **for this experiment**
-(`authority-salt.bin`, the fingerprint `92cfa396c0f91eff…`); foreign salts, permissions and
-leases were not copied. There were no external network accesses, no accesses to an external teacher and
-to external AI tools: zero accesses, and this is measured by counters and not
+(`authority-salt.bin`, the fingerprint `92cfa396c0f91eff…`); the salts, permissions and
+leases of others were not copied. There were no external network calls, no calls to an external teacher and
+to external AI tools: zero calls, and this is measured by counters and not
 claimed. The branch was not switched. Foreign folders of experiments, cards of experiments, agent
 files, skills and projects of the parallel repair line were not changed.
 
 ## What is left
 
-For the experiment itself nothing remains: the work assigned by the programme is executed
+Nothing remains to be done on the experiment itself: the work assigned by the programme is executed
 entirely, the budget is closed exactly, the evidence is written and published.
 
 What remains lies outside the experiment, and these are decisions of the owner and not my work:
@@ -509,7 +509,7 @@ What remains lies outside the experiment, and these are decisions of the owner a
 ## The second measurement: the training is reproducible bit for bit
 
 The second measurement is not only the mending of the hole but also an independent repetition of all
-fourteen training steps. The comparison of the two measurements by three quantities on each of
+fourteen training steps. The comparison of the two measurements on three quantities in each of
 the eight arms:
 
 | Arm | Fingerprint of the state after the training | Fingerprint of the last checkpoint | All advantages of the panel |
@@ -550,7 +550,7 @@ of the fourth factor (the numbers of the arms matched completely):
 
 The conclusions, each with its own limit:
 
-- **the assigned training step moves the held-out rows too and not only the training one.**
+- **the assigned training step moves the held-out rows too and not only the training row.**
   The advantage of the right answer grew on **all four** held-out rows and did not fall on
   any. This is a measured transfer beyond the exact lesson;
 - **the size of the transfer is small**: one right character per four rows and 0.021 of total
@@ -561,19 +561,19 @@ The conclusions, each with its own limit:
   the large partial transfer (+155 right characters relative to the untrained base
   point) belongs to the training that produced the pinned start itself **before**
   this experiment, while the contribution of my 14 steps is those very +1 character and +0.021 of advantage.
-  To ascribe a foreign result to oneself would be an overstatement, and I do not do this.
+  To ascribe someone else's result to myself would be an overstatement, and I do not do this.
 
 ## The second measurement: the expense of memory is reproducible by sign but not by size
 
 | Factor | Saving, the first measurement | Saving, the second measurement | Stability | Recorded in the card |
 |---|---|---|---|---|
-| the check of the frozen base | −91,368 bytes | −91,032 bytes | stable (0.4 %) | about 312 KB, **noticeably more** |
-| the backward pass from scratch | −309,568 bytes | −355,456 bytes | spread 15 % | −312,328 bytes, close to both |
-| the reading of the step number | −405,808 bytes | −408,488 bytes | stable (0.7 %) | −467,944 bytes, moderately more |
-| the copy of the initial gradient | −528,128 bytes | −625,128 bytes | spread 18 % | −646,816 bytes, close to the second measurement |
+| the check of the frozen base | −91 368 bytes | −91 032 bytes | stable (0.4 %) | about 312 KB, **noticeably more** |
+| the backward pass from scratch | −309 568 bytes | −355 456 bytes | spread 15 % | −312 328 bytes, close to both |
+| the reading of the step number | −405 808 bytes | −408 488 bytes | stable (0.7 %) | −467 944 bytes, moderately more |
+| the copy of the initial gradient | −528 128 bytes | −625 128 bytes | spread 18 % | −646 816 bytes, close to the second measurement |
 
 The honest conclusion: **the sign and the order of the saving are reproduced in all four factors,
-while the exact size only in two of four.** In the factor of the backward pass and in
+while the exact size is reproduced only in two of the four.** In the factor of the backward pass and in
 the factor of the copy of the initial gradient the spread between the two measurements is 15–18 %, that is,
 an exact figure of the saving must not be named from one run. At the same time the state after
 the training and the checkpoint matched bit for bit in both measurements, that is, the spread
@@ -604,7 +604,7 @@ memory:
 |---|---|---|
 | Evidence files in all | 68 | 68 |
 | Pieces of evidence of the arms with the readings and the state | 8 | 8 |
-| Training checkpoints of 47,899,519 bytes each | 14 | 14 |
+| Training checkpoints of 47 899 519 bytes each | 14 | 14 |
 | Build logs | 8 | 8 |
 | Pieces of evidence of the fresh load in another process | 2 | 2 |
 | Evidence of the untrained base point | 1 | 1 |
@@ -616,26 +616,26 @@ The records inside the evidence are named fields and not tuples: every arm has
 separately `state_before` and `state_after` with the full named list of the weights (name →
 fingerprint → the flag of a base weight), separately the state of the optimizer, separately
 the fingerprint of the state of the source of randomness, separately the records of the steps and separately
-the counters of the expense with an honest mark of which numbers are measured and which are derived from
+the counters of the expense with an honest note of which numbers are measured and which are derived from
 the contract.
 
 ## The barriers of the publication
 
-Every barrier was launched **by a separate command**, its return code was read by itself and
+Every barrier was launched **by a separate command**, its return code itself was read and
 shown; a barrier and a commit were not chained together.
 
 | Barrier | Result |
 |---|---|
-| Trailing spaces in own files | corrected at the source; the own preliminary check through a pattern search gave **a false alarm** (it took the Windows line ending for a space), the real barrier of the repository gave return code 0 |
+| Trailing spaces in my own files | corrected at the source; my own preliminary check through a pattern search gave **a false alarm** (it took the Windows line ending for a space), the real barrier of the repository gave return code 0 |
 | Conflict markers in the files of the node | 0 |
 | Parsing of all JSON files of the node | all are parsed, errors 0 |
-| Secrets in the evidence | none; the salt of the permission of the experiment is its own 32 random bytes, foreign ones were not copied |
+| Secrets in the evidence | none; the salt of the permission of the experiment is its own 32 random bytes, those of others were not copied |
 | A merge with the main branch without conflicts | 0 conflicts; the main branch is completely contained in the working one |
 
 ## The honesty packet
 
 ```text
-claim_scope: one experiment (a learning repeat of the panel of the saved state on the four
+claim_scope: one experiment (a training repeat of the panel of the saved state on the four
   factors 04-07), two full measurements with eight arms each, 14 training steps in
   each measurement, plus the untrained arm and a fresh load in a separate process
 evidence_scope: experiments-v2/RP01-MICRO/P12601, the node as a whole; the evidence
@@ -673,9 +673,9 @@ defect_address: 11.DPO/DpoTrainer.cs:769: the accuracy of the trainer is counted
 
 ## Where this is recorded
 
-- The card of the experiment, "the historical panel; a learning repeat": the file
+- The card of the experiment, "a historical panel; the training repeat": the file
   `docs/plans/replanning-possible-diffs/experimets/cards/SAVED-STATE-PANEL-0407-01.md`
-  (not changed, compared by six quantities).
+  (not changed, reconciled on six quantities).
 - The assigned programme of the repeat: the file
   `docs/plans/replanning-possible-diffs/experimets/38-saved-panel-learning-repeat.md`.
 - The row of the queue of experiments: number 126 in the file of the single index of experiments

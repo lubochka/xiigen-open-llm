@@ -7,7 +7,7 @@ The owner of the readiness is `SavedEvidence.Validate` in the built P12901Experi
 | 7 *.state.json + *.live.json | stages → CheckState: an absent file, wrong version/readiness/keys/contents/history/identity; publication≠the expected one; an unknown executor | Validate problem → verify9 → shell9 |
 | A/B atomicity booleans | atomicity: each of same_holder/same_state/same_publication/no_restore_before_snapshot/retained_keep/new_answer_still_absent must be true | the same |
 | pre/failure hash and live identity | the actual normalized full state S0=pre=failure; JsonNode.DeepEquals live stamps; the declared hash is compared with the actual one | the same |
-| bundle ready and 3 checkpoints | checkpoint-bytes: a real locator/size/SHA/BOM by the same bytes; content CheckState; the checkpoint matches the last snapshot | the same; the child additionally compares the bytes before the native Load |
+| bundle ready and 3 checkpoints | checkpoint-bytes: a real locator/size/SHA/BOM from the same bytes; content CheckState; the checkpoint matches the last snapshot | the same; the child additionally compares the bytes before the native Load |
 | terminal/process producer and child | exit0, completed=true, timed_out=false, a match of the PID, problems=[]; raw stdout/stderr are mandatory | the same; the shell checks the OS exits separately |
 | counters producer/child | a full JsonNode equality with the given keys and values; the terminal counters match | the same |
 | identity configuration and processPID | Release; producerPID≠childPID | the same |

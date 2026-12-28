@@ -430,7 +430,7 @@ direction: an optional parameter of the seed. The limits: a divergence between p
 **is not measured by the experiment**: inside one run the fingerprints matched, and with
 two records the randomness has no degree of freedom.
 
-## Defects of the setting: for the author of the card
+## Defects of the setup: for the author of the card
 
 1. **An examination of eight rows gives the memory only two different questions.** The choice
    of the training text set by the passport excludes the payload and

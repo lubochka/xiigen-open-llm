@@ -13,7 +13,7 @@ code that were read at the tip of the branch `codex/dpo-implementation` = `f8784
 | `TranslationMachine.cs:428` | The readability barrier `ValidateStructuredBatchRowsReadable(current, batch)` is called before the first write into the memory |
 | `TranslationMachine.cs:713-718` | Inside the barrier: `foreach (var example in batch.Examples)` and right after it `if (example.HeldOut) continue;`, so **a held-out row does not go through the barrier at all** |
 | `TranslationMachine.cs:724-725` | The barrier also skips a row with an unknown recipient of the training |
-| `TranslationMachine.cs:467` | `StageRuntimeCopy(current, current.Runtime)` is a closed copy of the state |
+| `TranslationMachine.cs:467` | `StageRuntimeCopy(current, current.Runtime)` is a private copy of the state |
 | `TranslationMachine.cs:688-701` | The copy is built as an export of the snapshot → a fresh runtime → a check of the structure → `ApplyCheckpointToRuntime` |
 | `TranslationMachine.cs:487` | The training loop goes over `batch.Examples.Where(example => !example.HeldOut)` and over the trainers of **the copy** |
 | `TranslationMachine.cs:492-508` | `trainer.TrainOnExample(example)` is wrapped in `try/catch`; a failure of a row becomes the refusal `BATCH_ROW_TRAINING_FAILED` |
@@ -28,7 +28,7 @@ code that were read at the tip of the branch `codex/dpo-implementation` = `f8784
 
 ## The predictions
 
-1. **Arm A will not return a refusal by a value.** The unfit held-out row will pass by
+1. **Arm A will not return a refusal as a value.** The unfit held-out row will slip past
    the barrier (address 713-718) and will fail in the measurement, which is not wrapped in a catch
    (521-526 + 533-534). Therefore `TrainStructuredBatchAsync` **will throw an exception**
    and will not return `OperationResult.Fail`. The method is not marked `async` and returns
@@ -37,7 +37,7 @@ code that were read at the tip of the branch `codex/dpo-implementation` = `f8784
    `ChosenOutputJson` of the row `hoa-eval`, which is equal to exactly `{`.
 3. **The live state of A after the refusal will remain S0.** The execution does not get to `TryPublishVersion` (610)
    before the exception. Unlawfully published lessons in A: **0**.
-4. **A will pay for the lesson all the same.** `hoa-new` will be trained in the closed copy
+4. **A will pay for the lesson all the same.** `hoa-new` will be trained in the private copy
    (487-498): the lessons actually processed in the failed batch are 1, in the discarded
    copy there are 1 record of the exact memory and 3 calls of `AddPair`.
 5. **A will also pay for the preparation of the copy** (467, 688-701): a full export of the snapshot,
@@ -50,7 +50,7 @@ code that were read at the tip of the branch `codex/dpo-implementation` = `f8784
    was not called.
 8. **The difference in integrity of A against B will be ZERO.** Both publish 0 lessons, both
    keep the answer `keep → сохрани` (the Russian for "keep"). The literal hypothesis of the card about a loss of
-   atomicity in the live product **will not be confirmed**: the product is already protected by a closed
+   atomicity in the live product **will not be confirmed**: the product is already protected by a private
    copy and by a publication after the measurement.
 9. **There will be no identity `hoa-new` after the refusal either in A or in B.** In A the working list
    `stagedIdentities` (485, 514) goes away together with the unpublished candidate.

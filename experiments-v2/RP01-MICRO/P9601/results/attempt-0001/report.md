@@ -252,7 +252,7 @@ places where the task is saved, waited for again or passed further (a repeated
 waiting for `ValueTask` is inadmissible). It is presented as a proposal for a separate
 work and not as a proved improvement.
 
-## Defects of the setting: for the author of the card
+## Defects of the setup: for the author of the card
 
 1. **The budget line does not foresee accesses for the obligatory controls and
    for the order "make the correction and measure again".** This is **the fifth card

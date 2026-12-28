@@ -6,9 +6,9 @@ Date of the check: 08.11.2026. The experiment was not repeated, the model was no
 ## The verdict in two lines
 
 **What is recorded in row Q016 can be believed.** All the numeric claims are derived anew and agreed, including the advance of the optimizer 400→404, all four differences of probabilities to the seventh digit and the expense of the training window.
-**The training was real: it is an update of the weights and not a validation, a saving or a restoration.** This is proven by the bytes and not by a record.
+**The training was real: it is an update of the weights and not a validation, a saving or a restoration.** This is proven from the bytes and not from a record.
 
-## The point of this experiment in simple words
+## The point of this experiment in plain words
 
 It was checked whether a repetition of an old lesson helps to preserve an old skill when the total number of updates is the same. Both arms start from one and the same saved trained state and make four updates each. There is one difference: arm A learns on the new task all four times (the sign of the difference 4−9), while arm B alternates the new task with the old one (4−9, 9−4, 4−9, 9−4). That is, the total number of updates is equal, while B has half as many showings of the new task.
 
@@ -47,15 +47,15 @@ The experiment need not be repeated: the training took place, the learning preco
 
 There are no divergences in any number. For the expense of the training window my first attempt gave +3.8976 %, because I took the expense of the full window of the arm instead of the training window; the row is right, the error was in my choice of the field, and I corrected it.
 
-## From which bytes every number was received
+## From which bytes every number was obtained
 
-This is a separate column by a direct instruction of the coordinator: the publication is corrupted, therefore it matters where every number was taken from.
+This is a separate column at a direct instruction of the coordinator: the publication is corrupted, therefore it matters where every number was taken from.
 
 | Number | Source of the bytes | Did it agree with another source |
 |---|---|---|
 | Optimizer step 400→404 | **the pristine original objects** (all 10 state files) | **yes, and this is a separate result:** 8 of 10 files are parsed from disk too, and both sources give the same steps. The two corrupted files (A at step 403, B at step 404) cannot be read from disk at all |
 | Optimizer moments: 896 changed at every step | **the pristine original objects** | not derivable from disk: all 10 files are needed, two of them are corrupted |
-| Changed weight values by steps (892–896) and 0 in the base | **the pristine original objects** (all 10 weight files are corrupted on disk) | not derivable from disk |
+| Changed weight values per step (892–896) and 0 in the base | **the pristine original objects** (all 10 weight files are corrupted on disk) | not derivable from disk |
 | The point of divergence of the arms, step 402 | **the pristine original objects** | not derivable from disk |
 | Four differences of logP of the gold answer | the current bytes of `metrics.json` | this file is an ordinary text one, and I compared it with the published tip byte for byte: it matches, it is not affected by the substitution |
 | Counters 54 / 16 / 8 | the current bytes of `status.json` and `metrics.json` | the same: identical to the tip byte for byte |
@@ -67,9 +67,9 @@ In short: everything that is computed from the binary files of the experiment is
 
 ## The common trained start: my experiment is not affected
 
-The coordinator named two corrupted common starts and asked to check which one my experiment takes.
+The coordinator named two corrupted common starts and asked me to check which one my experiment uses.
 
-My experiment takes `_shared-learned-starts/h64-rms-row/v1`; this is confirmed by two independent sources: the passport of the card names it directly, and the code of the host sets the same path (`experiments-v2/RP01-MICRO/P1501/Program.cs` line 29, the load of the checkpoint at line 148).
+My experiment uses `_shared-learned-starts/h64-rms-row/v1`; this is confirmed by two independent sources: the passport of the card names it directly, and the code of the host sets the same path (`experiments-v2/RP01-MICRO/P1501/Program.cs` line 29, the load of the checkpoint at line 148).
 
 | Check | Result |
 |---|---|
@@ -79,9 +79,9 @@ My experiment takes `_shared-learned-starts/h64-rms-row/v1`; this is confirmed b
 | The fingerprint declared by the card matches the published pointer | yes |
 | The fingerprint declared by the card matches the file on disk | yes |
 
-**The answer to the direct question of the coordinator:** the fingerprint declared by the card of this experiment matches the **pristine original** object, and at the same time the current published pointer and the disk, because exactly this start was not touched by the substitution. So not one acceptance issued on this experiment stands on corrupted bytes of the start.
+**The answer to the direct question of the coordinator:** the fingerprint declared by the card of this experiment matches the **pristine original** object, and at the same time the current published pointer and the disk, because exactly this start was not touched by the substitution. So no acceptance issued for this experiment rests on corrupted bytes of the start.
 
-The two foreign starts named by the coordinator I confirm only by the facts of the pointers, without conclusions about their acceptances: `p11-embedding-r29/v1/S1.weights.bin` and `p12-warmup4-r29/v1/S1.weights.bin` were both 320620, became 320618, the deficit is 2, the pristine original objects are present locally. This is outside the boundary of my slice.
+The two starts of other experiments named by the coordinator I confirm only from the facts of the pointers, without conclusions about their acceptances: `p11-embedding-r29/v1/S1.weights.bin` and `p12-warmup4-r29/v1/S1.weights.bin` were both 320620, became 320618, the deficit is 2, the pristine original objects are present locally. This is outside the boundary of my slice.
 
 ## Two independent structural confirmations that the row did not claim
 
@@ -92,7 +92,7 @@ I added these two checks myself, and both agreed; they strengthen the trust in t
 
 ## Why the accuracy did not change although the probabilities shifted
 
-The sign of the difference between the arms is strictly divided by the gold answer:
+The sign of the difference between the arms is strictly separated according to the gold answer:
 
 | Task | Gold answer | Role | B minus A | Meaning |
 |---|---|---|---:|---|
@@ -119,7 +119,7 @@ The predictions were written to disk into the file `04-negative-control-predicti
 | Shift of the divergence | one adapter value at step 401 | the divergence point 402 | will shift to 401 | 401 | 3 |
 | Safety catch | 2 bytes outside the proven class | the class of the difference | will become UNPROVEN, the parse is stopped | UNPROVEN | 3 |
 
-All six are rejected as predicted, each on its own control named in advance; the positive control passed with code 0, that is, the controls do not fire always.
+All six are rejected as predicted, each on its own control named in advance; the positive control passed with code 0, that is, the controls do not always fire.
 
 ## A finding: the same substitution of binary evidence, and here it is sharper
 
@@ -127,9 +127,9 @@ The experiment published by its commit (`46c4ff4e77e`, 28.10.2026) all ten weigh
 
 Both right sizes are not guessed but derived from the definitions of the formats: for the weights the substitution into the table of records gives exactly 320620, for the optimizer 20 bytes of the header plus four adapter records give exactly 7384.
 
-**Why it is sharper here than in the past row.** There only the weights suffered. Here the states of the optimizer are damaged too, while the product reading is fail-closed: at a mismatch of the length `FromBytes` returns null, and the comment in the source itself says that the caller must stop the route and not start a training with a fresh optimizer. So a continuation of the training from these two published checkpoints would have been not quietly corrupted but rejected in the regular way.
+**Why it is sharper here than in the previous row.** There only the weights suffered. Here the states of the optimizer are damaged too, while the product reading is fail-closed: at a mismatch of the length `FromBytes` returns null, and the comment in the source itself says that the caller must stop the route and not start a training with a fresh optimizer. So a continuation of the training from these two published checkpoints would have been not quietly corrupted but rejected in the regular way.
 
-**The limit of my conclusion:** I assert an unfitness by the format, derived from the definition of the format and from the deficit of the size, and I observed a refusal of my own parser on the same two files. I did not execute the product C# code.
+**The limit of my conclusion:** I assert an unfitness by the format, derived from the definition of the format and from the deficit of the size, and I observed my own parser fail on the same two files. I did not execute the product C# code.
 
 **A repair was not assigned and not performed.** Not one file of the experiment was opened for writing. The original untouched objects are available locally for all 28 files, therefore the scientific conclusion of the experiment did not suffer: all the numbers are derived from untouched bytes. The coordinator established that the same late commit shrank 3771 pointers in the whole repository; these 20 are part of the same picture.
 
@@ -147,20 +147,20 @@ Both right sizes are not guessed but derived from the definitions of the formats
 | 8 | 2/4 without changes | CONFIRMED, WITH AN IMPORTANT RESERVATION | Right answers: 2 of 4 at the start, 2 of 4 after A, 2 of 4 after B. The reservation from the saved controls themselves: the constant answer "plus" gives 2 of 4 and the constant answer "minus" also 2 of 4 (metrics.controls). So the accuracy 2/4 by itself is not evidence of training; the experiment does not claim this either (learned_arithmetic_rule_claimed=false) |
 | 9 | Difference of logP of the gold answer B minus A on T1 = +0.0077442 | CONFIRMED, DERIVED ANEW | Derived anew from the saved readings as logP("+") after B minus logP("+") after A: +0.0077442; the divergence from the recorded one is less than 1e-7 |
 | 10 | On T2 = −0.0083241 | CONFIRMED, DERIVED ANEW | Derived anew as logP("-") after B minus logP("-") after A: −0.0083241; the divergence is less than 1e-7 |
-| 11 | On E1 = +0.0086613 | CONFIRMED, DERIVED ANEW | Derived anew by the gold "+": +0.0086613; the divergence is less than 1e-7 |
-| 12 | On E2 = −0.0068687 | CONFIRMED, DERIVED ANEW | Derived anew by the gold "-": −0.0068687; the divergence is less than 1e-7 |
-| 13 | A limited benefit to the old answer with losses on the new dose and E2 | CONFIRMED, DERIVED ANEW | The sign of the difference is strictly divided by the gold answer: both tasks with a gold "plus" (the old lesson T1 and the exam E1) are better in arm B, both tasks with a gold "minus" (the new lesson T2 and the exam E2) are worse. This agrees with the mechanism: the repetition of the old lesson T1 with a gold "plus" pulls the mass towards the "plus". The benefit of the retention is real and measured but is paid for by a loss on the new dose |
+| 11 | On E1 = +0.0086613 | CONFIRMED, DERIVED ANEW | Derived anew using the gold "+": +0.0086613; the divergence is less than 1e-7 |
+| 12 | On E2 = −0.0068687 | CONFIRMED, DERIVED ANEW | Derived anew using the gold "-": −0.0068687; the divergence is less than 1e-7 |
+| 13 | A limited benefit to the old answer with losses on the new dose and E2 | CONFIRMED, DERIVED ANEW | The sign of the difference is strictly separated according to the gold answer: both tasks with a gold "plus" (the old lesson T1 and the exam E1) are better in arm B, both tasks with a gold "minus" (the new lesson T2 and the exam E2) are worse. This agrees with the mechanism: the repetition of the old lesson T1 with a gold "plus" pulls the mass towards the "plus". The benefit of the retention is real and measured but is paid for by a loss on the new dose |
 | 14 | Allocated in the training window +10.714 % | CONFIRMED, DERIVED ANEW | Derived anew from the per-arm TrainingAllocatedBytes: A = 29,368,856, B = 32,515,328, the difference +3,146,472, which gives +10.713635 % and is rounded to +10.714 %. My first attempt gave +3.8976 %, because I took AllocatedBytes of the full window of the arm instead of the training window; the row is right, the error was in my choice of the field |
 | 15 | Transfer HOLD | CONFIRMED AS A DECISION ON A MEASURED BASIS | This is a decision and not a measurement. Its basis is checkable and right: the growth of the expense of the training window +10.714 % exceeds 5 %, therefore a transfer as "without significant deteriorations" is inadmissible. The accuracy did not grow, the rule of the sign is not learned |
 | 16 | 54 forward passes | CONFIRMED, DERIVED ANEW BY ADDITION | 16 generating + 16 evaluating + 16 training ones on the policy + 6 training ones on the reference = 54, which matches the recorded total_forward |
-| 17 | 16 backward passes | CONFIRMED, DERIVED ANEW | 8 updates times 2 sides of the pair = 16, matches the recorded one. By arms: 8 backward passes each per 4 updates |
+| 17 | 16 backward passes | CONFIRMED, DERIVED ANEW | 8 updates times 2 sides of the pair = 16, matches the recorded one. Per arm: 8 backward passes for 4 updates |
 | 18 | 8 updates | CONFIRMED, DERIVED ANEW FROM THE BYTES | Independently of the counter: the advance of the optimizer step in the bytes gives 4 per arm, that is, 8. The recorded optimizer_calls=8 and effective_updates=8 match |
 | 19 | Exit code 0 | CONFIRMED | exit.json exit_code=0, phase=TERMINAL, pid 12040 matches process_id in status.json |
 | 20 | Run time 3.974 s | CONFIRMED | exit.json runtime_seconds = 3.9740004; within the limit of 1200 s assigned by the card |
 | 21 | Build time 38.915 s | CONFIRMED | build-1.receipt.json elapsed_seconds = 38.9153217, exit code 0; within the limit of 600 s |
-| 22 | There are no repeats | CONFIRMED | In the results folder there is one attempt attempt-0001, one build receipt, one exit file, one process identifier. There are no folders of a continuation or of second attempts |
+| 22 | There are no repeats | CONFIRMED | In the results folder there is one attempt, attempt-0001, one build receipt, one exit file, one process identifier. There are no folders of a continuation or of second attempts |
 | 23 | The reference, the frozen base and the state of the generator were not substituted (a requirement of the card) | CONFIRMED, DERIVED ANEW | My independent parse: 0 changed values of the frozen base in all ten saved weight files against the common start and in all eight step transitions. The fingerprint of the frozen part before and after matches (ccd7ecfcc441), the fingerprint of the state of the generator matches (5d673262ecd1). The recorded reference_unchanged=true, frozen_unchanged=true, rng_unchanged_excluding_step=true are confirmed. The reference is called an independent unchanged copy of the start |
-| 24 | There is no gradient clipping (the card: StepVector performs no clipping) | CONFIRMED, CONSISTENT WITH THE CARD | effective.json clipping = "none". Unlike the card P14, here the passport and the implementation are consistent: the card P15 writes directly "StepVector performs no clipping". The other settings match the passport: learning rate 1e-5, beta 0.1, AdamW 0.9/0.95/1e-8, weight decay 0.01 |
+| 24 | There is no gradient clipping (the card: StepVector performs no clipping) | CONFIRMED, CONSISTENT WITH THE CARD | effective.json clipping = "none". Unlike the card P14, here the passport and the implementation are consistent: the card P15 states explicitly "StepVector performs no clipping". The other settings match the passport: learning rate 1e-5, beta 0.1, AdamW 0.9/0.95/1e-8, weight decay 0.01 |
 | 25 | The budget of the card is not exceeded | CONFIRMED, BUT THE BACKWARD PASSES ARE EXACTLY AT THE CEILING | The card: 8 updates, training forward ones no more than 32, backward ones no more than 16, plus 16 generations and 16 evaluating ones. The fact: updates 8, training forward ones 22 (16 on the policy + 6 on the reference) of 32, backward ones 16 of 16, exactly at the ceiling, without a margin. Generations 16, evaluating ones 16. Operations above the budget 0 (bootstrap_updates=0, store_calls=0, external_teacher_calls=0) |
 | 26 | A control of a constant answer and a control without updates are present | CONFIRMED | metrics.controls: the constant "plus" 2 of 4, the constant "minus" 2 of 4, the denominator 4, the control without updates is "a saved separate start before the readings". Both controls required by the card are in place |
 | 27 | Six reference forward passes instead of sixteen | NOT CLAIMED BY THE ROW BUT DERIVED ANEW AS A CONSISTENCY CHECK | The reference is unchanged, therefore its logarithms of probability are computed once for every distinct pair. A has one distinct pair, B has two; (1+2) times 2 sides = 6, which exactly matches the recorded training_reference_forward=6 and the per-arm ReferenceForwards A=2, B=4. This is an independent confirmation of two things at once: the schedule and the invariability of the reference |
@@ -184,12 +184,12 @@ All in `experiments-v2/RP01-MICRO/P1501/results/claude-row16-20261108/`:
 | File | What it contains |
 |---|---|
 | `01-integrity-and-optimizer-step.json` | the integrity of 90 files against the tip, the trace of the substitution of 20 of 28, the optimizer step as it lies on disk |
-| `02-training-fact-from-pristine-bytes.json` | the fact of the training from untouched bytes: the steps, the moments, the weights by steps, the comparison of the arms |
+| `02-training-fact-from-pristine-bytes.json` | the fact of the training from untouched bytes: the steps, the moments, the weights per step, the comparison of the arms |
 | `03-panel-counts-times.json` | the differences of probabilities, the accuracy, the counters and the times derived anew |
 | `04-negative-control-predictions-written-before-run.json` | the predictions of the controls recorded BEFORE the launch |
 | `05-negative-controls.json` | six negative controls and a positive control |
 | `06-no-new-calls-proof.json` | a repeated byte check: the state did not change |
-| `07-line-citations-verified.json` | the reread references to lines of code and the neighbouring limits of the format |
+| `07-line-citations-verified.json` | the reread references to lines of code and the neighbouring boundaries of the format |
 | `08-boundaries-one-by-one.json` | the machine version of the analysis of all the limits |
 | `09-findings.md` | this human-readable report |
-| `10-shared-start-corruption-scope.json` | which common start the experiment takes, whether it is affected, and what the fingerprint declared by the card matches |
+| `10-shared-start-corruption-scope.json` | which common start the experiment uses, whether it is affected, and what the fingerprint declared by the card matches |
